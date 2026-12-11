@@ -16,6 +16,7 @@ import 'package:rizqmart/features/presentation/pages/auth/sign_up_page.dart';
 import 'package:rizqmart/features/presentation/pages/main/address/address_display_page.dart';
 import 'package:rizqmart/features/presentation/pages/main/address/add_edit_address_page.dart';
 import 'package:rizqmart/features/presentation/pages/main/chat/chat_page.dart';
+import 'package:rizqmart/features/presentation/pages/main/checkout/checkout_page.dart';
 import 'package:rizqmart/features/presentation/pages/main/dashboard/notifications_page.dart';
 import 'package:rizqmart/features/presentation/pages/main/dashboard/see_all_page.dart';
 import 'package:rizqmart/features/presentation/pages/main/explore/product_by_category_page.dart';
@@ -115,13 +116,20 @@ class RouteGenerator {
         return settings.name == AppRoutes.profileDetails
             ? page((_) => ShowDetailsPage(profileBloc: args))
             : page((_) => EditUserDetailsPage(profileBloc: args));
+      case AppRoutes.checkout:
+        return page((_) => const CheckoutPage());
       case AppRoutes.userAddress:
       case AppRoutes.selectAddress:
-        if (args is! String || args.trim().isEmpty) {
+        final userId = args is Map ? args['userId'] : args;
+        final selectedId = args is Map ? args['selectedAddressId'] : null;
+        if (userId is! String ||
+            userId.trim().isEmpty ||
+            (selectedId != null && selectedId is! String)) {
           return error();
         }
         return page((_) => AddressDisplayPage(
-            userId: args,
+            userId: userId,
+            initialSelectedId: selectedId as String?,
             isSelecting: settings.name == AppRoutes.selectAddress));
       case AppRoutes.addAddress:
         if (args is! String || args.trim().isEmpty) {

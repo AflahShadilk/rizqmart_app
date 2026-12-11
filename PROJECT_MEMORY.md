@@ -5,7 +5,7 @@
 **Repository:** https://github.com/AflahShadilk/rizqmart_app  
 **Scope:** Flutter customer application — UI, UX, navigation and related integration changes.  
 **Baseline:** previously inspected `main` branch file tree and navigation sources. Confirm the actual working branch and file paths before modifying code.  
-**Current status:** M01–M06 are MERGED into the UI integration branch (M05 for the interim flat-category scope; hierarchy BLOCKED on data/admin approval). M07 is IN_PROGRESS. Android, live-service and release certification remain outstanding.
+**Current status:** M01–M06 are MERGED into the UI integration branch (M05 for the interim flat-category scope; hierarchy BLOCKED on data/admin approval). M07 is VERIFIED on `ui/m07-checkout` (PR pending merge into the integration branch). Android, live-service and release certification remain outstanding.
 **AI backend:** Existing Gemini/Cook Tonight functionality must remain intact. New AI features belong to a separate implementation phase, unless an explicitly approved module requires them.
 
 ---
@@ -221,7 +221,7 @@ Allowed statuses: `NOT_STARTED`, `IN_PROGRESS`, `BLOCKED`, `IMPLEMENTED_UNVERIFI
 | M04 | Home dashboard and notifications | `ui/m04-home` | MERGED | [PR #5](https://github.com/AflahShadilk/rizqmart_app/pull/5), merge e7f976c (owner approved 2026-12-11); integration analysis clean and all 133 tests pass. Android/live-service checks unrun. |
 | M05 | Explore, category hierarchy, search & filters | `ui/m05-discovery` | MERGED (interim flat scope) | [PR #6](https://github.com/AflahShadilk/rizqmart_app/pull/6), merge 89c217b; integration analysis clean and all 154 tests pass. Hierarchy/subcategory chips BLOCKED: no subcategory data. Android/live-service checks unrun. |
 | M06 | Product details, reviews, wishlist | `ui/m06-product` | MERGED | [PR #7](https://github.com/AflahShadilk/rizqmart_app/pull/7), merge c96a266; integration analysis clean and all 168 tests pass. Android/live-service checks unrun. |
-| M07 | Cart, checkout, coupon, address | `ui/m07-checkout` | IN_PROGRESS | NOT_RUN |
+| M07 | Cart, checkout, coupon, address | `ui/m07-checkout` | VERIFIED | Branch analysis clean and all 190 tests pass; PR into integration pending merge. Donation BLOCKED (no existing feature). Android/live-service checks unrun. |
 | M08 | Payment, saved cards and wallet | `ui/m08-payment-wallet` | NOT_STARTED | NOT_RUN |
 | M09 | Orders, tracking and support chat | `ui/m09-orders` | NOT_STARTED | NOT_RUN |
 | M10 | Account, settings, help and about | `ui/m10-account` | NOT_STARTED | NOT_RUN |
@@ -1098,6 +1098,59 @@ Initial test failures were test-side (lazy rows off screen, an extra matching ch
 - PR #7 merged into feature/rizqmart-v2-ui under the owner's standing approval: `c96a26600d25fe310d1d5800ed542aa75fcc5c93`.
 - Integration gate (Linux, Flutter 3.38.0): analysis PASS (no issues), all 168 tests PASS. main unchanged at `b57ebe1`.
 - Next: M07 on `ui/m07-checkout` from this commit.
+
+---
+
+### 2026-12-11 22:09 IST — M07 cart, checkout, coupons and addresses
+
+**Branch:** `ui/m07-checkout` from integration c96a266.
+
+**Completed**
+- Cart: compact cards (image, name, unit, price with struck MRP/discount, line total, labelled remove with confirmation, tap opens details), quantity counter capped at min(stock, existing limit 20). Stock comes from the live catalog (`DashBloc`) when loaded, else the cart snapshot. Out-of-stock, unavailable, malformed-price and over-stock rows are flagged; over-stock offers "Set quantity to N"; checkout stays disabled until fixed. Sticky bar with item total, savings and Checkout. Guest, loading, retryable load error and empty ("Start shopping") states. Count in title.
+- `CartBloc`: a failed add/remove/update now emits the error and then restores the last loaded items, so pages no longer go blank after a failed write. Totals use `CouponEngine` (one pricing rule for cart and checkout).
+- Dedicated checkout route `/checkout` (`pages/main/checkout/`) replacing the old bottom sheet (`show_order_files.dart` deleted, along with unused `cart_checkout_helpers.dart`). Sections: delivery address (default pre-selected, Change opens the picker with the current address pre-selected, Add when none, retry on load failure; list reloaded after returning so edits/deletes are reflected), items (read-only, Edit cart goes back), offers, optional delivery instructions (200 chars, existing `deliveryNotes` field), bill details. Totals still come from `CheckoutCalculationCubit` and `CouponEngine`; fee rule unchanged (₹40, free above ₹150) and now named constants. Totals and coupon follow live cart changes; a coupon the cart no longer qualifies for is removed with the reason.
+- Coupons: sheet lists usable coupons (shared M04 rule) with discount, minimum and the engine's ineligibility reason; ineligible ones cannot be applied; applied coupon can be removed.
+- Removed fabricated "Quick Delivery / Within 1 hour" banner and the delivery-method tap. Orders now carry `deliveryMethod: 'Standard delivery'` (the field is not shown in the customer app).
+- Removed the duplicate payment-method dialog from checkout; the existing payment page chooses the method and now records it on the order (`saved_card` stored as `stripe`, so the existing Stripe retry button still works).
+- `CheckoutCubit` rewritten: address/notes/preparing/error state, reads the signed-in user at call time (fixes the old top-level `userId` captured once at app start, which went stale across logins), profile lookup with fallback to auth/address phone. Order address string format unchanged.
+- Address picker: accepts `{userId, selectedAddressId}` (plain userId still works), pre-selects the current or default address, shows a retryable error instead of the empty view, and no longer flashes the empty view after delete/default.
+
+**Changed files**
+
+| File | Change |
+|---|---|
+| `lib/features/domain/utils/cart/cart_line.dart` | New: per-row price/stock/problem, `rupees()`. |
+| `lib/features/domain/utils/address/delivery_address.dart` | New: order address string (unchanged format) and summary. |
+| `lib/features/presentation/bloc/main/cart/cart_bloc.dart`, `cart_state.dart` | Restore items after failed actions; totals via `CouponEngine`. |
+| `lib/features/presentation/cubits/checkout/*` | Checkout state/cubit rewritten; fee constants. |
+| `lib/features/presentation/cubits/coupon/apply_coupon_cubit.dart` | Revalidation keeps the removal reason. |
+| `lib/features/presentation/pages/main/cart/*` | Redesigned page, card, summary bar, empty state; helpers deleted. |
+| `lib/features/presentation/pages/main/checkout/*` | New page and section widgets (address, items, coupon sheet, bill). |
+| `lib/features/presentation/pages/main/order/show_order_files.dart` | Deleted (old checkout sheet). |
+| `lib/features/presentation/pages/main/address/address_display_page.dart` | Pre-selection, error state, no empty flash. |
+| `lib/features/presentation/pages/main/payment/payment_selection_page.dart` | Records the chosen method on the order (one line). |
+| `lib/features/presentation/routes/app_routes.dart`, `rout_generator.dart` | `/checkout`; select-address map args. |
+| `test/cart_checkout_test.dart`, `test/helpers/checkout_test_app.dart` | 19 offline scenarios. |
+| `test/route_generator_test.dart`, `test/helpers/home_test_app.dart` | Route cases; configurable fixture address list. |
+
+**Verification**
+
+| Check | Actual result |
+|---|---|
+| Baseline (integration c96a266) | PASS: analysis clean, 168 tests. |
+| Formatting | PASS: all changed/added Dart files, zero changes. |
+| flutter analyze | PASS: no issues. |
+| flutter test | PASS: all 190 (168 + 19 checkout + 3 route). |
+| Scenarios | PASS: live vs snapshot stock, out-of-stock/unavailable/over-stock flags, malformed price blocks checkout; totals 200 MRP − 20 discount, free delivery, 10% coupon = 162; below-minimum cart drops the coupon with reason and adds the ₹40 fee (130); address sync (default, edit refresh, delete fallback, none); order built with address string, notes, profile/fallback contact, coupon only when applied; failed cart write keeps items; cart page totals/savings/checkout; set quantity and remove; empty cart; checkout default address and bill; apply/remove coupon; ineligible coupon explained; change address keeps choice; no address disables continue until added; stock lost during checkout disables continue; empty cart on checkout; 320 px at 200% text light/dark. |
+| git diff --check | PASS. |
+| Not run | Payment page end-to-end from checkout (needs wallet/saved-card services; M08), add/edit address form and location permission prompts (unchanged data layer; device needed), browser, Android, live Firestore. |
+
+**Blockers / notes**
+- Donation: no donation feature exists in the app or data model, so none was added. Needs a product decision and backend support.
+- Cart stores a price snapshot; checkout charges that snapshot. Live price drift is not reconciled and stock is not reserved; server-side validation at order time is still required (backend, separately approved).
+- M08: `payment_repository_imple.dart` does not pass `couponId/couponName/discountAmount` when it creates the order, so coupon details may be dropped there. Not changed here.
+
+**Next action:** open the M07 PR into `feature/rizqmart-v2-ui`, merge under the owner's standing approval, verify, then start M08.
 
 ---
 

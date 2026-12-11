@@ -1,206 +1,199 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:rizqmart/core/theme/app_colors.dart';
+import 'package:rizqmart/core/theme/app_spacing.dart';
 import 'package:rizqmart/core/theme/context_theme.dart';
-import 'package:rizqmart/features/domain/entities/main/cart_entities.dart';
+import 'package:rizqmart/features/domain/utils/cart/cart_line.dart';
 import 'package:rizqmart/features/presentation/bloc/main/cart/cart_bloc.dart';
 import 'package:rizqmart/features/presentation/bloc/main/cart/cart_event.dart';
-import 'package:rizqmart/features/presentation/widgets/extensions/sized_box.dart';
-import 'package:rizqmart/features/presentation/widgets/page_reusable_widgets/image_relate/reusable_image_container.dart';
 import 'package:rizqmart/features/presentation/pages/main/cart/widget/cart_quantity_counter.dart';
+import 'package:rizqmart/features/presentation/routes/app_routes.dart';
+import 'package:rizqmart/features/presentation/widgets/page_reusable_widgets/image_relate/reusable_image_container.dart';
 
-/// A dismissible container widget displaying a single cart item with image, variants, price, and quantity controls.
+/// Compact cart row: image, name, unit, price, quantity, remove and any
+/// stock problem that blocks checkout.
 class CartItemCard extends StatelessWidget {
+  final CartLine line;
 
-  // ---------------- Variables ----------------
+  const CartItemCard({super.key, required this.line});
 
-  final CartEntities cartItem;
-
-  const CartItemCard({super.key, required this.cartItem});
-
-  // ---------------- Helper Methods ----------------
-
-  /// Shows a confirmation dialog before removing an item from cart.
-  Future<bool?> _showRemoveDialog(BuildContext context, String cartItemId) {
-    return showDialog<bool>(
+  Future<void> _confirmRemove(BuildContext context) async {
+    final cart = context.read<CartBloc>();
+    final remove = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: Text(
-          'Remove Item',
-          style: context.ts.titleLarge,
-        ),
-        content: Text(
-            'Are you sure you want to remove this item from your cart?',
-            style: context.ts.bodyMedium
-                ?.copyWith(color: context.cs.onSecondary.withValues(alpha: 0.4))),
+        title: const Text('Remove item?'),
+        content: Text('Remove ${line.item.name} from your cart?'),
         actions: [
           TextButton(
-            onPressed: () => Navigator.pop(dialogContext, false),
-            child: Text(
-              'Cancel',
-              style: context.ts.labelMedium,
-            ),
-          ),
+              onPressed: () => Navigator.pop(dialogContext, false),
+              child: const Text('Cancel')),
           TextButton(
-            onPressed: () {
-              context.read<CartBloc>().add(RemoveFromCartEvent(cartItemId));
-              Navigator.pop(dialogContext, true);
-            },
-            child: Text(
-              'Remove',
-              style: context.ts.labelMedium?.copyWith(
-                  color: context.cs.error, fontWeight: FontWeight.w600),
-            ),
-          ),
+              onPressed: () => Navigator.pop(dialogContext, true),
+              child: Text('Remove', style: TextStyle(color: context.cs.error))),
         ],
       ),
     );
+    if (remove ?? false) cart.add(RemoveFromCartEvent(line.cartItemId));
   }
 
-  // ---------------- Build Method ----------------
+  void _openProduct(BuildContext context) {
+    if (line.problem == CartLineProblem.unavailable) return;
+    Navigator.pushNamed(context, AppRoutes.productDetails, arguments: {
+      'product': line.item,
+      'variantIndex': line.item.variantIndex,
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
-    final variant = cartItem.variantIndex < cartItem.variantDetails.length
-        ? cartItem.variantDetails[cartItem.variantIndex]
-        : null;
+    final item = line.item;
+    final values = line.values;
+    final problem = line.problem;
+    final canChangeQuantity =
+        problem == null || problem == CartLineProblem.exceedsStock;
+    final lineTotal = line.lineTotal;
 
-    String imageUrl = '';
-    if (variant != null) {
-      final imageUrls = variant['imageUrls'];
-      if (imageUrls != null && imageUrls is List && imageUrls.isNotEmpty) {
-        imageUrl = imageUrls[0].toString();
-      }
-    }
-
-    final variantName = variant?['unitName'] ?? 'Unknown Variant';
-    final price = (variant?['mrp'] ?? 0).toDouble();
-    final discount = cartItem.discount ?? 0;
-    final hasDiscount = discount > 0;
-    final finalPrice = hasDiscount ? price - (price * discount / 100) : price;
-    final cartItemId = '${cartItem.id}_variant_${cartItem.variantIndex}';
-    final totalPrice = finalPrice * cartItem.count;
-
-    return Dismissible(
-      key: Key(cartItemId),
-      direction: DismissDirection.endToStart,
-      confirmDismiss: (direction) async {
-        return await _showRemoveDialog(context, cartItemId);
-      },
-      background: Container(
-        alignment: Alignment.centerRight,
-        decoration: const BoxDecoration(
-          color: AppColors.error500,
-        ),
-        padding: const EdgeInsets.only(right: 20),
-        child: Icon(
-          Icons.delete_outline,
-          color: context.cs.surface,
-          size: 32,
-        ),
-      ),
-      child: Container(
-        decoration: BoxDecoration(
-          color: context.cs.surface,
-          border: Border(
-            bottom: BorderSide(
-              color: context.cs.outlineVariant.withValues(alpha: 0.5),
-              width: 1,
-            ),
+    return Card(
+      margin: EdgeInsets.zero,
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: () => _openProduct(context),
+        child: Padding(
+          padding: const EdgeInsets.all(AppSpacing.md),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              ProductImage(
+                imageUrl: values.image,
+                height: 72,
+                width: 72,
+                fallbackName: item.name,
+              ),
+              const SizedBox(width: AppSpacing.md),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(
+                          child: Text(item.name,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: context.ts.titleSmall
+                                  ?.copyWith(fontWeight: FontWeight.w600)),
+                        ),
+                        IconButton(
+                          tooltip: 'Remove ${item.name}',
+                          visualDensity: VisualDensity.compact,
+                          onPressed: () => _confirmRemove(context),
+                          icon: const Icon(Icons.delete_outline),
+                        ),
+                      ],
+                    ),
+                    if (values.unit.isNotEmpty)
+                      Text(values.unit,
+                          style: context.ts.bodySmall
+                              ?.copyWith(color: context.cs.onSurfaceVariant)),
+                    const SizedBox(height: AppSpacing.xs),
+                    _Price(line: line),
+                    if (problem != null) ...[
+                      const SizedBox(height: AppSpacing.xs),
+                      _Problem(line: line),
+                    ],
+                    const SizedBox(height: AppSpacing.sm),
+                    Wrap(
+                      alignment: WrapAlignment.spaceBetween,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      spacing: AppSpacing.sm,
+                      runSpacing: AppSpacing.xs,
+                      children: [
+                        CartQuantityCounter(
+                          cartItemId: line.cartItemId,
+                          count: item.count,
+                          maxCount: line.maxQuantity,
+                          enabled: canChangeQuantity,
+                        ),
+                        if (lineTotal != null)
+                          Text(rupees(lineTotal),
+                              style: context.ts.titleMedium
+                                  ?.copyWith(fontWeight: FontWeight.bold)),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ],
           ),
         ),
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
+      ),
+    );
+  }
+}
+
+class _Price extends StatelessWidget {
+  final CartLine line;
+  const _Price({required this.line});
+
+  @override
+  Widget build(BuildContext context) {
+    final values = line.values;
+    final price = values.price;
+    if (price == null) return const SizedBox.shrink();
+    return Wrap(
+      spacing: AppSpacing.sm,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [
+        Text(rupees(price),
+            style:
+                context.ts.bodyMedium?.copyWith(fontWeight: FontWeight.w600)),
+        if (values.hasOffer && values.mrp != null)
+          Text(rupees(values.mrp!),
+              style: context.ts.bodySmall?.copyWith(
+                  color: context.cs.onSurfaceVariant,
+                  decoration: TextDecoration.lineThrough)),
+        if (values.hasOffer)
+          Text('${values.discount.toStringAsFixed(0)}% off',
+              style: context.ts.labelSmall?.copyWith(
+                  color: context.cs.primary, fontWeight: FontWeight.w600)),
+      ],
+    );
+  }
+}
+
+class _Problem extends StatelessWidget {
+  final CartLine line;
+  const _Problem({required this.line});
+
+  @override
+  Widget build(BuildContext context) {
+    final stock = line.stock;
+    final canReduce =
+        line.problem == CartLineProblem.exceedsStock && stock != null;
+    return Wrap(
+      crossAxisAlignment: WrapCrossAlignment.center,
+      spacing: AppSpacing.sm,
+      children: [
+        Row(
+          mainAxisSize: MainAxisSize.min,
           children: [
-            // ---------------- Product Image ----------------
-            ClipRRect(
-              borderRadius: BorderRadius.circular(8),
-              child: ProductImage(
-                imageUrl: imageUrl,
-                height: 100,
-                width: 100,
-              ),
-            ),
-            12.w,
-
-            // ---------------- Product Details ----------------
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  // ---------------- Product Name ----------------
-                  Text(
-                    cartItem.name,
-                    style: context.ts.titleMedium?.copyWith(
-                      fontWeight: FontWeight.bold,
-                    ),
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  4.h,
-
-                  // ---------------- Variant Name ----------------
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Text(
-                        variantName,
-                        style: context.ts.labelMedium?.copyWith(
-                          color: context.cs.onSurface.withValues(alpha: 0.6),
-                        ),
-                      ),
-                    ],
-                  ),
-                  12.h,
-
-                  // ---------------- Quantity & Price Row ----------------
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    crossAxisAlignment: CrossAxisAlignment.center,
-                    children: [
-                      CartQuantityCounter(
-                        cartItemId: cartItemId,
-                        count: cartItem.count,
-                      ),
-
-                      // ---------------- Price Column ----------------
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.end,
-                        children: [
-                          if (cartItem.count > 1)
-                            Text(
-                              '${cartItem.count} × ₹${finalPrice.toStringAsFixed(2)}',
-                              style: context.ts.labelSmall?.copyWith(
-                                color: context.cs.secondary.withValues(alpha: 0.6),
-                              ),
-                            ),
-                          if (hasDiscount)
-                            Text(
-                              '₹${(price * cartItem.count).toStringAsFixed(2)}',
-                              style: context.ts.labelSmall?.copyWith(
-                                color: context.cs.onSurface.withValues(alpha: 0.4),
-                                decoration: TextDecoration.lineThrough,
-                              ),
-                            ),
-                          Text(
-                            '₹${totalPrice.toStringAsFixed(2)}',
-                            style: context.ts.titleMedium?.copyWith(
-                              color: context.cs.onSecondary,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
-                ],
-              ),
+            Icon(Icons.error_outline, size: 16, color: context.cs.error),
+            const SizedBox(width: AppSpacing.xs),
+            Flexible(
+              child: Text(line.problemMessage!,
+                  style:
+                      context.ts.bodySmall?.copyWith(color: context.cs.error)),
             ),
           ],
         ),
-      ),
+        if (canReduce)
+          TextButton(
+            onPressed: () => context.read<CartBloc>().add(
+                UpdateQuantityEvent(cartItemId: line.cartItemId, count: stock)),
+            child: Text('Set quantity to $stock'),
+          ),
+      ],
     );
   }
 }

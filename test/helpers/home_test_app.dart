@@ -351,6 +351,7 @@ class HomeAddressBloc implements AddressBloc {
       AddressesLoadedState(addresses: [fixtureAddress, otherAddress]);
   final _controller = StreamController<AddressState>.broadcast();
   final events = <AddressEvent>[];
+  List<AddressEntities> addresses = [fixtureAddress, otherAddress];
   @override
   AddressState get state => _state;
   @override
@@ -366,7 +367,7 @@ class HomeAddressBloc implements AddressBloc {
   void add(AddressEvent event) {
     events.add(event);
     if (event is LoadAddressesEvent) {
-      send(AddressesLoadedState(addresses: [fixtureAddress, otherAddress]));
+      send(AddressesLoadedState(addresses: addresses));
     }
     if (event is GetCurrentLocationEvent) {
       send(const LocationLoadedState(
