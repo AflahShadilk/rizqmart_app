@@ -5,27 +5,38 @@ import 'package:rizqmart/features/presentation/bloc/auth/google/google.state.dar
 import 'package:rizqmart/features/presentation/bloc/auth/google/google_event.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// Business logic for handling user sign-in via Google.
 class GooogleAuthBloc extends Bloc<GooogleAuthEvent, GooogleAuthState> {
   final SignInWithGoogle signInWithGoogle;
-
-  GooogleAuthBloc({required this.signInWithGoogle}) : super(GooogleAuthInitial()) {
+  GooogleAuthBloc({required this.signInWithGoogle})
+      : super(GooogleAuthInitial()) {
     on<SignInWithGoogleEvent>((event, emit) async {
+      if (state is GooogleAuthLoading) return;
       emit(GooogleAuthLoading());
-      final result = await signInWithGoogle();
-      
-      await result.fold(
-        (failure) async => emit(GooogleAuthFailure(failure.message)),
-        (user) async {
-          if (user != null) {
-            final pref = await SharedPreferences.getInstance();
-            await pref.setBool(saveKey, true);
-            emit(GooogleAuthSuccess(user));
-          } else {
-            emit(const GooogleAuthFailure("Sign-in cancelled"));
-          }
-        },
-      );
+      try {
+        final result = await signInWithGoogle();
+        if (emit.isDone) return;
+        await result.fold(
+          (failure) async => emit(GooogleAuthFailure(failure.message)),
+          (user) async {
+            if (user == null) {
+              emit(const GooogleAuthFailure('Sign-in cancelled'));
+              return;
+            }
+            try {
+              final preferences = await SharedPreferences.getInstance();
+              await preferences.setBool(saveKey, true);
+            } catch (_) {
+              // Firebase owns session restoration; this legacy flag is only a hint.
+            }
+            if (!emit.isDone) emit(GooogleAuthSuccess(user));
+          },
+        );
+      } catch (_) {
+        if (!emit.isDone) {
+          emit(const GooogleAuthFailure(
+              'Unable to sign in with Google. Please try again.'));
+        }
+      }
     });
   }
 }
