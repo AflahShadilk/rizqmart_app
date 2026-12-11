@@ -23,12 +23,14 @@ class PaymentSelectionState extends Equatable {
     List<SavedCardEntity>? savedCards,
     SavedCardEntity? selectedSavedCard,
     String? errorMessage,
+    bool clearSavedCard = false,
   }) {
     return PaymentSelectionState(
       selectedPayment: selectedPayment ?? this.selectedPayment,
       isLoading: isLoading ?? this.isLoading,
       savedCards: savedCards ?? this.savedCards,
-      selectedSavedCard: selectedSavedCard ?? this.selectedSavedCard,
+      selectedSavedCard:
+          clearSavedCard ? null : selectedSavedCard ?? this.selectedSavedCard,
       errorMessage: errorMessage ?? this.errorMessage,
     );
   }

@@ -45,8 +45,15 @@ class PaymentOptionCard extends StatelessWidget {
   Widget _buildWalletOption(BuildContext context) {
     return BlocBuilder<WalletBloc, WalletState>(
       builder: (context, walletState) {
-        final balance = walletState.wallet?.balance ?? 0.0;
-        final isInsufficient = balance < totalCost;
+        final wallet = walletState.wallet;
+        final balance = wallet?.balance ?? 0.0;
+        // An unknown balance is treated as unusable, but not shown as ₹0.
+        final isInsufficient = wallet == null || balance < totalCost;
+        final balanceText = wallet != null
+            ? 'Balance: ₹${balance.toStringAsFixed(2)}'
+            : walletState.status == WalletStatus.error
+                ? 'Balance unavailable'
+                : 'Checking balance...';
 
         return BlocBuilder<PaymentSelectionCubit, PaymentSelectionState>(
           builder: (context, state) {
@@ -60,7 +67,7 @@ class PaymentOptionCard extends StatelessWidget {
                       context
                           .read<PaymentSelectionCubit>()
                           .selectPayment(value);
-                    } else {
+                    } else if (wallet != null) {
                       ScaffoldMessenger.of(context).showSnackBar(
                         const SnackBar(
                             content: Text('Insufficient wallet balance')),
@@ -120,7 +127,7 @@ class PaymentOptionCard extends StatelessWidget {
                               ),
                               4.h,
                               Text(
-                                'Balance: ₹${balance.toStringAsFixed(2)}',
+                                balanceText,
                                 style: context.ts.bodySmall?.copyWith(
                                   color: isInsufficient
                                       ? context.cs.error
@@ -147,22 +154,27 @@ class PaymentOptionCard extends StatelessWidget {
                     ),
                   ),
                 ),
-                if (isInsufficient)
+                if (wallet != null && isInsufficient)
                   Padding(
                     padding: const EdgeInsets.only(top: 8.0),
-                    child: SizedBox(
-                      width: double.infinity,
-                      child: OutlinedButton.icon(
-                        onPressed: onAddMoney,
-                        icon: const Icon(Icons.add),
-                        label: Text(
-                            'Add Money (₹${(totalCost - balance).toStringAsFixed(2)} needed)'),
-                        style: OutlinedButton.styleFrom(
-                          foregroundColor: context.cs.primary,
-                          side: BorderSide(color: context.cs.primary),
-                        ),
-                      ),
-                    ),
+                    child: onAddMoney == null
+                        ? Text(
+                            'Add ₹${(totalCost - balance).toStringAsFixed(2)} more to pay with your wallet.',
+                            style: context.ts.bodySmall
+                                ?.copyWith(color: context.cs.error))
+                        : SizedBox(
+                            width: double.infinity,
+                            child: OutlinedButton.icon(
+                              onPressed: onAddMoney,
+                              icon: const Icon(Icons.add),
+                              label: Text(
+                                  'Add Money (₹${(totalCost - balance).toStringAsFixed(2)} needed)'),
+                              style: OutlinedButton.styleFrom(
+                                foregroundColor: context.cs.primary,
+                                side: BorderSide(color: context.cs.primary),
+                              ),
+                            ),
+                          ),
                   ),
               ],
             );
