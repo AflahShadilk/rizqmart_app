@@ -7,6 +7,7 @@ import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
 import 'package:rizqmart/features/domain/entities/main/order_entities.dart';
 import 'package:rizqmart/features/domain/utils/order/order_progress.dart';
+import 'package:rizqmart/core/constant/support_contact.dart';
 import 'invoice_state.dart';
 
 /// Cubit rendering order data into a formatted PDF invoice for printing/download.
@@ -145,7 +146,7 @@ class InvoiceCubit extends Cubit<InvoiceState> {
                     style: const pw.TextStyle(color: PdfColors.grey600)),
               ),
               pw.Center(
-                child: pw.Text('For support: support@rizqmart.com',
+                child: pw.Text('For support: $supportEmail',
                     style: const pw.TextStyle(
                         fontSize: 10, color: PdfColors.grey500)),
               ),

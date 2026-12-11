@@ -4,7 +4,7 @@ import 'package:rizqmart/core/theme/context_theme.dart';
 // ---------------- Edit Save Button ----------------
 
 class EditSaveButton extends StatelessWidget {
-  final VoidCallback onSave;
+  final VoidCallback? onSave;
 
   const EditSaveButton({
     super.key,

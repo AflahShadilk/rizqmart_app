@@ -19,9 +19,8 @@ import 'package:rizqmart/features/presentation/widgets/common/show_toast_actions
 
 /// A read-only view of the user's detailed profile information, including contact details and bio.
 class ShowDetailsPage extends StatelessWidget {
-  
   // ---------------- Variables ----------------
-  
+
   final UserProfileBloc profileBloc;
 
   const ShowDetailsPage({
@@ -94,28 +93,24 @@ class ShowDetailsPage extends StatelessWidget {
           ],
         ),
         body: BlocConsumer<UserProfileBloc, UserProfileState>(
+          // The edit page reports its own results while it is on top.
+          listenWhen: (_, __) => ModalRoute.of(context)?.isCurrent ?? true,
           listener: (context, state) {
             if (state is UserProfileErrorState) {
-              showToast(context, state.message);
+              showToast(context, state.message, type: ToastType.error);
               context.read<ProfilePhotoUploadCubit>().stopUploading();
             }
             if (state is UserProfilePhotoUploadedState) {
-              showToast(context, 'Photo uploaded successfully');
+              showToast(context, 'Photo updated');
               context.read<ProfilePhotoUploadCubit>().stopUploading();
             }
           },
+          buildWhen: (_, state) => state is UserProfileLoadedState,
           builder: (context, state) {
-            if (state is UserProfileLoadingState) {
-              return const Center(
-                child: CircularProgressIndicator(),
-              );
-            }
-
             if (state is UserProfileLoadedState) {
               return _UserDetailsViewContent(profile: state.profile);
             }
-
-            return const SizedBox.shrink();
+            return const Center(child: CircularProgressIndicator());
           },
         ),
       ),

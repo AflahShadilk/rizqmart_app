@@ -1,5 +1,6 @@
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import 'package:rizqmart/features/presentation/widgets/common/show_toast_actions.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:rizqmart/core/theme/context_theme.dart';
 import 'package:rizqmart/features/presentation/bloc/main/profile/user_profile_bloc.dart';
@@ -23,17 +24,25 @@ class ProfilePhotoSection extends StatelessWidget {
   });
 
   Future<void> _pickAndUpload(BuildContext context) async {
-    final result = await FilePicker.pickFiles(type: FileType.image);
+    final FilePickerResult? result;
+    try {
+      result = await FilePicker.pickFiles(type: FileType.image);
+    } catch (_) {
+      if (context.mounted) {
+        showToast(context, 'Could not open your photos. Check app permissions.',
+            type: ToastType.error);
+      }
+      return;
+    }
     if (result == null) return;
-    
+
     if (context.mounted) {
       context.read<ProfilePhotoUploadCubit>().startUploading();
       context.read<UserProfileBloc>().add(
-        UploadProfilePhotoEvent(userId: userId, file: result),
-      );
+            UploadProfilePhotoEvent(userId: userId, file: result),
+          );
     }
   }
-
 
   @override
   Widget build(BuildContext context) {
@@ -58,7 +67,6 @@ class ProfilePhotoSection extends StatelessWidget {
                     ),
                   ),
                 ),
-
               ProductImage(
                 imageUrl: photoUrl.isEmpty ? null : photoUrl,
                 width: 120,
@@ -66,26 +74,15 @@ class ProfilePhotoSection extends StatelessWidget {
                 borderRadius: BorderRadius.circular(60),
                 fallbackName: fallbackName,
               ),
-
               if (isEditing)
                 Positioned(
                   bottom: 0,
                   right: 0,
-                  child: GestureDetector(
-                    onTap: () => _pickAndUpload(context),
-                    child: Container(
-                      decoration: BoxDecoration(
-                        color: context.cs.primary,
-                        shape: BoxShape.circle,
-                        border: Border.all(color: context.cs.surface, width: 3),
-                      ),
-                      padding: const EdgeInsets.all(8),
-                      child: Icon(
-                        Icons.camera_alt,
-                        size: 20,
-                        color: context.cs.onPrimary,
-                      ),
-                    ),
+                  child: IconButton.filled(
+                    tooltip: 'Change photo',
+                    onPressed:
+                        isUploading ? null : () => _pickAndUpload(context),
+                    icon: const Icon(Icons.camera_alt, size: 20),
                   ),
                 ),
             ],
@@ -95,4 +92,3 @@ class ProfilePhotoSection extends StatelessWidget {
     );
   }
 }
-
