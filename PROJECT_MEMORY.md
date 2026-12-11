@@ -224,13 +224,13 @@ Allowed statuses: `NOT_STARTED`, `IN_PROGRESS`, `BLOCKED`, `IMPLEMENTED_UNVERIFI
 | M07 | Cart, checkout, coupon, address | `ui/m07-checkout` | MERGED | [PR #8](https://github.com/AflahShadilk/rizqmart_app/pull/8), merge 1b85cb6; integration analysis clean and all 190 tests pass. Donation BLOCKED (no existing feature). Android/live-service checks unrun. |
 | M08 | Payment, saved cards and wallet | `ui/m08-payment-wallet` | MERGED | [PR #9](https://github.com/AflahShadilk/rizqmart_app/pull/9), merge 1b183bc; integration analysis clean and all 210 tests pass. Wallet top-up hidden (owner decision); wallet ledger and Stripe/order atomicity need backend work. Live Stripe/Android unrun. |
 | M09 | Orders, tracking and support chat | `ui/m09-orders` | MERGED | [PR #10](https://github.com/AflahShadilk/rizqmart_app/pull/10), merge 5028765; integration analysis clean and all 230 tests pass. Cancellation double-refund fixed; no fabricated delivery partner. Live Firestore/Android unrun. |
-| M10 | Account, settings, help and about | `ui/m10-account` | VERIFIED | Branch analysis clean and all 243 tests pass; PR into integration pending merge. Account deletion, privacy policy and verified support contacts are release blockers (no existing functionality/data). |
-| M11 | Rizq AI interface and existing Cook Tonight | `ui/m11-rizq-ai` | NOT_STARTED | NOT_RUN |
+| M10 | Account, settings, help and about | `ui/m10-account` | MERGED | [PR #11](https://github.com/AflahShadilk/rizqmart_app/pull/11), merge c1a61c3; integration analysis clean and all 243 tests pass. Account deletion, privacy policy and verified support contacts are release blockers (no existing functionality/data). |
+| M11 | Rizq AI interface and existing Cook Tonight | `ui/m11-rizq-ai` | VERIFIED | Branch analysis clean and all 260 tests pass; PR into integration pending merge. Live Gemini call NOT_RUN (no key in this environment); future AI tools not built (deferred). |
 | M12 | Integration, regression and release readiness | `ui/m12-release-qa` | NOT_STARTED | NOT_RUN |
 
-**Next module:** M11 — Rizq AI interface and existing Cook Tonight, after M10 merges.
-**Active module:** M10 — Account, settings, help and about (`ui/m10-account`, from integration 5028765).
-**Integration branch:** `feature/rizqmart-v2-ui`, M09 merge 5028765.
+**Next module:** M12 — Integration, regression and release readiness, after M11 merges.
+**Active module:** M11 — Rizq AI and Cook Tonight (`ui/m11-rizq-ai`, from integration c1a61c3).
+**Integration branch:** `feature/rizqmart-v2-ui`, M10 merge c1a61c3.
 **Owner pace (2026-12-11 22:25 IST):** "do not wait, continue one after one" — run the remaining modules back to back.
 **Owner merge policy (2026-12-11):** merge each verified module PR into the integration branch without asking, then continue with the next module. Never merge into main.
 **Known blockers:** M01 source gate blockers are resolved. Android emulator startup requires a hypervisor driver; the Android debug build failed from insufficient disk space. Android runtime, authenticated service integration and release checks remain outstanding; Chrome validation does not certify Android.
@@ -1335,6 +1335,64 @@ Initial test failures were test-side (lazy rows off screen, an extra matching ch
 | Not run | Real photo upload to Cloudinary, picker permissions on a device, Firestore profile writes, email app launch, Android. |
 
 **Next action:** open the M10 PR into `feature/rizqmart-v2-ui`, merge under the owner's standing approval, verify, then start M11.
+
+
+### 2026-12-11 — M10 integration and M11 Rizq AI / Cook Tonight
+
+**M10 integration:** PR #11 merged into `feature/rizqmart-v2-ui` as `c1a61c3` under the owner's standing approval. Integration gate: analysis PASS, all 243 tests PASS. main unchanged at `b57ebe1`.
+
+**Branch:** `ui/m11-rizq-ai` from integration c1a61c3.
+
+**Inspection findings (existing behaviour)**
+- Cook Tonight works through Gemini (`gemini-2.0-flash`, key from `.env`), returning up to 10 ingredients `{name, quantity, category}`. There was no product matching at all: the result page listed AI text only, and its "Find in Store" sheet's "Go to Explore" button just closed the sheet (dead action).
+- Any API failure text (including the raw HTTP body) reached the Bloc; the page then showed a fixed generic snackbar.
+- One malformed AI entry (missing or non-string field) failed the whole list.
+- The AI tab is already titled "Rizq AI" and hosts Cook Tonight; Home's card opens that tab (M02).
+
+**Completed**
+- Store matching (`lib/features/domain/utils/cook_tonight/ingredient_matcher.dart`): plain word match of ingredient names against the live catalog (lowercase, singular, filler words like "fresh"/"chopped" ignored). Only variants with a valid price are offered; in-stock first; up to 3 candidates. Every result is labelled "Possible match".
+- Result page redesign: dish header, AI notice ("AI-generated list. Check amounts and allergens…"), "X of Y found in store", one card per ingredient with recipe amount, matched product with unit, real price and stock state (Out of stock, Limit reached in cart, N already in cart), checkbox, quantity stepper capped by stock, the 20-per-item cart limit and what is already in the cart, "Change product" sheet, "Not found in store". Catalog loading and load failure (Retry) states.
+- Bottom bar: estimated total and "Add N to cart". Nothing is added until the shopper presses it; guests get a "Sign in" prompt. `RecipeCartCubit` writes each product through the existing cart use cases, updating (not overwriting) rows already in the cart, and reports exactly what succeeded; failed products stay selected and are named. Duplicate picks of one product are merged and capped.
+- Friendly errors: no connection → "Check your internet connection and try again."; anything else → "Rizq AI could not build a list right now. Please try again." Raw API text is never shown.
+- Malformed AI entries are skipped; list capped at 10. Dish name limited to 60 characters.
+- Removed dead/unused widgets: `cart_summary_bar.dart`, `ingredient_list.dart`, `ingredient_tile.dart`.
+
+**Not built (deferred, documented only)**
+- Future assistant, budget planner, list scanner and voice tools: no UI is exposed, because none has a working backend. They stay in "Deferred work → AI backend".
+- No separate Rizq AI hub page: with one working tool a hub would only add a tap; the AI tab opens Cook Tonight directly under the Rizq AI title.
+
+**Correctness gaps / risks recorded**
+- Matching is text-only; the AI amount (for example "500g") is not converted into product units, so the quantity defaults to 1 and the shopper adjusts it.
+- The Gemini key ships in the client `.env`, so it can be extracted from the APK; move the call behind a server with quotas before release (backend work, needs approval).
+- `gemini-2.0-flash` is being retired by Google in 2026 (see ai.google.dev/gemini-api/docs/deprecations); confirm the model is still served, or switch models, before release. Not changed here because no key is available to test.
+
+**Changed files**
+
+| File | Change |
+|---|---|
+| `lib/features/domain/utils/cook_tonight/ingredient_matcher.dart` (new) | Catalog matching. |
+| `lib/features/presentation/cubits/cook_tonight/recipe_cart_cubit.dart` (new) | User-confirmed multi-product cart add with per-product results. |
+| `lib/features/presentation/pages/main/cook_tonight/cook_tonight_result_page.dart` | Redesigned result page. |
+| `lib/features/presentation/widgets/cook_tonight/ingredient_match_card.dart` (new) | Ingredient/match card. |
+| `lib/features/presentation/widgets/cook_tonight/cart_summary_bar.dart`, `ingredient_list.dart`, `ingredient_tile.dart` | Deleted (dead action / replaced). |
+| `lib/features/presentation/bloc/main/cook_tonight/cook_tonight_bloc.dart`, `pages/main/cook_tonight/cook_tonight_page.dart` | Friendly error messages. |
+| `lib/features/presentation/widgets/cook_tonight/dish_input_field.dart` | 60-character limit. |
+| `lib/features/data/model/main/cook_tonight_response_model.dart`, `ingredient_model.dart` | Skip malformed entries, cap at 10. |
+| `test/cook_tonight_test.dart` (new) | 17 offline scenarios (mocked AI, catalog and cart). |
+
+**Verification**
+
+| Check | Actual result |
+|---|---|
+| Baseline (integration c1a61c3) | PASS: analysis clean, 243 tests. |
+| Formatting | PASS: all changed/added Dart files formatted. |
+| flutter analyze | PASS: no issues. |
+| flutter test | PASS: all 260 (243 + 17), including the existing AI tab lifecycle test. |
+| Scenarios | PASS: plural/multi-word matching, unpriced products excluded, in-stock ranking and 3-candidate cap, in-stock variant chosen, unrelated products not matched; malformed AI entries skipped; raw API errors hidden and connection message shown; new items added and existing rows topped up without overwrite; partial failure reported; result page counts, notice, not-found state and estimated total; only picked products added after pressing the button, then unselected with "already in cart"; failed adds stay selected; guest sign-in prompt with no writes; out-of-stock not selectable; Change product switches the added product; back resets the search; 320 px at 200% text; dish name capped. |
+| git diff --check | PASS. |
+| Not run | Live Gemini request (no API key here), live Firestore cart writes, Android device. |
+
+**Next action:** open the M11 PR into `feature/rizqmart-v2-ui`, merge under the owner's standing approval, verify, then start M12.
 
 ---
 

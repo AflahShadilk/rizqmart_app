@@ -1,69 +1,321 @@
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:rizqmart/core/theme/context_theme.dart';
+import 'package:rizqmart/core/theme/app_spacing.dart';
+import 'package:rizqmart/di/register.dart';
+import 'package:rizqmart/features/domain/entities/main/cart_entities.dart';
 import 'package:rizqmart/features/domain/entities/main/cook_tonight_result_entity.dart';
+import 'package:rizqmart/features/domain/entities/main/product_entities.dart';
+import 'package:rizqmart/features/domain/utils/cook_tonight/ingredient_matcher.dart';
+import 'package:rizqmart/features/presentation/bloc/main/cart/cart_bloc.dart';
+import 'package:rizqmart/features/presentation/bloc/main/cart/cart_state.dart';
 import 'package:rizqmart/features/presentation/bloc/main/cook_tonight/cook_tonight_bloc.dart';
 import 'package:rizqmart/features/presentation/bloc/main/cook_tonight/cook_tonight_event.dart';
-import 'package:rizqmart/features/presentation/widgets/cook_tonight/cart_summary_bar.dart';
+import 'package:rizqmart/features/presentation/bloc/main/dashboard/dash_bloc.dart';
+import 'package:rizqmart/features/presentation/bloc/main/dashboard/dash_event.dart';
+import 'package:rizqmart/features/presentation/bloc/main/dashboard/dash_state.dart';
+import 'package:rizqmart/features/presentation/cubits/cook_tonight/recipe_cart_cubit.dart';
+import 'package:rizqmart/features/presentation/cubits/navigation/navigation_cubit.dart';
+import 'package:rizqmart/features/presentation/routes/app_navigation.dart';
 import 'package:rizqmart/features/presentation/widgets/cook_tonight/empty_result_view.dart';
-import 'package:rizqmart/features/presentation/widgets/cook_tonight/ingredient_list.dart';
-import 'package:rizqmart/features/presentation/widgets/page_reusable_widgets/main_heading.dart';
+import 'package:rizqmart/features/presentation/widgets/cook_tonight/ingredient_match_card.dart';
 
+/// AI ingredient list matched against the store catalog. Nothing reaches the
+/// cart until the shopper picks products and presses Add to cart.
 class CookTonightResultPage extends StatelessWidget {
   final CookTonightResultEntity result;
+  final RecipeCartCubit Function()? createCubit;
+  final FirebaseAuth? auth;
 
-  const CookTonightResultPage({super.key, required this.result});
+  const CookTonightResultPage(
+      {super.key, required this.result, this.createCubit, this.auth});
+
+  void _back(BuildContext context) {
+    context.read<CookTonightBloc>().add(const ResetCookTonightEvent());
+    Navigator.of(context).pop();
+  }
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: context.cs.surface,
-      appBar: AppBar(
-        backgroundColor: context.cs.surface,
-        elevation: 0,
-        title: const AppHeading('Your Ingredient List'),
-        leading: IconButton(
-          icon: Icon(Icons.arrow_back_ios_new_rounded, color: context.cs.onSurface),
-          onPressed: () {
-            // Reset bloc state so user can search again cleanly
-            context.read<CookTonightBloc>().add(const ResetCookTonightEvent());
-            Navigator.of(context).pop();
-          },
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _back(context);
+      },
+      child: Scaffold(
+        appBar: AppBar(
+          title: const Text('Ingredients'),
+          leading: IconButton(
+            tooltip: 'Back',
+            icon: const Icon(Icons.arrow_back_ios_new_rounded),
+            onPressed: () => _back(context),
+          ),
+        ),
+        body: result.ingredients.isEmpty
+            ? EmptyResultView(onRetry: () => _back(context))
+            : BlocProvider(
+                create: (_) =>
+                    createCubit?.call() ?? RecipeCartCubit(sl(), sl()),
+                child: _MatchedIngredients(result: result, auth: auth),
+              ),
+      ),
+    );
+  }
+}
+
+class _Pick {
+  int candidate = 0;
+  int quantity = 1;
+  bool selected;
+
+  _Pick(this.selected);
+}
+
+class _MatchedIngredients extends StatefulWidget {
+  final CookTonightResultEntity result;
+  final FirebaseAuth? auth;
+
+  const _MatchedIngredients({required this.result, this.auth});
+
+  @override
+  State<_MatchedIngredients> createState() => _MatchedIngredientsState();
+}
+
+class _MatchedIngredientsState extends State<_MatchedIngredients> {
+  List<ProductEntities>? _catalog;
+  List<IngredientMatch> _matches = const [];
+  final Map<int, _Pick> _picks = {};
+
+  @override
+  void initState() {
+    super.initState();
+    final dash = context.read<DashBloc>();
+    if (dash.state is DashInitialState) dash.add(const LoadingProductsEvent());
+  }
+
+  /// Re-matches only when the catalog list itself changes. Live catalog
+  /// updates keep the shopper's picks.
+  void _sync(DashState state) {
+    if (state is! LoadedProductState || identical(state.products, _catalog)) {
+      return;
+    }
+    _catalog = state.products;
+    _matches =
+        IngredientMatcher.match(widget.result.ingredients, state.products);
+  }
+
+  List<CartEntities> _cartItems(CartState state) =>
+      state is CartLoadedState ? state.items : const [];
+
+  int _inCart(List<CartEntities> cart, ProductMatch match) => cart
+      .where((item) =>
+          item.id == match.product.id &&
+          item.variantIndex == match.variantIndex)
+      .fold(0, (sum, item) => sum + item.count);
+
+  _Pick _pick(int index, List<CartEntities> cart) =>
+      _picks.putIfAbsent(index, () {
+        final match = _matches[index];
+        final first = match.found ? match.candidates.first : null;
+        return _Pick(first != null &&
+            first.inStock &&
+            first.maxQuantity - _inCart(cart, first) > 0);
+      });
+
+  ProductMatch? _chosen(int index, List<CartEntities> cart) {
+    final match = _matches[index];
+    if (!match.found) return null;
+    final pick = _pick(index, cart);
+    if (pick.candidate >= match.candidates.length) pick.candidate = 0;
+    return match.candidates[pick.candidate];
+  }
+
+  /// Selected products, merged when two ingredients chose the same one and
+  /// capped by what the cart can still take.
+  List<RecipeCartPick> _selected(List<CartEntities> cart) {
+    final merged = <String, RecipeCartPick>{};
+    for (var i = 0; i < _matches.length; i++) {
+      final pick = _pick(i, cart);
+      final product = _chosen(i, cart);
+      if (product == null || !pick.selected) continue;
+      final room = product.maxQuantity - _inCart(cart, product);
+      if (!product.inStock || room <= 0) continue;
+      final before = merged[product.cartItemId]?.quantity ?? 0;
+      final total = before + pick.quantity;
+      merged[product.cartItemId] =
+          RecipeCartPick(product, total > room ? room : total);
+    }
+    return merged.values.toList();
+  }
+
+  void _add(List<RecipeCartPick> picks, List<CartEntities> cart) {
+    if ((widget.auth ?? FirebaseAuth.instance).currentUser == null) {
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(
+          content: const Text('Sign in to add these to your cart.'),
+          action: SnackBarAction(
+              label: 'Sign in',
+              onPressed: () => AppNavigation.showSignIn(context)),
+        ));
+      return;
+    }
+    context.read<RecipeCartCubit>().addAll(picks, cart);
+  }
+
+  void _onCartResult(BuildContext context, RecipeCartState state) {
+    if (state is! RecipeCartDone) return;
+    // Unselect what reached the cart so a second press cannot add it again.
+    final failed = state.failedIds;
+    final cart = _cartItems(context.read<CartBloc>().state);
+    setState(() {
+      for (var i = 0; i < _matches.length; i++) {
+        final product = _chosen(i, cart);
+        if (product != null && !failed.contains(product.cartItemId)) {
+          _pick(i, cart).selected = false;
+        }
+      }
+    });
+    final String message;
+    if (state.failed.isEmpty) {
+      message = state.added == 1
+          ? 'Added 1 product to cart'
+          : 'Added ${state.added} products to cart';
+    } else if (state.added == 0) {
+      message = 'Could not add to cart. Please try again.';
+    } else {
+      message =
+          'Added ${state.added}. Could not add ${state.failed.join(', ')}.';
+    }
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(
+        content: Text(message),
+        action: state.added > 0
+            ? SnackBarAction(
+                label: 'View cart',
+                onPressed: () =>
+                    AppNavigation.openTab(context, NavigationCubit.cart))
+            : null,
+      ));
+  }
+
+  Future<void> _changeProduct(int index, List<CartEntities> cart) async {
+    final match = _matches[index];
+    final current = _pick(index, cart).candidate;
+    final chosen = await showModalBottomSheet<int>(
+      context: context,
+      showDragHandle: true,
+      builder: (sheetContext) => SafeArea(
+        child: ListView(
+          shrinkWrap: true,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.lg, 0, AppSpacing.lg, AppSpacing.sm),
+              child: Text('Possible matches for ${match.ingredient.name}',
+                  style: Theme.of(sheetContext).textTheme.titleMedium),
+            ),
+            for (var i = 0; i < match.candidates.length; i++)
+              ListTile(
+                selected: i == current,
+                leading: Icon(i == current
+                    ? Icons.radio_button_checked
+                    : Icons.radio_button_unchecked),
+                title: Text(match.candidates[i].product.name),
+                subtitle: Text([
+                  if (match.candidates[i].values.unit.isNotEmpty)
+                    match.candidates[i].values.unit,
+                  '₹${match.candidates[i].price.toStringAsFixed(2)}',
+                  if (!match.candidates[i].inStock) 'Out of stock',
+                ].join(' · ')),
+                onTap: () => Navigator.of(sheetContext).pop(i),
+              ),
+          ],
         ),
       ),
-      body: result.ingredients.isEmpty
-          ? EmptyResultView(
-              onRetry: () {
-                context.read<CookTonightBloc>().add(const ResetCookTonightEvent());
-                Navigator.of(context).pop();
-              },
-            )
-          : Column(
+    );
+    if (chosen == null || chosen == current || !mounted) return;
+    final product = match.candidates[chosen];
+    setState(() {
+      _pick(index, cart)
+        ..candidate = chosen
+        ..quantity = 1
+        ..selected =
+            product.inStock && product.maxQuantity - _inCart(cart, product) > 0;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final dash = context.watch<DashBloc>().state;
+    final cartState = context.watch<CartBloc>().state;
+    final adding = context.watch<RecipeCartCubit>().state is RecipeCartAdding;
+    _sync(dash);
+    final cart = _cartItems(cartState);
+    final searched = _catalog != null;
+    final ingredients = widget.result.ingredients;
+    final picks = searched ? _selected(cart) : const <RecipeCartPick>[];
+    return BlocListener<RecipeCartCubit, RecipeCartState>(
+      listener: _onCartResult,
+      child: Column(
+        children: [
+          Expanded(
+            child: ListView(
+              padding: const EdgeInsets.all(AppSpacing.lg),
               children: [
-                Expanded(
-                  child: SingleChildScrollView(
-                    padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        _DishHeader(result: result),
-                        const SizedBox(height: 20),
-                        Text(
-                          '${result.ingredients.length} ingredients needed',
-                          style: context.ts.bodyMedium?.copyWith(
-                            fontWeight: FontWeight.w600,
-                            color: context.cs.onSurface.withValues(alpha: 0.6),
-                          ),
-                        ),
-                        const SizedBox(height: 12),
-                        IngredientList(ingredients: result.ingredients),
-                      ],
-                    ),
-                  ),
-                ),
-                CartSummaryBar(ingredients: result.ingredients),
+                _DishHeader(result: widget.result),
+                const SizedBox(height: AppSpacing.md),
+                const _AiNotice(),
+                const SizedBox(height: AppSpacing.lg),
+                if (searched)
+                  Text(
+                      '${_matches.where((m) => m.found).length} of '
+                      '${ingredients.length} found in store',
+                      style: Theme.of(context).textTheme.titleSmall)
+                else if (dash is FailureLoadingProductState)
+                  _StoreError(
+                      onRetry: () => context
+                          .read<DashBloc>()
+                          .add(const LoadingProductsEvent()))
+                else
+                  const _CheckingStore(),
+                const SizedBox(height: AppSpacing.md),
+                for (var i = 0; i < ingredients.length; i++)
+                  if (searched)
+                    _matchCard(i, cart, adding)
+                  else
+                    IngredientMatchCard(ingredient: ingredients[i]),
               ],
             ),
+          ),
+          if (searched)
+            _AddBar(
+              picks: picks,
+              adding: adding,
+              onAdd: () => _add(picks, cart),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _matchCard(int index, List<CartEntities> cart, bool adding) {
+    final match = _matches[index];
+    final pick = _pick(index, cart);
+    final product = _chosen(index, cart);
+    return IngredientMatchCard(
+      ingredient: match.ingredient,
+      product: product,
+      searched: true,
+      canChange: match.candidates.length > 1,
+      inCart: product == null ? 0 : _inCart(cart, product),
+      selected: pick.selected,
+      quantity: pick.quantity,
+      enabled: !adding,
+      onSelected: (value) => setState(() => pick.selected = value),
+      onQuantityChanged: (value) => setState(() => pick.quantity = value),
+      onChange: () => _changeProduct(index, cart),
     );
   }
 }
@@ -75,57 +327,148 @@ class _DishHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: [
-            context.cs.primaryContainer,
-            context.cs.secondaryContainer,
-          ],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-        borderRadius: BorderRadius.circular(18),
-      ),
-      child: Row(
-        children: [
-          Container(
-            padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(
-              color: context.cs.primary.withValues(alpha: 0.15),
-              borderRadius: BorderRadius.circular(14),
-            ),
-            child: Icon(
-              Icons.restaurant_rounded,
-              color: context.cs.primary,
-              size: 28,
-            ),
-          ),
-          const SizedBox(width: 14),
+    final theme = Theme.of(context);
+    return Card(
+      margin: EdgeInsets.zero,
+      color: theme.colorScheme.primaryContainer,
+      child: Padding(
+        padding: const EdgeInsets.all(AppSpacing.lg),
+        child: Row(children: [
+          Icon(Icons.restaurant_rounded,
+              color: theme.colorScheme.onPrimaryContainer),
+          const SizedBox(width: AppSpacing.md),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                Text(result.dishName,
+                    style: theme.textTheme.titleLarge?.copyWith(
+                        color: theme.colorScheme.onPrimaryContainer)),
                 Text(
-                  result.dishName,
-                  style: context.ts.titleLarge?.copyWith(
-                    fontWeight: FontWeight.bold,
-                    color: context.cs.onPrimaryContainer,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  'For ${result.servings} people',
-                  style: context.ts.bodySmall?.copyWith(
-                    color: context.cs.onPrimaryContainer.withValues(alpha: 0.7),
-                  ),
-                ),
+                    '${result.servings} servings · '
+                    '${result.ingredients.length} ingredients',
+                    style: theme.textTheme.bodySmall?.copyWith(
+                        color: theme.colorScheme.onPrimaryContainer)),
               ],
             ),
           ),
+        ]),
+      ),
+    );
+  }
+}
+
+class _AiNotice extends StatelessWidget {
+  const _AiNotice();
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Icon(Icons.auto_awesome_outlined,
+            size: 18, color: theme.colorScheme.onSurfaceVariant),
+        const SizedBox(width: AppSpacing.sm),
+        Expanded(
+          child: Text(
+            'AI-generated list. Check amounts and allergens before you buy. '
+            'Store products are possible matches, so review each one.',
+            style: theme.textTheme.bodySmall
+                ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _CheckingStore extends StatelessWidget {
+  const _CheckingStore();
+
+  @override
+  Widget build(BuildContext context) => Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('Checking the store…',
+              style: Theme.of(context).textTheme.titleSmall),
+          const SizedBox(height: AppSpacing.sm),
+          const LinearProgressIndicator(),
         ],
+      );
+}
+
+class _StoreError extends StatelessWidget {
+  final VoidCallback onRetry;
+
+  const _StoreError({required this.onRetry});
+
+  @override
+  Widget build(BuildContext context) => Wrap(
+        crossAxisAlignment: WrapCrossAlignment.center,
+        spacing: AppSpacing.sm,
+        children: [
+          Text('Could not check the store.',
+              style: Theme.of(context).textTheme.titleSmall),
+          TextButton(onPressed: onRetry, child: const Text('Retry')),
+        ],
+      );
+}
+
+class _AddBar extends StatelessWidget {
+  final List<RecipeCartPick> picks;
+  final bool adding;
+  final VoidCallback onAdd;
+
+  const _AddBar(
+      {required this.picks, required this.adding, required this.onAdd});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final total = picks.fold<double>(
+        0, (sum, pick) => sum + pick.match.price * pick.quantity);
+    final count = picks.length;
+    return Material(
+      elevation: 3,
+      color: theme.colorScheme.surface,
+      child: SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.all(AppSpacing.lg),
+          child: Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: AppSpacing.md,
+            runSpacing: AppSpacing.sm,
+            children: [
+              Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('Estimated total', style: theme.textTheme.bodySmall),
+                  Text('₹${total.toStringAsFixed(2)}',
+                      style: theme.textTheme.titleMedium
+                          ?.copyWith(fontWeight: FontWeight.w700)),
+                ],
+              ),
+              FilledButton.icon(
+                onPressed: count > 0 && !adding ? onAdd : null,
+                icon: adding
+                    ? const SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(strokeWidth: 2))
+                    : const Icon(Icons.add_shopping_cart),
+                label: Text(adding
+                    ? 'Adding…'
+                    : count == 0
+                        ? 'Select products'
+                        : 'Add $count to cart'),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }

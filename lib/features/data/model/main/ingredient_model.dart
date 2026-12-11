@@ -9,9 +9,9 @@ class IngredientModel extends IngredientEntity {
 
   factory IngredientModel.fromJson(Map<String, dynamic> json) {
     return IngredientModel(
-      name: json['name'] as String,
-      quantity: json['quantity'] as String,
-      category: json['category'] as String,
+      name: (json['name'] as String).trim(),
+      quantity: json['quantity'] is String ? json['quantity'] as String : '',
+      category: json['category'] is String ? json['category'] as String : '',
     );
   }
 }
