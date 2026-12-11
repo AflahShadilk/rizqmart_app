@@ -8,11 +8,15 @@ import 'package:rizqmart/features/presentation/cubits/coupon/coupon_engine.dart'
 class CheckoutCalculationCubit extends Cubit<CheckoutCalculationState> {
   CheckoutCalculationCubit() : super(const CheckoutCalculationState.initial());
 
+  /// Existing delivery rule: free when the subtotal is above this amount.
+  static const double freeDeliveryAbove = 150;
+  static const double deliveryCharge = 40;
+
   void calculate(List<CartEntities> cartItems, {CouponEntity? coupon}) {
     final totalMrp = CouponEngine.calculateTotalMrp(cartItems);
     final subtotal = CouponEngine.calculateCartSubtotal(cartItems);
     final totalSavings = totalMrp - subtotal;
-    final deliveryFee = subtotal > 150 ? 0.0 : 40.0;
+    final deliveryFee = subtotal > freeDeliveryAbove ? 0.0 : deliveryCharge;
 
     double couponDiscount = 0.0;
     String? couponId;

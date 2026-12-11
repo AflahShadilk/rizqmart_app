@@ -3,7 +3,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:rizqmart/features/data/data_source/services/notification_service.dart';
 import 'package:rizqmart/features/domain/entities/main/cart_entities.dart';
 import 'package:rizqmart/features/domain/entities/main/product_entities.dart';
+import 'package:rizqmart/features/presentation/pages/main/address/address_display_page.dart';
 import 'package:rizqmart/features/presentation/pages/main/chat/chat_page.dart';
+import 'package:rizqmart/features/presentation/pages/main/checkout/checkout_page.dart';
 import 'package:rizqmart/features/presentation/pages/main/navbar/navigation_bar.dart';
 import 'package:rizqmart/features/presentation/pages/main/product_details/view_details_page.dart';
 import 'package:rizqmart/features/presentation/routes/app_routes.dart';
@@ -39,6 +41,8 @@ void main() {
     (AppRoutes.userAddress, ''),
     (AppRoutes.addAddress, null),
     (AppRoutes.selectAddress, 1),
+    (AppRoutes.selectAddress, {'userId': ' '}),
+    (AppRoutes.selectAddress, {'userId': 'u', 'selectedAddressId': 3}),
     (AppRoutes.editAddress, {'userId': 'u', 'address': 'wrong'}),
     (AppRoutes.paymentProcessing, {}),
     (AppRoutes.paymentProcessing, {'order': 'wrong', 'paymentMethod': 'cod'}),
@@ -143,6 +147,27 @@ void main() {
       final page = route.builder(context) as ChatPage;
       expect(page.orderId, 'abc');
       expect(page.orderStatus, 'active');
+      return const SizedBox.shrink();
+    })));
+  });
+
+  testWidgets('checkout and address selection routes build their pages',
+      (tester) async {
+    await tester.pumpWidget(MaterialApp(home: Builder(builder: (context) {
+      Widget build(String name, Object? args) =>
+          (RouteGenerator.onGenerate(RouteSettings(name: name, arguments: args))
+                  as MaterialPageRoute)
+              .builder(context);
+      expect(build(AppRoutes.checkout, null), isA<CheckoutPage>());
+      final legacy = build(AppRoutes.selectAddress, 'u') as AddressDisplayPage;
+      expect(legacy.isSelecting, isTrue);
+      expect(legacy.initialSelectedId, isNull);
+      final chosen = build(AppRoutes.selectAddress,
+          {'userId': 'u', 'selectedAddressId': 'work'}) as AddressDisplayPage;
+      expect(chosen.userId, 'u');
+      expect(chosen.initialSelectedId, 'work');
+      final list = build(AppRoutes.userAddress, 'u') as AddressDisplayPage;
+      expect(list.isSelecting, isFalse);
       return const SizedBox.shrink();
     })));
   });

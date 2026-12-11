@@ -57,7 +57,11 @@ class _PaymentSelectionPageState extends State<PaymentSelectionPage> {
       context,
       AppRoutes.paymentProcessing,
       arguments: {
-        'order': widget.order,
+        // Checkout no longer picks a method, so record the one chosen here.
+        // Saved cards are charged through Stripe and stored as such.
+        'order': widget.order.copyWith(
+            paymentMethod:
+                selectedPayment == 'saved_card' ? 'stripe' : selectedPayment),
         'paymentMethod': selectedPayment,
         'savedCard': savedCard,
       },

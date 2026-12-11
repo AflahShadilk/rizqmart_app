@@ -23,6 +23,7 @@ class AppRoutes {
   static const String explore = '/explore';
   static const String wishList = '/wishList';
   static const String cart = '/cart';
+  static const String checkout = '/checkout';
   static const String orderSuccess = '/orderSuccess';
   static const String profile = '/profile';
   static const String orders = '/orders';

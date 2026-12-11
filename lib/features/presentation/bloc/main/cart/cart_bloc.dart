@@ -14,6 +14,7 @@ import 'package:rizqmart/features/presentation/bloc/main/cart/cart_state.dart';
 class CartBloc extends Bloc<CartEvent, CartState> {
   StreamSubscription<Object?>? _cartSubscription;
   int _cartGeneration = 0;
+  CartLoadedState? _lastLoaded;
   final GetCartItemsUsecase getCartItemsUsecase;
   final AddToCartUsecase addToCartUsecase;
   final RemoveFromCartUsecase removeFromCartUsecase;
@@ -36,11 +37,16 @@ class CartBloc extends Bloc<CartEvent, CartState> {
       _cartGeneration++;
       final subscription = _cartSubscription;
       _cartSubscription = null;
+      _lastLoaded = null;
       emit(const CartEmptyState());
       await subscription?.cancel();
     });
     on<CartStreamChangedEvent>((event, emit) {
-      if (event.generation == _cartGeneration) emit(event.state);
+      if (event.generation != _cartGeneration) return;
+      final state = event.state;
+      if (state is CartLoadedState) _lastLoaded = state;
+      if (state is CartEmptyState) _lastLoaded = null;
+      emit(state);
     });
     on<AddToCartEvent>(onAddToCart);
     on<RemoveFromCartEvent>(onRemoveFromCart);
@@ -55,6 +61,7 @@ class CartBloc extends Bloc<CartEvent, CartState> {
     final generation = ++_cartGeneration;
     final subscription = _cartSubscription;
     _cartSubscription = null;
+    _lastLoaded = null;
     emit(const CartLoadingState());
     await subscription?.cancel();
     if (generation != _cartGeneration || isClosed) return;
@@ -85,12 +92,19 @@ class CartBloc extends Bloc<CartEvent, CartState> {
     return super.close();
   }
 
+  /// Reports a failed cart action, then restores the last items so pages
+  /// that render the cart keep showing it.
+  void _fail(Emitter<CartState> emit, String message) {
+    emit(CartErrorState(message: message));
+    final last = _lastLoaded;
+    if (last != null) emit(last);
+  }
+
   Future<void> onAddToCart(
       AddToCartEvent event, Emitter<CartState> emit) async {
     final result = await addToCartUsecase.call(event.productId, event.item);
     result.fold(
-      (failure) => emit(
-          CartErrorState(message: 'Failed to add to cart: ${failure.message}')),
+      (failure) => _fail(emit, 'Failed to add to cart: ${failure.message}'),
       (_) => null, // Success is handled by the stream
     );
   }
@@ -99,8 +113,8 @@ class CartBloc extends Bloc<CartEvent, CartState> {
       RemoveFromCartEvent event, Emitter<CartState> emit) async {
     final result = await removeFromCartUsecase.call(event.cartItemId);
     result.fold(
-      (failure) => emit(CartErrorState(
-          message: 'Failed to remove from cart: ${failure.message}')),
+      (failure) =>
+          _fail(emit, 'Failed to remove from cart: ${failure.message}'),
       (_) => null,
     );
   }
@@ -110,8 +124,7 @@ class CartBloc extends Bloc<CartEvent, CartState> {
     final result =
         await updateCartitemQuantityUsecase.call(event.cartItemId, event.count);
     result.fold(
-      (failure) =>
-          emit(CartErrorState(message: 'Failed to update: ${failure.message}')),
+      (failure) => _fail(emit, 'Failed to update: ${failure.message}'),
       (_) => null,
     );
   }
@@ -120,8 +133,7 @@ class CartBloc extends Bloc<CartEvent, CartState> {
       IncrementQuantityEvent event, Emitter<CartState> emit) async {
     final result = await incrementCartItemUsecase.call(event.cartItemId);
     result.fold(
-      (failure) => emit(
-          CartErrorState(message: 'Failed to increment: ${failure.message}')),
+      (failure) => _fail(emit, 'Failed to increment: ${failure.message}'),
       (_) => null,
     );
   }
@@ -130,8 +142,7 @@ class CartBloc extends Bloc<CartEvent, CartState> {
       DecrementQuantityEvent event, Emitter<CartState> emit) async {
     final result = await decreamentCartItemUsecase.call(event.cartItemId);
     result.fold(
-      (failure) => emit(
-          CartErrorState(message: 'Failed to decrement: ${failure.message}')),
+      (failure) => _fail(emit, 'Failed to decrement: ${failure.message}'),
       (_) => null,
     );
   }
@@ -140,8 +151,7 @@ class CartBloc extends Bloc<CartEvent, CartState> {
       ClearCartEvent event, Emitter<CartState> emit) async {
     final result = await clearCartItemUsecase.call();
     result.fold(
-      (failure) => emit(
-          CartErrorState(message: 'Failed to clear cart: ${failure.message}')),
+      (failure) => _fail(emit, 'Failed to clear cart: ${failure.message}'),
       (_) => emit(const CartEmptyState()),
     );
   }
