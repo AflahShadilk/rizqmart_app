@@ -5,7 +5,7 @@
 **Repository:** https://github.com/AflahShadilk/rizqmart_app  
 **Scope:** Flutter customer application — UI, UX, navigation and related integration changes.  
 **Baseline:** previously inspected `main` branch file tree and navigation sources. Confirm the actual working branch and file paths before modifying code.  
-**Current status:** M01–M03 are MERGED into the UI integration branch. M04 is VERIFIED (re-verified 2026-12-11 on Linux, 133 tests) and awaits the owner's merge approval for PR #5. M05 is VERIFIED for an interim flat-category scope on a branch stacked on M04; its category-hierarchy criterion is BLOCKED on data/admin approval. Android, live-service and release certification remain outstanding.
+**Current status:** M01–M03 are MERGED into the UI integration branch. M04 is MERGED (e7f976c, owner approved). M05 is VERIFIED for an interim flat-category scope in draft PR #6; its category-hierarchy criterion is BLOCKED on data/admin approval. Android, live-service and release certification remain outstanding.
 **AI backend:** Existing Gemini/Cook Tonight functionality must remain intact. New AI features belong to a separate implementation phase, unless an explicitly approved module requires them.
 
 ---
@@ -218,8 +218,8 @@ Allowed statuses: `NOT_STARTED`, `IN_PROGRESS`, `BLOCKED`, `IMPLEMENTED_UNVERIFI
 | M01 | Design foundation | `ui/m01-design-foundation` | MERGED | [PR #2](https://github.com/AflahShadilk/rizqmart_app/pull/2), merge 68e26f3; integration analysis clean and 33 tests pass. Android deferred by owner. |
 | M02 | Main and nested navigation | `ui/m02-navigation` | MERGED | [PR #3](https://github.com/AflahShadilk/rizqmart_app/pull/3), merge fdab69c; integration analysis clean and all 75 tests pass. Android deferred by owner. |
 | M03 | Splash, onboarding, authentication | `ui/m03-auth` | MERGED | [PR #4](https://github.com/AflahShadilk/rizqmart_app/pull/4), merge 05b469f; integration analysis clean and all 106 tests pass. Android/live-service checks unrun. |
-| M04 | Home dashboard and notifications | `ui/m04-home` | VERIFIED | [PR #5](https://github.com/AflahShadilk/rizqmart_app/pull/5) open; re-verified on Linux 2026-12-11 (clean analysis, 133 tests). Merge awaits owner approval. Android/live-service checks unrun. |
-| M05 | Explore, category hierarchy, search & filters | `ui/m05-discovery` | VERIFIED (interim flat scope) | Clean analysis, all 154 tests pass (21 new). Hierarchy/subcategory chips BLOCKED: no subcategory data in Firestore. Stacked on M04; review pending. Android/live-service/browser checks unrun. |
+| M04 | Home dashboard and notifications | `ui/m04-home` | MERGED | [PR #5](https://github.com/AflahShadilk/rizqmart_app/pull/5), merge e7f976c (owner approved 2026-12-11); integration analysis clean and all 133 tests pass. Android/live-service checks unrun. |
+| M05 | Explore, category hierarchy, search & filters | `ui/m05-discovery` | VERIFIED (interim flat scope) | Clean analysis, all 154 tests pass (21 new). Hierarchy/subcategory chips BLOCKED: no subcategory data in Firestore. [PR #6](https://github.com/AflahShadilk/rizqmart_app/pull/6) draft; review pending. Android/live-service/browser checks unrun. |
 | M06 | Product details, reviews, wishlist | `ui/m06-product` | NOT_STARTED | NOT_RUN |
 | M07 | Cart, checkout, coupon, address | `ui/m07-checkout` | NOT_STARTED | NOT_RUN |
 | M08 | Payment, saved cards and wallet | `ui/m08-payment-wallet` | NOT_STARTED | NOT_RUN |
@@ -228,9 +228,9 @@ Allowed statuses: `NOT_STARTED`, `IN_PROGRESS`, `BLOCKED`, `IMPLEMENTED_UNVERIFI
 | M11 | Rizq AI interface and existing Cook Tonight | `ui/m11-rizq-ai` | NOT_STARTED | NOT_RUN |
 | M12 | Integration, regression and release readiness | `ui/m12-release-qa` | NOT_STARTED | NOT_RUN |
 
-**Next module:** M06 — Product details, reviews and wishlist, after M04 and M05 are merged into the integration branch.
-**Active module:** M05 verified for the interim flat-category scope; awaiting M04 merge approval, then M05 review/integration. Category hierarchy needs an owner decision on schema/admin changes.
-**Integration branch:** `feature/rizqmart-v2-ui`, M03 merge 05b469f144b129fc427d95956e25357a2d511bc0 plus this verification record.
+**Next module:** M06 — Product details, reviews and wishlist, after M05 is merged into the integration branch.
+**Active module:** M05 verified for the interim flat-category scope; awaiting review/integration (PR #6). Category hierarchy needs an owner decision on schema/admin changes.
+**Integration branch:** `feature/rizqmart-v2-ui`, M04 merge e7f976c01676f020908c3b72f71f31f71316c332.
 **Known blockers:** M01 source gate blockers are resolved. Android emulator startup requires a hypervisor driver; the Android debug build failed from insufficient disk space. Android runtime, authenticated service integration and release checks remain outstanding; Chrome validation does not certify Android.
 
 Modules M01–M12 are the UI programme. M05 may be blocked on category data/admin changes; document an agreed split or compatible interim scope rather than pretending the new hierarchy is functional. M11 keeps future AI tools out of production until working. Dependency order is the default; adjust only with a recorded reason.
@@ -1032,6 +1032,14 @@ Initial test failures were test-side (lazy rows off screen, an extra matching ch
 1. Owner: approve merging PR #5 (M04) into `feature/rizqmart-v2-ui`; then review/merge the M05 PR into the same branch and re-run the integration gate. Never main.
 2. Owner decision for the hierarchy: approve an additive subcategory schema plus admin work, or accept the flat-category scope for this UI programme.
 3. Then start M06 from the updated integration branch.
+
+---
+
+### 2026-12-11 21:35 IST — M04 integration
+
+- Owner approved merging PR #5 via the thread decision card. Marked ready and merged only into feature/rizqmart-v2-ui, producing `e7f976c01676f020908c3b72f71f31f71316c332`.
+- Integration verification (Linux, Flutter 3.38.0): flutter analyze PASS (no issues), flutter test PASS (all 133). main/origin/main remain `b57ebe1c197ce36a1b632f699959b618274c810b`.
+- Merged the integration branch into ui/m05-discovery so PR #6 shows only M05 work. Next: review/merge PR #6 into the integration branch, then M06.
 
 ---
 
