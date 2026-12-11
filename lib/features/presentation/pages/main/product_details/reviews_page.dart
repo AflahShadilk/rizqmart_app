@@ -1,25 +1,27 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:rizqmart/core/theme/context_theme.dart';
+import 'package:rizqmart/core/theme/app_spacing.dart';
 import 'package:rizqmart/features/domain/entities/main/review_entity.dart';
 import 'package:rizqmart/features/presentation/bloc/main/review/review_bloc.dart';
-import 'package:rizqmart/features/presentation/widgets/buttons/back_button_common.dart';
-import 'package:rizqmart/features/presentation/widgets/extensions/sized_box.dart';
-import 'package:rizqmart/features/presentation/pages/main/product_details/widgets/review_card.dart';
 import 'package:rizqmart/features/presentation/pages/main/product_details/widgets/add_review_dialog.dart';
+import 'package:rizqmart/features/presentation/pages/main/product_details/widgets/review_card.dart';
+import 'package:rizqmart/features/presentation/widgets/common/app_state_view.dart';
 import 'package:rizqmart/features/presentation/widgets/page_reusable_widgets/responsive_wrapper.dart';
 
-
-/// A page displaying all customer reviews for a specific product, with options to add or edit user reviews.
+/// All reviews for a product, with write/edit for customers who bought it.
 class ReviewsPage extends StatefulWidget {
   final String productId;
   final String productName;
+  final String? variantName;
+  final FirebaseAuth? auth;
 
   const ReviewsPage({
     super.key,
     required this.productId,
     required this.productName,
+    this.variantName,
+    this.auth,
   });
 
   @override
@@ -30,127 +32,86 @@ class _ReviewsPageState extends State<ReviewsPage> {
   @override
   void initState() {
     super.initState();
-    context.read<ReviewBloc>().add(GetReviewsEvent(productId: widget.productId));
-  }
-
-  void _showAddReviewDialog({ReviewEntity? existingReview}) {
-    final user = FirebaseAuth.instance.currentUser;
-    if (user != null) {
-      showDialog(
-        context: context,
-        builder: (context) => AddReviewDialog(
-          productId: widget.productId,
-          userId: user.uid,
-          userName: user.displayName ?? 'User',
-          userImage: user.photoURL,
-          existingReview: existingReview,
-          onSubmit: (review) {
-            this.context.read<ReviewBloc>().add(AddReviewEvent(review: review));
-          },
-        ),
-      );
-    } else {
-       ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Please login to add a review')),
-        );
+    final state = context.read<ReviewBloc>().state;
+    if (state is! ReviewsWithPurchaseStatus && state is! ReviewsLoaded) {
+      context
+          .read<ReviewBloc>()
+          .add(GetReviewsEvent(productId: widget.productId));
     }
   }
 
+  Widget _list(List<ReviewEntity> reviews) => ListView.separated(
+        padding: const EdgeInsets.fromLTRB(
+            AppSpacing.lg, AppSpacing.lg, AppSpacing.lg, 96),
+        itemCount: reviews.length,
+        separatorBuilder: (_, __) => const Divider(height: AppSpacing.xxl),
+        itemBuilder: (_, index) => ReviewCard(review: reviews[index]),
+      );
+
   @override
   Widget build(BuildContext context) {
-    return ResponsiveWrapper(child: Scaffold(
-      backgroundColor: context.cs.surface,
-      appBar: AppBar(
-        leading: Padding(
-            padding: const EdgeInsets.all(8.0),
-            child: BackButtonCommon(colorScheme: Theme.of(context).colorScheme)),
-        title: Text('Reviews', style: context.ts.titleLarge),
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-      ),
-      floatingActionButton: BlocBuilder<ReviewBloc, ReviewState>(
-        builder: (context, state) {
-          if (state is ReviewsWithPurchaseStatus && state.hasPurchased) {
-            final isEdit = state.existingReview != null;
+    final bloc = context.read<ReviewBloc>();
+    return ResponsiveWrapper(
+      child: Scaffold(
+        appBar: AppBar(
+          title: Text('Reviews for ${widget.productName}',
+              maxLines: 1, overflow: TextOverflow.ellipsis),
+        ),
+        floatingActionButton: BlocBuilder<ReviewBloc, ReviewState>(
+          builder: (context, state) {
+            if (state is! ReviewsWithPurchaseStatus || !state.hasPurchased) {
+              return const SizedBox.shrink();
+            }
+            final editing = state.existingReview != null;
             return FloatingActionButton.extended(
-              onPressed: () => _showAddReviewDialog(
-                existingReview: state.existingReview,
-              ),
-              label: Text(isEdit ? 'Edit Your Review' : 'Write a Review'),
-              icon: Icon(isEdit ? Icons.edit : Icons.rate_review),
-              backgroundColor: context.cs.primary,
-              foregroundColor: context.cs.onPrimary,
+              onPressed: () => openReviewDialog(context,
+                  bloc: bloc,
+                  productId: widget.productId,
+                  variantName: widget.variantName,
+                  existingReview: state.existingReview,
+                  auth: widget.auth),
+              label: Text(editing ? 'Edit your review' : 'Write a review'),
+              icon: Icon(editing ? Icons.edit_outlined : Icons.rate_review),
             );
-          }
-          return const SizedBox.shrink();
-        },
-      ),
-      body: BlocBuilder<ReviewBloc, ReviewState>(
-        builder: (context, state) {
-          if (state is ReviewLoading) {
-            return const Center(child: CircularProgressIndicator());
-          } else if (state is ReviewError) {
-            return Center(child: Text(state.message));
-          } else if (state is ReviewsWithPurchaseStatus) {
-            if (state.reviews.isEmpty) {
-              return Center(
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Icon(Icons.rate_review_outlined,
-                        size: 64, color: context.cs.outline),
-                    16.h,
-                    Text('No reviews yet', style: context.ts.titleMedium),
-                    8.h,
-                    Text(
-                      state.hasPurchased
-                          ? 'Be the first to review this product!'
-                          : 'No reviews yet for this product.',
-                      style: context.ts.bodyMedium,
-                    ),
-                  ],
-                ),
-              );
+          },
+        ),
+        body: BlocBuilder<ReviewBloc, ReviewState>(
+          buildWhen: (_, state) => state is! ReviewAddedSuccess,
+          builder: (context, state) {
+            final reviews = switch (state) {
+              ReviewsWithPurchaseStatus(:final reviews) => reviews,
+              ReviewsLoaded(:final reviews) => reviews,
+              _ => null,
+            };
+            if (state is ReviewError) {
+              return AppStateView(
+                  icon: Icons.cloud_off_outlined,
+                  title: 'Unable to load reviews',
+                  message: 'Please check your connection and try again.',
+                  isError: true,
+                  actionLabel: 'Retry',
+                  onAction: () =>
+                      bloc.add(GetReviewsEvent(productId: widget.productId)));
             }
-            return ListView.separated(
-              padding: const EdgeInsets.all(16),
-              itemCount: state.reviews.length,
-              separatorBuilder: (context, index) => const Divider(height: 32),
-              itemBuilder: (context, index) {
-                final review = state.reviews[index];
-                return ReviewCard(review: review);
-              },
-            );
-          } else if (state is ReviewsLoaded) {
-            if (state.reviews.isEmpty) {
-              return Center(
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Icon(Icons.rate_review_outlined,
-                        size: 64, color: context.cs.outline),
-                    16.h,
-                    Text('No reviews yet', style: context.ts.titleMedium),
-                    8.h,
-                    Text('No reviews yet for this product.',
-                        style: context.ts.bodyMedium),
-                  ],
-                ),
-              );
+            if (reviews == null) {
+              return const Center(
+                  child: CircularProgressIndicator(
+                      semanticsLabel: 'Loading reviews'));
             }
-            return ListView.separated(
-              padding: const EdgeInsets.all(16),
-              itemCount: state.reviews.length,
-              separatorBuilder: (context, index) => const Divider(height: 32),
-              itemBuilder: (context, index) {
-                final review = state.reviews[index];
-                return ReviewCard(review: review);
-              },
-            );
-          }
-          return const SizedBox();
-        },
+            if (reviews.isEmpty) {
+              final canWrite =
+                  state is ReviewsWithPurchaseStatus && state.hasPurchased;
+              return AppStateView(
+                  icon: Icons.rate_review_outlined,
+                  title: 'No reviews yet',
+                  message: canWrite
+                      ? 'Be the first to review this product.'
+                      : 'Customers who buy this product can review it.');
+            }
+            return _list(reviews);
+          },
+        ),
       ),
-    ));
+    );
   }
 }

@@ -132,6 +132,8 @@ class HomeUser implements User {
   @override
   String? get displayName => 'Offline User';
   @override
+  String? get photoURL => null;
+  @override
   dynamic noSuchMethod(Invocation invocation) => throw UnimplementedError();
 }
 
