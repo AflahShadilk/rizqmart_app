@@ -1,6 +1,7 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:rizqmart/core/constant/support_contact.dart';
 import 'package:rizqmart/core/theme/app_spacing.dart';
 import 'package:rizqmart/di/register.dart';
 import 'package:rizqmart/features/domain/entities/main/cart_entities.dart';
@@ -26,13 +27,32 @@ class CookTonightResultPage extends StatelessWidget {
   final CookTonightResultEntity result;
   final RecipeCartCubit Function()? createCubit;
   final FirebaseAuth? auth;
+  final Future<bool> Function({String? subject}) sendReport;
 
   const CookTonightResultPage(
-      {super.key, required this.result, this.createCubit, this.auth});
+      {super.key,
+      required this.result,
+      this.createCubit,
+      this.auth,
+      this.sendReport = emailSupport});
 
   void _back(BuildContext context) {
     context.read<CookTonightBloc>().add(const ResetCookTonightEvent());
     Navigator.of(context).pop();
+  }
+
+  /// Play requires a way to report offensive AI output; reports go to the
+  /// app's support mailbox.
+  Future<void> _report(BuildContext context) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final opened =
+        await sendReport(subject: 'Rizq AI report: ${result.dishName}');
+    if (!opened) {
+      messenger
+        ..hideCurrentSnackBar()
+        ..showSnackBar(const SnackBar(
+            content: Text('No email app found. Write to $supportEmail.')));
+    }
   }
 
   @override
@@ -50,6 +70,13 @@ class CookTonightResultPage extends StatelessWidget {
             icon: const Icon(Icons.arrow_back_ios_new_rounded),
             onPressed: () => _back(context),
           ),
+          actions: [
+            IconButton(
+              tooltip: 'Report AI result',
+              icon: const Icon(Icons.flag_outlined),
+              onPressed: () => _report(context),
+            ),
+          ],
         ),
         body: result.ingredients.isEmpty
             ? EmptyResultView(onRetry: () => _back(context))

@@ -248,7 +248,8 @@ void main() {
         {List<IngredientEntity> list = ingredients,
         double width = 400,
         double textScale = 1,
-        bool guest = false}) async {
+        bool guest = false,
+        Future<bool> Function({String? subject})? sendReport}) async {
       tester.view.physicalSize = Size(width, width < 400 ? 800 : 1400);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
@@ -277,6 +278,7 @@ void main() {
           result: CookTonightResultEntity(
               dishName: 'Biryani', servings: 4, ingredients: list),
           auth: fixtures.auth,
+          sendReport: sendReport ?? ({String? subject}) async => false,
           createCubit: () => RecipeCartCubit(
               AddToCartUsecase(repo), UpdateCartitemQuantityUsecase(repo)),
         ),
@@ -373,6 +375,24 @@ void main() {
       await tester.scrollUntilVisible(find.text('Not found in store'), 200,
           scrollable: find.byType(Scrollable).first);
       expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('AI results can be reported', (tester) async {
+      final subjects = <String?>[];
+      await open(tester, sendReport: ({String? subject}) async {
+        subjects.add(subject);
+        return subjects.length > 1;
+      });
+      await tester.tap(find.byTooltip('Report AI result'));
+      await settle(tester);
+      expect(subjects.single, 'Rizq AI report: Biryani');
+      // Without a mail app the shopper is told where to write.
+      expect(find.textContaining('support@rizqmart.com'), findsOneWidget);
+      await tester.pump(const Duration(seconds: 5));
+      await tester.tap(find.byTooltip('Report AI result'));
+      await settle(tester);
+      expect(find.textContaining('support@rizqmart.com'), findsNothing);
+      await tester.pump(const Duration(seconds: 5));
     });
 
     testWidgets('back resets the AI search', (tester) async {

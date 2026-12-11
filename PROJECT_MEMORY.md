@@ -225,12 +225,12 @@ Allowed statuses: `NOT_STARTED`, `IN_PROGRESS`, `BLOCKED`, `IMPLEMENTED_UNVERIFI
 | M08 | Payment, saved cards and wallet | `ui/m08-payment-wallet` | MERGED | [PR #9](https://github.com/AflahShadilk/rizqmart_app/pull/9), merge 1b183bc; integration analysis clean and all 210 tests pass. Wallet top-up hidden (owner decision); wallet ledger and Stripe/order atomicity need backend work. Live Stripe/Android unrun. |
 | M09 | Orders, tracking and support chat | `ui/m09-orders` | MERGED | [PR #10](https://github.com/AflahShadilk/rizqmart_app/pull/10), merge 5028765; integration analysis clean and all 230 tests pass. Cancellation double-refund fixed; no fabricated delivery partner. Live Firestore/Android unrun. |
 | M10 | Account, settings, help and about | `ui/m10-account` | MERGED | [PR #11](https://github.com/AflahShadilk/rizqmart_app/pull/11), merge c1a61c3; integration analysis clean and all 243 tests pass. Account deletion, privacy policy and verified support contacts are release blockers (no existing functionality/data). |
-| M11 | Rizq AI interface and existing Cook Tonight | `ui/m11-rizq-ai` | VERIFIED | Branch analysis clean and all 260 tests pass; PR into integration pending merge. Live Gemini call NOT_RUN (no key in this environment); future AI tools not built (deferred). |
-| M12 | Integration, regression and release readiness | `ui/m12-release-qa` | NOT_STARTED | NOT_RUN |
+| M11 | Rizq AI interface and existing Cook Tonight | `ui/m11-rizq-ai` | MERGED | [PR #12](https://github.com/AflahShadilk/rizqmart_app/pull/12), merge 800cb2e; integration analysis clean and all 260 tests pass. Live Gemini call NOT_RUN (no key); future AI tools not built (deferred). |
+| M12 | Integration, regression and release readiness | `ui/m12-release-qa` | BLOCKED | QA fixes verified (analysis clean, 261 tests, full web release compile). Android release build, device testing and owner review NOT_RUN; critical security and Play blockers listed in the M12 handover need owner/backend decisions. |
 
-**Next module:** M12 — Integration, regression and release readiness, after M11 merges.
-**Active module:** M11 — Rizq AI and Cook Tonight (`ui/m11-rizq-ai`, from integration c1a61c3).
-**Integration branch:** `feature/rizqmart-v2-ui`, M10 merge c1a61c3.
+**Next module:** none in the UI programme. Next action: owner resolves the M12 release blockers, runs the Android release build and device checks, then reviews PR #1 (integration → main).
+**Active module:** M12 — release QA (`ui/m12-release-qa`, from integration 800cb2e).
+**Integration branch:** `feature/rizqmart-v2-ui`, M11 merge 800cb2e.
 **Owner pace (2026-12-11 22:25 IST):** "do not wait, continue one after one" — run the remaining modules back to back.
 **Owner merge policy (2026-12-11):** merge each verified module PR into the integration branch without asking, then continue with the next module. Never merge into main.
 **Known blockers:** M01 source gate blockers are resolved. Android emulator startup requires a hypervisor driver; the Android debug build failed from insufficient disk space. Android runtime, authenticated service integration and release checks remain outstanding; Chrome validation does not certify Android.
@@ -1393,6 +1393,52 @@ Initial test failures were test-side (lazy rows off screen, an extra matching ch
 | Not run | Live Gemini request (no API key here), live Firestore cart writes, Android device. |
 
 **Next action:** open the M11 PR into `feature/rizqmart-v2-ui`, merge under the owner's standing approval, verify, then start M12.
+
+
+### 2026-12-11 — M11 integration and M12 release QA
+
+**M11 integration:** PR #12 merged into `feature/rizqmart-v2-ui` as `800cb2e` under the owner's standing approval. Integration gate: analysis PASS, all 260 tests PASS. main unchanged at `b57ebe1`.
+
+**Branch:** `ui/m12-release-qa` from integration 800cb2e.
+
+**Fixes made in M12**
+- Play generative-AI policy needs a way to report offensive AI output: Cook Tonight results now have a "Report AI result" action that opens an email to support with the dish name (falls back to showing the address when no mail app exists). Depends on the support mailbox being real (M10 blocker).
+- Removed 13 Dart files left unused by the redesign (old notification dropdown pieces, search dropdown overlay, banner/like-button cubits, unused buttons/text helpers, variant card, scaffold error, variant accessor) and two stray root files (`tmp_add_comments.dart`, `results.txt`). Analysis and tests confirm nothing referenced them.
+- Still unused but kept on purpose: `cubits/payment/add_money_cubit.dart` (wallet top-up hidden by owner decision, not deleted). Other pre-existing unused files on `main` (for example `location_services.dart`, chat/wallet use cases, `signup_user_model.dart`) were left; remove in a later cleanup if wanted.
+
+**Release blockers (not fixed here; need owner or backend decisions)**
+
+| Severity | Blocker | Recommended action |
+|---|---|---|
+| Critical | `android/app/keystore.txt` is a base64 PKCS#12 keystore committed to the repository (looks like the upload key; the CI decodes the same kind of value from secrets). Passwords are not in the repo, but the key file is. | Ask Play Console for an upload key reset, store the new key only in CI secrets, delete the file and purge it from history (history rewrite needs owner approval). |
+| Critical | Cloud Function `/refund-payment` (also `/create-payment-intent`, `/confirm-payment`, `/upload-image`) has no authentication: anyone with the URL can refund any PaymentIntent. | Verify the Firebase ID token and order ownership server-side before refunds/payments/uploads. Backend change, needs approval. |
+| Critical | Gemini API key is bundled in the app via the `.env` asset, so it can be extracted from the APK/web build. | Move the Gemini call behind an authenticated server endpoint with quotas. |
+| High | Play account-deletion requirement: no in-app or web account deletion flow; no privacy policy URL. | Product + backend work; publish a privacy policy and deletion URL before submission. |
+| High | Support email `support@rizqmart.com` unverified; AI reports and help depend on it. | Owner confirms a working mailbox. |
+| High | `gemini-2.0-flash` is being retired by Google in 2026. | Check the deprecations page and switch models if needed; test with a real key. |
+| Medium | Stripe charged before the order exists; wallet balance race; no Stripe customer for saved cards (from M08). | Backend work. |
+| Medium | Firestore security rules are not in this repository, so they could not be audited. | Review rules in the Firebase console. |
+| Medium | Data safety form must declare location (address auto-fill), photos (profile upload), payment info (Stripe), and AI input (dish names sent to Google). | Fill in Play Console. |
+| Low | `upload_certificate.pem` (public certificate) and `android/app/local.properties` (machine path) are committed. | Remove when convenient. |
+
+**Release configuration (read only, nothing changed):** applicationId `com.shadil.rizqmart`, version `1.0.2+3`, minSdk 23, compileSdk/targetSdk 36 (meets Play's API 36 requirement for updates from 31 Aug 2026), release signing from `key.properties` (not committed). CI workflow now pins Flutter 3.38.0.
+
+**Verification**
+
+| Check | Actual result |
+|---|---|
+| Baseline (integration 800cb2e) | PASS: analysis clean, 260 tests. |
+| Formatting | PASS: changed Dart files formatted. |
+| flutter analyze | PASS: no issues. |
+| flutter test | PASS: all 261 (260 + AI report scenario). |
+| `flutter build web --release` | PASS: whole app compiles in release mode (Linux container, Flutter 3.38.0); used as a compile check only. |
+| `flutter build appbundle --release` | NOT_RUN: no Android SDK in this environment (download host blocked) and no signing key. Owner must run it. |
+| Device, test track, performance, offline/slow network on device, live Firebase/Stripe/Gemini | NOT_RUN: no device or credentials. Widget tests cover 320 px and 200% text for redesigned screens. |
+| git diff --check | PASS. |
+
+**Final release gate status:** not passed. Code side is complete and tested; the blockers above and the NOT_RUN device/build checks remain. Do not merge PR #1 into `main` or publish until the owner has resolved or accepted each blocker and approves.
+
+**Next action:** owner reviews the blocker table, decides on the keystore and backend fixes, runs the Android release build and device checks, then reviews PR #1.
 
 ---
 
