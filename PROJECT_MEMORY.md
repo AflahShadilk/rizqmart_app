@@ -223,14 +223,14 @@ Allowed statuses: `NOT_STARTED`, `IN_PROGRESS`, `BLOCKED`, `IMPLEMENTED_UNVERIFI
 | M06 | Product details, reviews, wishlist | `ui/m06-product` | MERGED | [PR #7](https://github.com/AflahShadilk/rizqmart_app/pull/7), merge c96a266; integration analysis clean and all 168 tests pass. Android/live-service checks unrun. |
 | M07 | Cart, checkout, coupon, address | `ui/m07-checkout` | MERGED | [PR #8](https://github.com/AflahShadilk/rizqmart_app/pull/8), merge 1b85cb6; integration analysis clean and all 190 tests pass. Donation BLOCKED (no existing feature). Android/live-service checks unrun. |
 | M08 | Payment, saved cards and wallet | `ui/m08-payment-wallet` | MERGED | [PR #9](https://github.com/AflahShadilk/rizqmart_app/pull/9), merge 1b183bc; integration analysis clean and all 210 tests pass. Wallet top-up hidden (owner decision); wallet ledger and Stripe/order atomicity need backend work. Live Stripe/Android unrun. |
-| M09 | Orders, tracking and support chat | `ui/m09-orders` | VERIFIED | Branch analysis clean and all 230 tests pass; PR into integration pending merge. Cancellation double-refund fixed; no fabricated delivery partner. Live Firestore/Android unrun. |
-| M10 | Account, settings, help and about | `ui/m10-account` | NOT_STARTED | NOT_RUN |
+| M09 | Orders, tracking and support chat | `ui/m09-orders` | MERGED | [PR #10](https://github.com/AflahShadilk/rizqmart_app/pull/10), merge 5028765; integration analysis clean and all 230 tests pass. Cancellation double-refund fixed; no fabricated delivery partner. Live Firestore/Android unrun. |
+| M10 | Account, settings, help and about | `ui/m10-account` | VERIFIED | Branch analysis clean and all 243 tests pass; PR into integration pending merge. Account deletion, privacy policy and verified support contacts are release blockers (no existing functionality/data). |
 | M11 | Rizq AI interface and existing Cook Tonight | `ui/m11-rizq-ai` | NOT_STARTED | NOT_RUN |
 | M12 | Integration, regression and release readiness | `ui/m12-release-qa` | NOT_STARTED | NOT_RUN |
 
-**Next module:** M10 — Account, settings, help and about, after M09 merges.
-**Active module:** M09 — Orders, tracking and support chat (`ui/m09-orders`, from integration 1b183bc).
-**Integration branch:** `feature/rizqmart-v2-ui`, M08 merge 1b183bc.
+**Next module:** M11 — Rizq AI interface and existing Cook Tonight, after M10 merges.
+**Active module:** M10 — Account, settings, help and about (`ui/m10-account`, from integration 5028765).
+**Integration branch:** `feature/rizqmart-v2-ui`, M09 merge 5028765.
 **Owner pace (2026-12-11 22:25 IST):** "do not wait, continue one after one" — run the remaining modules back to back.
 **Owner merge policy (2026-12-11):** merge each verified module PR into the integration branch without asking, then continue with the next module. Never merge into main.
 **Known blockers:** M01 source gate blockers are resolved. Android emulator startup requires a hypervisor driver; the Android debug build failed from insufficient disk space. Android runtime, authenticated service integration and release checks remain outstanding; Chrome validation does not certify Android.
@@ -1272,6 +1272,69 @@ Initial test failures were test-side (lazy rows off screen, an extra matching ch
 | Not run | Live Firestore cancellation and refund, real chat with the admin app, invoice printing on a device, email app launch, Android, browser. |
 
 **Next action:** open the M09 PR into `feature/rizqmart-v2-ui`, merge under the owner's standing approval, verify, then start M10.
+
+---
+
+### 2026-12-11 23:20 IST — M09 integration
+
+- PR #10 merged into feature/rizqmart-v2-ui under the owner's standing approval: `5028765`.
+- Integration gate (Linux, Flutter 3.38.0): analysis PASS, all 230 tests PASS. main unchanged at `b57ebe1`.
+
+---
+
+### 2026-12-11 23:45 IST — M10 account, profile, settings, help and about
+
+**Branch:** `ui/m10-account` from integration 5028765.
+
+**Defects found and fixed**
+- Theme choice was never saved (reset to light on every launch). `ThemeCubit` now saves to SharedPreferences (`theme_dark_mode`) and restores at start-up; a choice made before restore finishes wins. Sign-out does not clear it.
+- Editing the profile: uploading a photo closed the edit page with "Profile updated successfully" (the reload looked like a save) and any error left a blank page. The page now closes only after Save succeeds, keeps the form on errors, disables Save while saving and labels the photo button.
+- A failed save/upload switched the Account tab to "Unable to load profile"; the Bloc now reports the error and returns to the last profile. Profile reloads after an upload no longer flash a spinner.
+- The details page under the edit page repeated every toast; it now reports only while it is on top and keeps its content during saves.
+- Photo picker errors (permissions) were unhandled; now a message is shown.
+- Phone number was not validated; the existing 10-digit Indian rule from addresses is applied when a number is entered.
+- "Promo code" menu item did nothing; removed.
+- Fabricated content removed: phone "+1 (234) 567-8900", address "123 Market Street", "50K+ products / 100K+ customers / 24/7 support", values claims, hard-coded version "1.0.0" (pubspec is 1.0.2+3), and FAQ answers that did not match the app (1-hour delivery, cancel within 30 minutes, returns from Orders, PayPal, encryption claim).
+
+**Completed**
+- Account tab: header (photo, name, email, phone, edit), grouped menu (Shopping: My orders, Wishlist, Delivery addresses; Payments: Rizq wallet, Saved cards; Personal: My details, Notifications, Settings; Support: Help & support, About RizqMart), load error with retry, guest sign-in state, log out with confirmation.
+- Settings: dark theme switch (saved on device) and links to Help and About.
+- Help & support: FAQ written from actual behaviour (checkout steps; COD, Stripe card, wallet; delivery free above ₹150 else ₹40 from the checkout constants; cancel until shipped with wallet refund; status in My orders; no in-app returns), "Help with an order" (opens My orders) and Email support.
+- About: plain description and contact email.
+- Support email now comes from one constant (`lib/core/constant/support_contact.dart`) shared by Help, About, order support and the invoice.
+
+**Release blockers recorded (not built as dummy actions)**
+- No account deletion or data-deletion request flow exists; Play requires one for apps with account creation. Needs product/backend decision.
+- No privacy policy or terms URL exists in the app or repo.
+- `support@rizqmart.com` is the only support contact in the app and is not verified as a working mailbox; no verified phone or address was found. Owner to supply real details.
+- App version is not shown (no `package_info_plus`); add it in M12 only if wanted.
+
+**Changed files**
+
+| File | Change |
+|---|---|
+| `lib/features/presentation/cubits/theme/theme_cubit.dart`, `lib/di/bloc_providers.dart` | Saved theme and restore at start-up. |
+| `lib/features/presentation/bloc/main/profile/user_profile_bloc.dart` | Keeps last profile on failures; reload without spinner. |
+| `lib/features/presentation/cubits/profile/edit_profile_form_cubit.dart` | Uses the loaded profile's id (no direct FirebaseAuth), trims fields. |
+| `lib/features/presentation/pages/main/profile/profile_page.dart`, `widget/profile_header.dart`, `widget/profile_menu_item.dart`, `widget/profile_options_list.dart`, `widget/profile_logout_button.dart` | Account redesign, groups, logout confirmation, injectable Bloc factory. |
+| `lib/features/presentation/pages/main/profile/edit_user_details_page.dart`, `show_details_page.dart`, `widget/edit_basic_info_section.dart`, `widget/edit_save_button.dart`, `widget/profile_photo.dart` | Save/upload flow, validation, picker errors. |
+| `lib/features/presentation/pages/main/profile/help&about&setting/` | Settings, Help and About rewritten; old section widgets deleted; new `widgets/info_card.dart`. |
+| `lib/core/constant/support_contact.dart` (new), `cubits/order/support/support_cubit.dart`, `cubits/order/invoice/invoice_cubit.dart` | Shared support email and mail launch. |
+| `test/account_settings_test.dart`, `test/helpers/account_test_app.dart` | 13 offline scenarios. |
+
+**Verification**
+
+| Check | Actual result |
+|---|---|
+| Baseline (integration 5028765) | PASS: analysis clean, 230 tests. |
+| Formatting | PASS: all changed/added Dart files formatted. |
+| flutter analyze | PASS: no issues. |
+| flutter test | PASS: all 243 (230 + 13). |
+| Scenarios | PASS: theme saved and restored, early user choice kept, settings switch applies dark theme; account groups and links, no Promo code, Notifications opens; load failure retry; log out confirm/cancel and sign-out to login; edit saves trimmed name and returns; invalid phone blocked; failed save keeps the form and values; Bloc returns to last profile after a failed update; Help answers match app rules and constants, no fake phone/address/PayPal, Help with an order opens My orders; About has no invented figures; Account, Settings, Help and About at 320 px and 200% text light/dark. |
+| git diff --check | PASS. |
+| Not run | Real photo upload to Cloudinary, picker permissions on a device, Firestore profile writes, email app launch, Android. |
+
+**Next action:** open the M10 PR into `feature/rizqmart-v2-ui`, merge under the owner's standing approval, verify, then start M11.
 
 ---
 

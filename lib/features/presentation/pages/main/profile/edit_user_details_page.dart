@@ -34,7 +34,6 @@ class EditUserDetailsPage extends StatefulWidget {
 }
 
 class _EditUserDetailsPageState extends State<EditUserDetailsPage> {
-
   // ---------------- Controllers & Variables ----------------
 
   late TextEditingController nameController;
@@ -47,15 +46,21 @@ class _EditUserDetailsPageState extends State<EditUserDetailsPage> {
 
   final formKey = GlobalKey<FormState>();
 
+  /// True between pressing Save and the result, so only a completed save
+  /// closes the page (a photo upload also reloads the profile).
+  bool _saving = false;
+  UserProfileEntities? _profile;
+
   // ---------------- Init State ----------------
 
   @override
   void initState() {
     super.initState();
     final currentState = widget.profileBloc.state;
-    
+
     if (currentState is UserProfileLoadedState) {
       final profile = currentState.profile;
+      _profile = profile;
       nameController = TextEditingController(text: profile.name);
       phoneController = TextEditingController(text: profile.phoneNumber ?? '');
       emailController = TextEditingController(text: profile.email);
@@ -70,7 +75,8 @@ class _EditUserDetailsPageState extends State<EditUserDetailsPage> {
       dateOfBirthCubit = DateOfBirthCubit(null);
       genderCubit = GenderCubit(null);
     }
-    editProfileFormCubit = EditProfileFormCubit(profileBloc: widget.profileBloc);
+    editProfileFormCubit =
+        EditProfileFormCubit(profileBloc: widget.profileBloc);
   }
 
   // ---------------- Dispose ----------------
@@ -90,6 +96,7 @@ class _EditUserDetailsPageState extends State<EditUserDetailsPage> {
 
   void saveProfile() {
     if (formKey.currentState!.validate()) {
+      _saving = true;
       editProfileFormCubit.saveProfile(
         name: nameController.text,
         email: emailController.text,
@@ -122,41 +129,50 @@ class _EditUserDetailsPageState extends State<EditUserDetailsPage> {
         body: BlocConsumer<UserProfileBloc, UserProfileState>(
           listener: (context, state) {
             if (state is UserProfileErrorState) {
-              showToast(context, state.message);
+              _saving = false;
+              showToast(context, state.message, type: ToastType.error);
               context.read<ProfilePhotoUploadCubit>().stopUploading();
             }
             if (state is UserProfileLoadedState) {
-              showToast(context, 'Profile updated successfully');
               context.read<ProfilePhotoUploadCubit>().stopUploading();
-              Navigator.pop(context);
+              if (_saving) {
+                _saving = false;
+                showToast(context, 'Profile updated');
+                Navigator.pop(context);
+              }
             }
             if (state is UserProfilePhotoUploadedState) {
-              showToast(context, 'Photo uploaded successfully');
-              context.read<ProfilePhotoUploadCubit>().stopUploading();
+              showToast(context, 'Photo updated');
             }
           },
           builder: (context, state) {
-            if (state is UserProfileLoadingState) {
-              return const Center(
-                child: CircularProgressIndicator(),
-              );
+            if (state is UserProfileLoadedState) _profile = state.profile;
+            final profile = _profile;
+            if (profile == null) {
+              return const Center(child: CircularProgressIndicator());
             }
-
-            if (state is UserProfileLoadedState) {
-              return _EditDetailsContent(
-                profile: state.profile,
-                nameController: nameController,
-                phoneController: phoneController,
-                emailController: emailController,
-                bioController: bioController,
-                dateOfBirthCubit: dateOfBirthCubit,
-                genderCubit: genderCubit,
-                formKey: formKey,
-                onSave: saveProfile,
-              );
-            }
-
-            return const SizedBox.shrink();
+            return Stack(
+              children: [
+                _EditDetailsContent(
+                  profile: profile,
+                  nameController: nameController,
+                  phoneController: phoneController,
+                  emailController: emailController,
+                  bioController: bioController,
+                  dateOfBirthCubit: dateOfBirthCubit,
+                  genderCubit: genderCubit,
+                  formKey: formKey,
+                  onSave: state is UserProfileLoadingState ? null : saveProfile,
+                ),
+                if (state is UserProfileLoadingState)
+                  const Positioned(
+                    left: 0,
+                    right: 0,
+                    top: 0,
+                    child: LinearProgressIndicator(),
+                  ),
+              ],
+            );
           },
         ),
       ),
@@ -175,7 +191,7 @@ class _EditDetailsContent extends StatelessWidget {
   final DateOfBirthCubit dateOfBirthCubit;
   final GenderCubit genderCubit;
   final GlobalKey<FormState> formKey;
-  final VoidCallback onSave;
+  final VoidCallback? onSave;
 
   const _EditDetailsContent({
     required this.profile,

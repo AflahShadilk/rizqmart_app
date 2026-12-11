@@ -1,58 +1,54 @@
 import 'package:flutter/material.dart';
+import 'package:rizqmart/core/theme/app_spacing.dart';
 import 'package:rizqmart/core/theme/context_theme.dart';
-import 'package:rizqmart/features/presentation/widgets/extensions/sized_box.dart';
-import 'package:rizqmart/features/presentation/widgets/page_reusable_widgets/responsive_wrapper.dart';
-import 'package:rizqmart/features/presentation/pages/main/profile/help&about&setting/widgets/about_hero_section.dart';
-import 'package:rizqmart/features/presentation/pages/main/profile/help&about&setting/widgets/about_company_section.dart';
-import 'package:rizqmart/features/presentation/pages/main/profile/help&about&setting/widgets/about_mission_section.dart';
-import 'package:rizqmart/features/presentation/pages/main/profile/help&about&setting/widgets/about_values_section.dart';
-import 'package:rizqmart/features/presentation/pages/main/profile/help&about&setting/widgets/about_stats_section.dart';
+import 'package:rizqmart/features/presentation/pages/main/profile/help&about&setting/widgets/info_card.dart';
+import 'package:rizqmart/core/constant/support_contact.dart';
 
-// ---------------- About Us Page ----------------
-
-/// An informative page detailing the company's background, mission, values, and general statistics.
+/// What RizqMart is, in plain terms, and how to reach it.
 class AboutUsPage extends StatelessWidget {
   const AboutUsPage({super.key});
 
-  // ---------------- Build Method ----------------
-
   @override
   Widget build(BuildContext context) {
-    return ResponsiveWrapper(
-      child: Scaffold(
-        backgroundColor: context.cs.surface,
-        appBar: AppBar(
-          title: Text(
-            'About Us',
-            style: context.ts.titleLarge?.copyWith(
-              fontWeight: FontWeight.bold,
-            ),
+    return Scaffold(
+      appBar: AppBar(title: const Text('About RizqMart')),
+      body: InfoPageBody(
+        children: [
+          const SizedBox(height: AppSpacing.lg),
+          ExcludeSemantics(
+            child:
+                Image.asset('assets/icons_and_images/appIcon.png', height: 72),
           ),
-          centerTitle: true,
-          elevation: 0,
-        ),
-        body: SingleChildScrollView(
-          child: Column(
+          const SizedBox(height: AppSpacing.md),
+          Text('RizqMart',
+              textAlign: TextAlign.center,
+              style: context.ts.headlineSmall
+                  ?.copyWith(fontWeight: FontWeight.w700)),
+          InfoCard(
+            title: 'Who we are',
             children: [
-              const AboutHeroSection(),
               Padding(
-                padding: const EdgeInsets.all(16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const AboutCompanySection(),
-                    24.h,
-                    const AboutMissionSection(),
-                    24.h,
-                    const AboutValuesSection(),
-                    24.h,
-                    const AboutStatsSection(),
-                  ],
+                padding: const EdgeInsets.all(AppSpacing.lg),
+                child: Text(
+                  'RizqMart is an online grocery store for fresh groceries and '
+                  'everyday essentials, delivered to your address. Our aim is '
+                  'to make grocery shopping convenient and affordable.',
+                  style: context.ts.bodyLarge,
                 ),
               ),
             ],
           ),
-        ),
+          const InfoCard(
+            title: 'Contact',
+            children: [
+              ListTile(
+                leading: Icon(Icons.mail_outline),
+                title: Text('Email'),
+                subtitle: Text(supportEmail),
+              ),
+            ],
+          ),
+        ],
       ),
     );
   }

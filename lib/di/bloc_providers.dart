@@ -43,7 +43,7 @@ class BlocProviders extends StatelessWidget {
       providers: [
         BlocProvider(create: (_) => NavigationCubit()),
         BlocProvider(
-          create: (_) => ThemeCubit(),
+          create: (_) => ThemeCubit()..restore(),
         ),
         BlocProvider(
           create: (context) => SignupBloc(sl()),

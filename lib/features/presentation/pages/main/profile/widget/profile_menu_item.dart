@@ -1,54 +1,71 @@
 import 'package:flutter/material.dart';
+import 'package:rizqmart/core/theme/app_spacing.dart';
 import 'package:rizqmart/core/theme/context_theme.dart';
-import 'package:rizqmart/features/presentation/widgets/extensions/sized_box.dart';
 
-/// A reusable list tile component for displaying interactive options within the profile menu.
+/// One tappable row in an account menu group.
 class ProfileMenuItem extends StatelessWidget {
   final IconData icon;
   final String title;
+  final String? subtitle;
   final VoidCallback onTap;
 
   const ProfileMenuItem({
     super.key,
     required this.icon,
     required this.title,
+    this.subtitle,
     required this.onTap,
   });
 
   @override
   Widget build(BuildContext context) {
-    return InkWell(
+    return ListTile(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(12),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
-        decoration: BoxDecoration(
-          color: context.cs.surfaceContainerHighest,
-          borderRadius: BorderRadius.circular(12),
+      minVerticalPadding: AppSpacing.md,
+      leading: Icon(icon, color: context.cs.primary),
+      title: Text(title),
+      subtitle: subtitle == null ? null : Text(subtitle!),
+      trailing: Icon(Icons.chevron_right, color: context.cs.onSurfaceVariant),
+    );
+  }
+}
+
+/// Titled card holding related account menu rows.
+class ProfileMenuGroup extends StatelessWidget {
+  final String title;
+  final List<Widget> children;
+
+  const ProfileMenuGroup(
+      {super.key, required this.title, required this.children});
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(
+              AppSpacing.xs, AppSpacing.lg, AppSpacing.xs, AppSpacing.sm),
+          child: Semantics(
+            header: true,
+            child: Text(title,
+                style: context.ts.titleSmall?.copyWith(
+                    color: context.cs.primary, fontWeight: FontWeight.w600)),
+          ),
         ),
-        child: Row(
-          children: [
-            Icon(
-              icon,
-              color: context.cs.primary,
-              size: 24,
-            ),
-            16.w,
-            Expanded(
-              child: Text(
-                title,
-                style:
-                    context.ts.bodyLarge!.copyWith(fontWeight: FontWeight.w500),
-              ),
-            ),
-            Icon(
-              Icons.arrow_forward_ios,
-              color: context.cs.onSurfaceVariant,
-              size: 16,
-            ),
-          ],
+        Card(
+          margin: EdgeInsets.zero,
+          clipBehavior: Clip.antiAlias,
+          child: Column(
+            children: [
+              for (var i = 0; i < children.length; i++) ...[
+                if (i > 0) const Divider(height: 1),
+                children[i],
+              ],
+            ],
+          ),
         ),
-      ),
+      ],
     );
   }
 }

@@ -1,3 +1,4 @@
+import 'package:rizqmart/features/presentation/pages/main/address/widget/address_validators.dart';
 import 'package:flutter/material.dart';
 import 'package:rizqmart/core/theme/context_theme.dart';
 import 'package:rizqmart/features/presentation/pages/main/profile/widget/profile_text_field.dart';
@@ -48,7 +49,7 @@ class EditBasicInfoSection extends StatelessWidget {
           icon: Icons.person_outline,
           enabled: true,
           validator: (value) {
-            if (value == null || value.isEmpty) {
+            if (value == null || value.trim().isEmpty) {
               return 'Name is required';
             }
             return null;
@@ -71,6 +72,9 @@ class EditBasicInfoSection extends StatelessWidget {
           icon: Icons.phone_outlined,
           enabled: true,
           keyboardType: TextInputType.phone,
+          validator: (value) => value == null || value.trim().isEmpty
+              ? null
+              : AddressValidators.validatePhoneNumber(value.trim()),
           helperText: '',
         ),
       ],
