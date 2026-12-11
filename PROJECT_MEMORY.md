@@ -5,7 +5,7 @@
 **Repository:** https://github.com/AflahShadilk/rizqmart_app  
 **Scope:** Flutter customer application — UI, UX, navigation and related integration changes.  
 **Baseline:** previously inspected `main` branch file tree and navigation sources. Confirm the actual working branch and file paths before modifying code.  
-**Current status:** M01 and M02 are MERGED into the UI integration branch. M02 integration has clean analysis and all 75 tests pass. M03 is starting. The owner explicitly deferred Android checks; native, live-service and release certification remains outstanding.
+**Current status:** M01 and M02 are MERGED into the UI integration branch. M03 is VERIFIED for the agreed phone-free/offline scope on ui/m03-auth: clean analysis, 106 tests and offline Chromium checks pass; awaiting review/integration. Android, live-service and release certification remain outstanding.
 **AI backend:** Existing Gemini/Cook Tonight functionality must remain intact. New AI features belong to a separate implementation phase, unless an explicitly approved module requires them.
 
 ---
@@ -217,7 +217,7 @@ Allowed statuses: `NOT_STARTED`, `IN_PROGRESS`, `BLOCKED`, `IMPLEMENTED_UNVERIFI
 |---|---|---|---|---|
 | M01 | Design foundation | `ui/m01-design-foundation` | MERGED | [PR #2](https://github.com/AflahShadilk/rizqmart_app/pull/2), merge 68e26f3; integration analysis clean and 33 tests pass. Android deferred by owner. |
 | M02 | Main and nested navigation | `ui/m02-navigation` | MERGED | [PR #3](https://github.com/AflahShadilk/rizqmart_app/pull/3), merge fdab69c; integration analysis clean and all 75 tests pass. Android deferred by owner. |
-| M03 | Splash, onboarding, authentication | `ui/m03-auth` | NOT_STARTED | NOT_RUN |
+| M03 | Splash, onboarding, authentication | `ui/m03-auth` | VERIFIED | Clean analysis, 106 tests (31 new), offline Chromium UI checks and final web preview build pass. Review pending; Android/live-service checks unrun. |
 | M04 | Home dashboard and notifications | `ui/m04-home` | NOT_STARTED | NOT_RUN |
 | M05 | Explore, category hierarchy, search & filters | `ui/m05-discovery` | NOT_STARTED | NOT_RUN |
 | M06 | Product details, reviews, wishlist | `ui/m06-product` | NOT_STARTED | NOT_RUN |
@@ -228,9 +228,9 @@ Allowed statuses: `NOT_STARTED`, `IN_PROGRESS`, `BLOCKED`, `IMPLEMENTED_UNVERIFI
 | M11 | Rizq AI interface and existing Cook Tonight | `ui/m11-rizq-ai` | NOT_STARTED | NOT_RUN |
 | M12 | Integration, regression and release readiness | `ui/m12-release-qa` | NOT_STARTED | NOT_RUN |
 
-**Next module:** M03 — Splash, onboarding and authentication. Branch from the verified UI integration branch.
-**Active module:** M03 starting after completed M02 integration.
-**Integration branch:** `feature/rizqmart-v2-ui`, M02 merge `fdab69c238fb719e49ad9b85890c815ce15ff7c6` plus this verification record.
+**Next module:** M04 — Home dashboard and notifications, after M03 review/integration.
+**Active module:** M03 implementation/scoped verification complete; awaiting PR review/integration.
+**Integration branch:** `feature/rizqmart-v2-ui`, M02 merge fdab69c and verification commit b520e5b56a8ec61710c224873937dd11e7da3517. M03 is not merged.
 **Known blockers:** M01 source gate blockers are resolved. Android emulator startup requires a hypervisor driver; the Android debug build failed from insufficient disk space. Android runtime, authenticated service integration and release checks remain outstanding; Chrome validation does not certify Android.
 
 Modules M01–M12 are the UI programme. M05 may be blocked on category data/admin changes; document an agreed split or compatible interim scope rather than pretending the new hierarchy is functional. M11 keeps future AI tools out of production until working. Dependency order is the default; adjust only with a recorded reason.
@@ -767,6 +767,76 @@ The first browser origin showed cached M01 service-worker content; checks used a
 - Fast-forwarded the integration checkout. `flutter pub get` PASS; `flutter analyze --no-pub` PASS (no issues, 198.5s; direct repeat also clean); `flutter test --no-pub` PASS (all 75, 21s). Logs in chat workspace work/m03-baseline-*.txt. Restore only generated registrant line-ending churn before branching.
 - M02 is MERGED for the agreed phone-free scope. Native/live-service/release checks remain unrun as previously recorded. main remains `b57ebe1c197ce36a1b632f699959b618274c810b`.
 - Next: create ui/m03-auth from this verified integration commit before source edits. Scope: real-session startup, persisted three-slide onboarding, themed responsive auth forms, inline validation/status, keyboard/autofill and duplicate-submit/loading behavior. Preserve Firebase use cases and M02 route contracts; no new package/backend change.
+
+---
+
+### 2026-12-11 — M03 splash, onboarding and authentication
+
+**Status:** VERIFIED for the agreed phone-free/offline development scope; review/integration pending.
+**Branch / base:** `ui/m03-auth` / `b520e5b56a8ec61710c224873937dd11e7da3517`, created from the clean verified UI integration branch before source edits.
+**Implementation commit / PR:** recorded in the follow-up review-reference entry. No M03 merge performed.
+
+**Completed work and preserved contracts**
+
+- Replaced the Lottie-completion startup gate with a compact branded restoring state. Startup waits for Firebase Auth's first auth-state event; the legacy login boolean is no longer treated as proof of authentication. Signed-in users go to the shell even if the local onboarding flag is missing. Signed-out users see onboarding or sign-in according to the existing welcome preference. Startup errors offer retry, and late results after disposal are ignored.
+- Three themed, scrollable onboarding slides cover groceries, shopping and the existing Cook Tonight capability. Removed unsupported farm/organic, one-hour delivery and refund promises. Next/swipe/Skip work, completion uses the existing welcome key, saves are guarded and failed saves can retry. Reduced motion uses jumpToPage and a nonanimated indicator; no production artificial delay.
+- Shared responsive auth layout uses existing ResponsiveWrapper and AppSpacing. Existing logo retained in a compact header. Sign-in, registration and reset now use the central light/dark theme, bundled typography, scrollable forms, inline live-region feedback, keyboard actions, autofill hints and accessible password visibility controls.
+- UI latches and all four existing auth Blocs prevent duplicate requests. Sign-in also locks the other sign-in method while one is pending. Request exceptions end loading with retryable feedback. Existing BLoC events, states, constructor contracts, use cases, repositories and Firebase operations remain in place; no new dependency or backend/configuration change.
+- Trim name/email only; passwords and confirmation are passed unchanged. Login accepts any nonempty password so an existing credential is not rejected by registration policy. Registration retains its existing eight-character/uppercase/lowercase/number/special-character policy, fixes its misleading minimum-length message and checks confirmation inline. Email validation accepts plus-addresses and longer domain suffixes; Firebase remains authoritative.
+- Registration success and reset success are explicit readable states with user-controlled return to sign-in, replacing timed/automatic navigation. Registration preserves the existing sign-in-after-success contract and its existing Firebase account/profile creation behavior. Back before completion reuses the existing login route and retains its form, with a safe direct-entry fallback.
+- Auth success preserves M02's stack-clearing shell entry. Initial notification handling now runs after the destination is installed, both for restored sessions and fresh sign-in; optional notification failure cannot block the session. Notification routing and the route order are tested with an injected callback, not real push delivery.
+- No M04 work, real account creation, reset email, OAuth interaction, production write, release or main operation.
+
+**Actual changed files** (repository-relative)
+
+| File | Change |
+|---|---|
+| `lib/features/presentation/bloc/auth/forgot/forgot_bloc.dart` | Pending-request guard and failure recovery. |
+| `lib/features/presentation/bloc/auth/google/google_bloc.dart` | Pending-request guard, cancellation/exception recovery, legacy preference compatibility. |
+| `lib/features/presentation/bloc/auth/signIn/signin_bloc.dart` | Pending-request guard, safe success ordering and failure recovery. |
+| `lib/features/presentation/bloc/auth/signUp/signup_bloc.dart` | Pending-request guard, mismatch and exception recovery. |
+| `lib/features/presentation/pages/auth/forgot_password.dart` | Responsive reset form, inline feedback, deliberate success and safe return. |
+| `lib/features/presentation/pages/auth/login_page.dart` | Responsive email/Google sign-in, validation, loading, autofill and route integration. |
+| `lib/features/presentation/pages/auth/sign_up_page.dart` | Responsive registration, confirmation, guards and deliberate success. |
+| `lib/features/presentation/pages/auth/widgets/auth_page_layout.dart` | Shared auth layout and semantic inline status component, also reused by onboarding. |
+| `lib/features/presentation/pages/onboarding/splash_screen.dart` | Real-session startup decision, progress/error/retry and lifecycle guards. |
+| `lib/features/presentation/pages/onboarding/welcome1.dart` | Three-slide persisted flow, Next/Skip/save guards and reduced motion. |
+| `lib/features/presentation/pages/onboarding/widget/onboarding_indicator.dart` | Theme-aware semantic page position and reduced-motion animation. |
+| `lib/features/presentation/pages/onboarding/widget/welcome_page_widget.dart` | Reusable themed slide content without unsupported claims. |
+| `lib/features/presentation/pages/validators/email_validator.dart` | Compatible frontend email validation. |
+| `lib/features/presentation/pages/validators/password_validator.dart` | Consistent registration policy/messages; not applied to existing-login credentials. |
+| `lib/features/presentation/routes/auth_navigation.dart` | Stack-safe sign-in/back and post-destination initial notification helper. |
+| `lib/features/presentation/widgets/buttons/google_sign_button.dart` | Wrapping, disabled/loading Google action using the existing package logo asset. |
+| `lib/features/presentation/widgets/common/app_logo.dart` | Compact accessible brand header using the unchanged logo. |
+| `lib/features/presentation/widgets/common/auth_text_field.dart` | Compatible optional labels/autofill/keyboard/capitalization APIs; password suggestions disabled. |
+| `test/helpers/auth_test_app.dart` | Offline use-case doubles and real auth/intro screen harness. |
+| `test/auth_flow_test.dart` | 26 widget scenarios across startup, onboarding, auth results, state retention, reduced motion and layouts. |
+| `test/auth_bloc_test.dart` | Five direct concurrent-request, mismatch, cancellation and unexpected-error regressions. |
+| `PROJECT_MEMORY.md` | Actual module status, scope, evidence and handover. |
+
+**Verification — 2026-12-11, Windows / Flutter 3.38.0 / Dart 3.10.0**
+
+| Check | Actual result |
+|---|---|
+| Pre-edit integration baseline | PASS — pub get, clean analysis, all 75 tests on M02 integration. work/m03-baseline-*.txt. SDK version confirmed. No dependency/lockfile changes. |
+| Final format gate | PASS — all 21 changed/added Dart files formatted; final no-change check passes. |
+| Final analysis | PASS — no issues; work/m03-final-analyze.txt. Initial curly-brace style findings fixed without suppression. |
+| Final tests | PASS — all 106 tests, 75 baseline and 31 new M03 scenarios; work/m03-final-tests.txt. Initial password-visibility test used the wrong framework widget type and was corrected; no test was skipped. |
+| Whitespace / scope | PASS — git diff --check; no unrelated source, dependency, Firebase/signing or native configuration edits. |
+| Offline web build | PASS — debug web preview with no external rendering CDN, absolute work/m03-web output and work/m03_browser_smoke.dart entry; work/m03-web-build.txt. Rebuilt after the reduced-motion fix. |
+| Actual browser / normal text | PASS — Brave (Chromium), desktop and 320x740: three slides, Get started, persisted welcome across fresh splash launch, real sign-in/reset screens, required-field errors, mocked credential error/retry, mocked Google cancellation, offline sign-in success and reset success. The connected browser was Brave; no Chrome-specific/native certification claimed. |
+| Actual browser / large text | PASS for inspected scope — dark signup at 320x740 and 200% text; full form scrolls to Create account and sign-in action. Eight widget cases separately verify login/signup/reset/onboarding at 320x640, both themes, 200% text and 240px simulated keyboard inset. |
+| Browser console / cleanup | PASS — final preview error/warning log empty. Viewport reset, preview tab closed and identified loopback server stopped. Browser text automation needed a focused input and settled frame; final listed scenarios actually ran. |
+| Android build/runtime | NOT_RUN — deferred by owner. Prior native environment blockers remain in M01; no driver/settings change. |
+| Live Firebase/OAuth/reset delivery/push/release | NOT_RUN — no safe test service/accounts were provided. Real Blocs and screens were exercised with offline use-case/session/notification doubles; actual Firebase session hydration, OAuth platform configuration, reset email delivery and push delivery still need safe-service integration checks. |
+
+The temporary browser harness adds a small simulated response delay only under chat workspace work/, outside production source. Offline preview artifacts/logs remain there. No production service was contacted for verification.
+
+**Next steps**
+
+1. Review the M03 PR targeting feature/rizqmart-v2-ui; keep it unmerged until review and the accepted verification scope are confirmed.
+2. Integrate only into the UI integration branch, verify that integration, then start M04 — Home dashboard and notifications from the updated clean integration branch.
+3. Run deferred native and safe-service auth/notification scenarios before release certification. The owner's Android deferral and offline development checks are not a live-service/release pass.
 
 ---
 

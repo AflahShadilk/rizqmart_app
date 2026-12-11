@@ -1,49 +1,29 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_signin_button/button_list.dart';
-import 'package:flutter_signin_button/button_view.dart';
-import 'package:rizqmart/core/theme/context_theme.dart';
 
-// ---------------- Google Sign-In Button ----------------
-
-/// A custom styled Google Sign-In button wrapped with shadow effects.
 class GoogleSignInButton extends StatelessWidget {
-  
-  // ---------------- Variables / Parameters ----------------
-
   final VoidCallback? onPressed;
-
-  // ---------------- Constructor ----------------
-
-  const GoogleSignInButton({
-    super.key,
-    this.onPressed,
-  });
-
-  // ---------------- Build Method ----------------
+  final bool isLoading;
+  const GoogleSignInButton({super.key, this.onPressed, this.isLoading = false});
 
   @override
-  Widget build(BuildContext context) {
-    return Container(
-      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(14),
-        boxShadow: [
-          BoxShadow(
-            color: context.cs.shadow.withValues(alpha: 0.08),
-            blurRadius: 6,
-            offset: const Offset(0, 3),
-          ),
-        ],
-      ),
-      child: SignInButton(
-        Buttons.Google,
-        text: "Sign in with Google",
-        padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 10),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(14),
-        ),
-        onPressed: onPressed,
-      ),
-    );
-  }
-}
+  Widget build(BuildContext context) => OutlinedButton(
+        onPressed: isLoading ? null : onPressed,
+        child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+          if (isLoading)
+            const SizedBox(
+                width: 24,
+                height: 24,
+                child: CircularProgressIndicator(
+                    strokeWidth: 2, semanticsLabel: 'Signing in with Google'))
+          else
+            Image.asset(
+                'packages/flutter_signin_button/assets/logos/google_light.png',
+                width: 24,
+                height: 24,
+                excludeFromSemantics: true),
+          const SizedBox(width: 12),
+          const Flexible(
+              child: Text('Continue with Google', textAlign: TextAlign.center)),
+        ]),
+      );
+}
