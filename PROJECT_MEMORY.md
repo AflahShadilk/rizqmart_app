@@ -215,7 +215,7 @@ Allowed statuses: `NOT_STARTED`, `IN_PROGRESS`, `BLOCKED`, `IMPLEMENTED_UNVERIFI
 
 | ID | Module | Branch | Status | Verification / reference |
 |---|---|---|---|---|
-| M01 | Design foundation | `ui/m01-design-foundation` | VERIFIED | Clean analyzer, 33 passing tests, Chrome desktop/320px manual checks. Android validation outstanding; see latest handover. |
+| M01 | Design foundation | `ui/m01-design-foundation` | VERIFIED | Clean analyzer, 33 passing tests, Chrome desktop/320px; [draft PR #2](https://github.com/AflahShadilk/rizqmart_app/pull/2). Android validation outstanding. |
 | M02 | Main and nested navigation | `ui/m02-navigation` | NOT_STARTED | NOT_RUN |
 | M03 | Splash, onboarding, authentication | `ui/m03-auth` | NOT_STARTED | NOT_RUN |
 | M04 | Home dashboard and notifications | `ui/m04-home` | NOT_STARTED | NOT_RUN |
@@ -604,7 +604,7 @@ Next action:
 - **Date/time (IST):** 2026-12-11 12:12.
 - **Module / status:** M01 — Design foundation / VERIFIED for the Windows widget-test and Chrome validation scope requested by the owner. Not MERGED; Android/release readiness is not certified.
 - **Branch / base:** `ui/m01-design-foundation` / `a8f9cf7ec520ff254e32b8422f54c9191880486e`. Continued the existing local work without stashing, resetting or creating another module branch.
-- **Implementation commit / PR:** being recorded on this module branch; see Git history and the review record below once available.
+- **Implementation commit / PR:** `85a48ee4b7bd557874b8060edc393feda98facd4`; pushed to origin/ui/m01-design-foundation. [Draft PR #2](https://github.com/AflahShadilk/rizqmart_app/pull/2) targets feature/rizqmart-v2-ui. No merge performed.
 - **Integration merge:** none; integration and main refs remain unchanged.
 - **Owner steering:** “OK DO NEXT” continued the documented M01 blockers; “CAN YOU DO WITHOUT A PHONE” selected phone-free checking; the owner requested reuse of the existing responsiveness file and permitted a suitable verification harness. These instructions do not approve a production transaction, release or main merge.
 
