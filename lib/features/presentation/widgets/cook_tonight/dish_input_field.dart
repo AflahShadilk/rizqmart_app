@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:rizqmart/core/theme/context_theme.dart';
 
 class DishInputField extends StatelessWidget {
   final TextEditingController controller;
   final VoidCallback onSubmitted;
+
+  static const int maxLength = 60;
 
   const DishInputField({
     super.key,
@@ -16,6 +19,9 @@ class DishInputField extends StatelessWidget {
     return TextField(
       controller: controller,
       textInputAction: TextInputAction.search,
+      inputFormatters: [
+        LengthLimitingTextInputFormatter(DishInputField.maxLength),
+      ],
       onSubmitted: (_) => onSubmitted(),
       style: context.ts.bodyLarge,
       decoration: InputDecoration(

@@ -87,8 +87,7 @@ class _CookTonightPageState extends State<CookTonightPage> {
             if (state is CookTonightError) {
               ScaffoldMessenger.of(context).showSnackBar(
                 SnackBar(
-                  content: const Text(
-                      'Something went wrong. Please try again later.'),
+                  content: Text(state.message),
                   backgroundColor: context.cs.error,
                   behavior: SnackBarBehavior.floating,
                   shape: RoundedRectangleBorder(
