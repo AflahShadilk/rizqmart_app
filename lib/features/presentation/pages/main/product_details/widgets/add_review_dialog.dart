@@ -1,10 +1,42 @@
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_rating_bar/flutter_rating_bar.dart';
 import 'package:rizqmart/features/domain/entities/main/review_entity.dart';
+import 'package:rizqmart/features/presentation/bloc/main/review/review_bloc.dart'
+    show ReviewBloc, AddReviewEvent;
+import 'package:rizqmart/features/presentation/routes/app_navigation.dart';
 import 'package:rizqmart/features/presentation/widgets/extensions/sized_box.dart';
 import 'package:rizqmart/features/presentation/cubits/product/review_cubit.dart';
 import 'package:rizqmart/features/presentation/cubits/product/review_state.dart';
+
+/// Opens the review dialog for a signed-in user and submits through [bloc].
+void openReviewDialog(
+  BuildContext context, {
+  required ReviewBloc bloc,
+  required String productId,
+  String? variantName,
+  ReviewEntity? existingReview,
+  FirebaseAuth? auth,
+}) {
+  final user = (auth ?? FirebaseAuth.instance).currentUser;
+  if (user == null) {
+    AppNavigation.showSignIn(context);
+    return;
+  }
+  showDialog<void>(
+    context: context,
+    builder: (_) => AddReviewDialog(
+      productId: productId,
+      userId: user.uid,
+      userName: user.displayName ?? 'Customer',
+      userImage: user.photoURL,
+      variantName: existingReview?.variantName ?? variantName,
+      existingReview: existingReview,
+      onSubmit: (review) => bloc.add(AddReviewEvent(review: review)),
+    ),
+  );
+}
 
 /// A dialog widget that allows users to submit a new rating and comment or edit their existing review for a product.
 class AddReviewDialog extends StatelessWidget {
@@ -30,8 +62,8 @@ class AddReviewDialog extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
-      create: (context) => ReviewCubit()
-        ..setRating(existingReview?.rating ?? 5.0),
+      create: (context) =>
+          ReviewCubit()..setRating(existingReview?.rating ?? 5.0),
       child: _AddReviewDialogBody(
         productId: productId,
         userId: userId,
@@ -118,9 +150,11 @@ class _AddReviewDialogBodyState extends State<_AddReviewDialogBody> {
             TextField(
               controller: _commentController,
               maxLines: 4,
+              maxLength: 500,
+              textCapitalization: TextCapitalization.sentences,
               decoration: const InputDecoration(
-                hintText: 'Write your review here...',
-                border: OutlineInputBorder(),
+                labelText: 'Your review',
+                hintText: 'What did you like or dislike?',
               ),
             ),
           ],
@@ -131,7 +165,7 @@ class _AddReviewDialogBodyState extends State<_AddReviewDialogBody> {
           onPressed: () => Navigator.pop(context),
           child: const Text('Cancel'),
         ),
-        TextButton(
+        FilledButton(
           onPressed: () {
             final String comment = _commentController.text.trim();
             if (comment.isEmpty) {

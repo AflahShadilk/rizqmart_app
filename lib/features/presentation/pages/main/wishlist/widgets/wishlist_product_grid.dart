@@ -1,68 +1,116 @@
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
-import 'package:rizqmart/features/presentation/routes/app_routes.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:rizqmart/core/theme/app_spacing.dart';
+import 'package:rizqmart/features/domain/entities/main/product_entities.dart';
 import 'package:rizqmart/features/domain/entities/main/wish_list_entities.dart';
-import 'package:rizqmart/features/presentation/widgets/page_reusable_widgets/variant_card_reusable.dart';
-import 'package:rizqmart/features/presentation/pages/main/wishlist/widgets/wishlist_remove_button.dart';
+import 'package:rizqmart/features/domain/utils/product/variant_values.dart';
+import 'package:rizqmart/features/presentation/bloc/main/wishlist/wish_list_bloc.dart';
+import 'package:rizqmart/features/presentation/bloc/main/wishlist/wish_list_event.dart';
+import 'package:rizqmart/features/presentation/pages/main/dashboard/product_card.dart';
+import 'package:rizqmart/features/presentation/widgets/page_reusable_widgets/image_relate/reusable_image_container.dart';
 
-// ---------------- Controllers & Classes ----------------
-
+/// Saved items shown with current catalog data. Wishlist entries keep only
+/// a snapshot without discounts, so price and stock come from the live
+/// product; items no longer in the catalog can only be removed.
 class WishlistProductGrid extends StatelessWidget {
-  
-  // ---------------- Variables ----------------
-
-  final List<WishListEntities> allProducts;
+  final List<WishListEntities> items;
+  final List<ProductEntities> catalog;
+  final FirebaseAuth? auth;
 
   const WishlistProductGrid({
     super.key,
-    required this.allProducts,
+    required this.items,
+    required this.catalog,
+    this.auth,
   });
 
-  // ---------------- Build Method ----------------
+  Widget _card(WishListEntities item) {
+    final productId = item.id.split('_variant_').first;
+    final product = catalog.where((p) => p.id == productId).firstOrNull;
+    if (product == null ||
+        item.variantIndex < 0 ||
+        item.variantIndex >= product.variantDetails.length) {
+      return _UnavailableItem(item: item);
+    }
+    return ProductCard(
+        key: ValueKey(item.id),
+        product: product,
+        variantIndex: item.variantIndex,
+        auth: auth);
+  }
+
+  @override
+  Widget build(BuildContext context) =>
+      LayoutBuilder(builder: (context, constraints) {
+        final scale =
+            (MediaQuery.textScalerOf(context).scale(14) / 14).clamp(1.0, 2.5);
+        final width = constraints.maxWidth - AppSpacing.lg * 2;
+        final columns =
+            ((width + AppSpacing.md) / (160 * scale + AppSpacing.md))
+                .floor()
+                .clamp(1, 5);
+        final rows = (items.length / columns).ceil();
+        return ListView.separated(
+          padding: const EdgeInsets.all(AppSpacing.lg),
+          itemCount: rows,
+          separatorBuilder: (_, __) => const SizedBox(height: AppSpacing.md),
+          itemBuilder: (context, row) => Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: List.generate(columns * 2 - 1, (slot) {
+              if (slot.isOdd) return const SizedBox(width: AppSpacing.md);
+              final index = row * columns + slot ~/ 2;
+              return Expanded(
+                  child: index < items.length
+                      ? _card(items[index])
+                      : const SizedBox.shrink());
+            }),
+          ),
+        );
+      });
+}
+
+class _UnavailableItem extends StatelessWidget {
+  final WishListEntities item;
+  const _UnavailableItem({required this.item});
 
   @override
   Widget build(BuildContext context) {
-    return GridView.builder(
-      padding: const EdgeInsets.all(16),
-      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-        crossAxisCount: 2,
-        childAspectRatio: 0.72,
-        crossAxisSpacing: 10,
-        mainAxisSpacing: 8,
-      ),
-      itemCount: allProducts.length,
-      itemBuilder: (context, index) {
-        final wishListItem = allProducts[index];
-        final currentVariantIndex = wishListItem.variantIndex;
-
-        final variant = wishListItem.variantDetails.isNotEmpty &&
-                currentVariantIndex < wishListItem.variantDetails.length
-            ? wishListItem.variantDetails[currentVariantIndex]
-            : {};
-
-        List<String> imageList = List<String>.from(variant['imageUrls'] ?? []);
-        String image = imageList.isNotEmpty ? imageList[0] : '';
-        double price = (variant['mrp'] ?? 0).toDouble();
-        String unitName = variant['unitName'] ?? '';
-
-        return VariantCard(
-          productName: wishListItem.name,
-          variantName: unitName,
-          price: price,
-          imageUrl: image,
-          colorScheme: Theme.of(context).colorScheme,
-          onTap: () {
-            Navigator.pushNamed(
-              context,
-              AppRoutes.productDetails,
-              arguments: {
-                'product': wishListItem,
-                'variantIndex': wishListItem.variantIndex,
-              },
-            );
-          },
-          actionButton: WishlistRemoveButton(wishListItem: wishListItem),
-        );
-      },
+    final theme = Theme.of(context);
+    final values = VariantValues.of(item, item.variantIndex);
+    return Card(
+      margin: EdgeInsets.zero,
+      clipBehavior: Clip.antiAlias,
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        ProductImage(
+            imageUrl: values.image,
+            fallbackName: item.name,
+            height: 120,
+            borderRadius: BorderRadius.zero),
+        Padding(
+          padding: const EdgeInsets.all(AppSpacing.md),
+          child:
+              Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Text(item.name,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: theme.textTheme.titleSmall
+                    ?.copyWith(fontWeight: FontWeight.w700)),
+            const SizedBox(height: AppSpacing.xs),
+            Text('No longer available',
+                style: theme.textTheme.labelSmall
+                    ?.copyWith(color: theme.colorScheme.error)),
+            const SizedBox(height: AppSpacing.sm),
+            OutlinedButton.icon(
+              onPressed: () => context
+                  .read<WishListBloc>()
+                  .add(DeleteWishListEvent(item.id)),
+              icon: const Icon(Icons.delete_outline),
+              label: const Text('Remove'),
+            ),
+          ]),
+        ),
+      ]),
     );
   }
 }

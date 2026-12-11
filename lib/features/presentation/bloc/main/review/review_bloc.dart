@@ -16,12 +16,14 @@ class ReviewBloc extends Bloc<ReviewEvent, ReviewState> {
   final GetReviewsUseCase getReviewsUseCase;
   final CheckPurchaseUseCase checkPurchaseUseCase;
   final GetUserReviewUseCase getUserReviewUseCase;
+  final FirebaseAuth? auth;
 
   ReviewBloc({
     required this.addReviewUseCase,
     required this.getReviewsUseCase,
     required this.checkPurchaseUseCase,
     required this.getUserReviewUseCase,
+    this.auth,
   }) : super(ReviewInitial()) {
     on<AddReviewEvent>(_onAddReview);
     on<GetReviewsEvent>(_onGetReviews);
@@ -34,7 +36,10 @@ class ReviewBloc extends Bloc<ReviewEvent, ReviewState> {
     emit(ReviewLoading());
     final result = await addReviewUseCase(event.review);
     result.fold(
-      (failure) => emit(ReviewError(message: failure.message)),
+      (failure) {
+        emit(ReviewError(message: failure.message));
+        add(GetReviewsEvent(productId: event.review.productId));
+      },
       (_) {
         emit(ReviewAddedSuccess());
         add(GetReviewsEvent(productId: event.review.productId));
@@ -48,36 +53,27 @@ class ReviewBloc extends Bloc<ReviewEvent, ReviewState> {
   ) async {
     emit(ReviewLoading());
     final reviewsResult = await getReviewsUseCase(event.productId);
-    
+
     await reviewsResult.fold(
       (failure) async => emit(ReviewError(message: failure.message)),
       (reviews) async {
-        final currentUser = FirebaseAuth.instance.currentUser;
-        if (currentUser != null) {
-          final purchaseResult = await checkPurchaseUseCase(currentUser.uid, event.productId);
-          final userReviewResult = await getUserReviewUseCase(currentUser.uid, event.productId);
-
-          purchaseResult.fold(
-            (failure) => emit(ReviewError(message: failure.message)),
-            (hasPurchased) {
-              userReviewResult.fold(
-                (failure) => emit(ReviewError(message: failure.message)),
-                (existingReview) {
-                  emit(ReviewsWithPurchaseStatus(
-                    reviews: reviews,
-                    hasPurchased: hasPurchased,
-                    existingReview: existingReview,
-                  ));
-                },
-              );
-            },
-          );
-        } else {
-          emit(ReviewsWithPurchaseStatus(
-            reviews: reviews,
-            hasPurchased: false,
-          ));
+        final currentUser = (auth ?? FirebaseAuth.instance).currentUser;
+        if (currentUser == null) {
+          emit(
+              ReviewsWithPurchaseStatus(reviews: reviews, hasPurchased: false));
+          return;
         }
+        final purchaseResult =
+            await checkPurchaseUseCase(currentUser.uid, event.productId);
+        final userReviewResult =
+            await getUserReviewUseCase(currentUser.uid, event.productId);
+        // Eligibility lookups failing must not hide the reviews themselves;
+        // the user simply cannot write a review until they succeed.
+        emit(ReviewsWithPurchaseStatus(
+          reviews: reviews,
+          hasPurchased: purchaseResult.getOrElse(() => false),
+          existingReview: userReviewResult.getOrElse(() => null),
+        ));
       },
     );
   }

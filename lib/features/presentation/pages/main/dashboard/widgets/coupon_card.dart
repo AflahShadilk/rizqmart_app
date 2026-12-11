@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:rizqmart/features/domain/entities/main/coupon_entity.dart';
 import 'package:rizqmart/features/domain/entities/main/product_entities.dart';
+import 'package:rizqmart/features/domain/utils/coupon/usable_coupon.dart';
 import 'package:rizqmart/features/presentation/routes/app_routes.dart';
 import 'package:rizqmart/features/presentation/widgets/page_reusable_widgets/image_relate/reusable_image_container.dart';
 
@@ -9,9 +10,7 @@ class CouponCard extends StatelessWidget {
   final List<ProductEntities> products;
   const CouponCard({super.key, required this.coupon, this.products = const []});
 
-  String get _discount => coupon.percentage > 0
-      ? '${coupon.percentage.toStringAsFixed(0)}% off'
-      : '₹${coupon.amount.toStringAsFixed(2)} off';
+  String get _discount => couponDiscountLabel(coupon);
   @override
   Widget build(BuildContext context) => Card(
         margin: EdgeInsets.zero,

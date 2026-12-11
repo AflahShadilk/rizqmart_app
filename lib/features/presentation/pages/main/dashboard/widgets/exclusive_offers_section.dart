@@ -1,3 +1,4 @@
+import 'package:rizqmart/features/domain/utils/coupon/usable_coupon.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:rizqmart/features/domain/entities/main/product_entities.dart';
@@ -29,13 +30,7 @@ class ExclusiveOffersSection extends StatelessWidget {
                 else if (state is AvailableCouponLoaded) ...[
                   Builder(builder: (context) {
                     final coupons = state.coupons
-                        .where((coupon) =>
-                            coupon.isActive &&
-                            coupon.expiryDate.isAfter(now) &&
-                            coupon.usageLimit > 0 &&
-                            ((coupon.percentage > 0 &&
-                                    coupon.percentage <= 100) ||
-                                (coupon.percentage == 0 && coupon.amount > 0)))
+                        .where((coupon) => isUsableCoupon(coupon, now))
                         .toList();
                     return coupons.isEmpty
                         ? const Text('No offers available right now.')

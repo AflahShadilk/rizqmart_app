@@ -5,7 +5,7 @@
 **Repository:** https://github.com/AflahShadilk/rizqmart_app  
 **Scope:** Flutter customer application — UI, UX, navigation and related integration changes.  
 **Baseline:** previously inspected `main` branch file tree and navigation sources. Confirm the actual working branch and file paths before modifying code.  
-**Current status:** M01–M03 are MERGED into the UI integration branch. M04 is MERGED (e7f976c, owner approved). M05 is VERIFIED for an interim flat-category scope in draft PR #6; its category-hierarchy criterion is BLOCKED on data/admin approval. Android, live-service and release certification remain outstanding.
+**Current status:** M01–M05 are MERGED into the UI integration branch (M05 for the interim flat-category scope; hierarchy BLOCKED on data/admin approval). M06 is VERIFIED in its module PR. Android, live-service and release certification remain outstanding.
 **AI backend:** Existing Gemini/Cook Tonight functionality must remain intact. New AI features belong to a separate implementation phase, unless an explicitly approved module requires them.
 
 ---
@@ -219,8 +219,8 @@ Allowed statuses: `NOT_STARTED`, `IN_PROGRESS`, `BLOCKED`, `IMPLEMENTED_UNVERIFI
 | M02 | Main and nested navigation | `ui/m02-navigation` | MERGED | [PR #3](https://github.com/AflahShadilk/rizqmart_app/pull/3), merge fdab69c; integration analysis clean and all 75 tests pass. Android deferred by owner. |
 | M03 | Splash, onboarding, authentication | `ui/m03-auth` | MERGED | [PR #4](https://github.com/AflahShadilk/rizqmart_app/pull/4), merge 05b469f; integration analysis clean and all 106 tests pass. Android/live-service checks unrun. |
 | M04 | Home dashboard and notifications | `ui/m04-home` | MERGED | [PR #5](https://github.com/AflahShadilk/rizqmart_app/pull/5), merge e7f976c (owner approved 2026-12-11); integration analysis clean and all 133 tests pass. Android/live-service checks unrun. |
-| M05 | Explore, category hierarchy, search & filters | `ui/m05-discovery` | VERIFIED (interim flat scope) | Clean analysis, all 154 tests pass (21 new). Hierarchy/subcategory chips BLOCKED: no subcategory data in Firestore. [PR #6](https://github.com/AflahShadilk/rizqmart_app/pull/6) draft; review pending. Android/live-service/browser checks unrun. |
-| M06 | Product details, reviews, wishlist | `ui/m06-product` | NOT_STARTED | NOT_RUN |
+| M05 | Explore, category hierarchy, search & filters | `ui/m05-discovery` | MERGED (interim flat scope) | [PR #6](https://github.com/AflahShadilk/rizqmart_app/pull/6), merge 89c217b; integration analysis clean and all 154 tests pass. Hierarchy/subcategory chips BLOCKED: no subcategory data. Android/live-service checks unrun. |
+| M06 | Product details, reviews, wishlist | `ui/m06-product` | VERIFIED | Clean analysis, all 168 tests pass (14 new). Module PR open; merges under the owner's standing approval. Android/live-service checks unrun. |
 | M07 | Cart, checkout, coupon, address | `ui/m07-checkout` | NOT_STARTED | NOT_RUN |
 | M08 | Payment, saved cards and wallet | `ui/m08-payment-wallet` | NOT_STARTED | NOT_RUN |
 | M09 | Orders, tracking and support chat | `ui/m09-orders` | NOT_STARTED | NOT_RUN |
@@ -228,9 +228,10 @@ Allowed statuses: `NOT_STARTED`, `IN_PROGRESS`, `BLOCKED`, `IMPLEMENTED_UNVERIFI
 | M11 | Rizq AI interface and existing Cook Tonight | `ui/m11-rizq-ai` | NOT_STARTED | NOT_RUN |
 | M12 | Integration, regression and release readiness | `ui/m12-release-qa` | NOT_STARTED | NOT_RUN |
 
-**Next module:** M06 — Product details, reviews and wishlist, after M05 is merged into the integration branch.
-**Active module:** M05 verified for the interim flat-category scope; awaiting review/integration (PR #6). Category hierarchy needs an owner decision on schema/admin changes.
-**Integration branch:** `feature/rizqmart-v2-ui`, M04 merge e7f976c01676f020908c3b72f71f31f71316c332.
+**Next module:** M07 — Cart, checkout, coupon, address, from the integration branch after M06 merges.
+**Active module:** M06 verified; merge into the integration branch next.
+**Integration branch:** `feature/rizqmart-v2-ui`, M05 merge 89c217b830e46e5365c89ec42b3bcff23b17eaa6.
+**Owner merge policy (2026-12-11):** merge each verified module PR into the integration branch without asking, then continue with the next module. Never merge into main.
 **Known blockers:** M01 source gate blockers are resolved. Android emulator startup requires a hypervisor driver; the Android debug build failed from insufficient disk space. Android runtime, authenticated service integration and release checks remain outstanding; Chrome validation does not certify Android.
 
 Modules M01–M12 are the UI programme. M05 may be blocked on category data/admin changes; document an agreed split or compatible interim scope rather than pretending the new hierarchy is functional. M11 keeps future AI tools out of production until working. Dependency order is the default; adjust only with a recorded reason.
@@ -1040,6 +1041,55 @@ Initial test failures were test-side (lazy rows off screen, an extra matching ch
 - Owner approved merging PR #5 via the thread decision card. Marked ready and merged only into feature/rizqmart-v2-ui, producing `e7f976c01676f020908c3b72f71f31f71316c332`.
 - Integration verification (Linux, Flutter 3.38.0): flutter analyze PASS (no issues), flutter test PASS (all 133). main/origin/main remain `b57ebe1c197ce36a1b632f699959b618274c810b`.
 - Merged the integration branch into ui/m05-discovery so PR #6 shows only M05 work. Next: review/merge PR #6 into the integration branch, then M06.
+
+---
+
+### 2026-12-11 22:15 IST — M05 integration and M06 product details, reviews and wishlist
+
+**M05 integration:** owner approved via the thread card; PR #6 merged into feature/rizqmart-v2-ui as `89c217b830e46e5365c89ec42b3bcff23b17eaa6`. Integration gate: analysis PASS, all 154 tests PASS. main unchanged at `b57ebe1`. The owner then gave a standing instruction to merge verified module PRs without asking (recorded above).
+
+**M06 status:** VERIFIED. Branch `ui/m06-product` from integration `89c217b`. Linux container, Flutter 3.38.0 / Dart 3.10.0, local untracked empty `.env` as before.
+
+**Completed scope**
+
+- Details page rebuilt as one responsive layout: app bar with product name and wishlist heart (the placeholder share buttons that did nothing are removed), image gallery, details list, and a sticky purchase bar. At 840 dp and wider the gallery sits beside the details.
+- Live data: the existing `SingleProductBloc` (previously created but unused) now drives the page, so price, stock and variants come from the current product. Wishlist snapshots (ids `<id>_variant_<n>`, no discount stored) open the live product and saved variant; if refresh fails a notice says saved details are shown.
+- Variant chips show pack size, real price and out-of-stock state. Changing variant updates image, price, MRP/discount, stock and the purchase bar and resets the gallery to the first image.
+- Gallery: swipe plus previous/next buttons, position semantics, dots, fallback when no images.
+- Price/stock via shared `VariantValues`; ratings shown only when backed by reviews; description hidden when empty with Read more for long text.
+- Offers reuse the M04 usable-coupon rule (moved to `domain/utils/coupon/usable_coupon.dart`, also used by Home) filtered to the product; terms shown; nothing auto-applied.
+- Purchase bar: quantity limited by min(stock, existing per-item limit 20) minus what is already in the cart; add or update via existing cart events; success snackbar (with View cart) only after the cart confirms; errors shown; guests go to sign-in. The old optimistic toast, the timed overlay dialog that could pop the page, and the unused `ProductCartCheckCubit` are removed.
+- Reviews: preview of three, See all page sharing the same `ReviewBloc`, loading/error/retry/empty states. Write/Edit only when the existing purchase check allows it; review dialog now a shared `openReviewDialog` with labelled field and 500-char limit. `ReviewBloc` takes an optional `FirebaseAuth` (DI unchanged), keeps reviews visible when the purchase/own-review lookup fails, and reloads after a failed submit.
+- Wishlist page: live catalog data via the existing `DashBloc`, shared `ProductCard` (heart removes, cart button adds the real product id/variant), items no longer in the catalog marked and removable, count in title, empty/guest/error states.
+
+**Changed files**
+
+| File | Change |
+|---|---|
+| `lib/features/domain/utils/coupon/usable_coupon.dart` | New shared usable-coupon rule and discount label. |
+| `lib/features/presentation/bloc/main/review/review_bloc.dart` | Optional auth, resilient eligibility, reload after failed submit. |
+| `lib/features/presentation/cubits/product/product_cart_check_cubit.dart` | Deleted (unused after redesign). |
+| `lib/features/presentation/pages/main/dashboard/widgets/coupon_card.dart`, `exclusive_offers_section.dart` | Use the shared coupon helper; behaviour unchanged. |
+| `lib/features/presentation/pages/main/product_details/view_details_page.dart` | Live, responsive page composition. |
+| `lib/features/presentation/pages/main/product_details/reviews_page.dart` | Themed list, states, shared bloc, eligibility-based write/edit. |
+| `lib/features/presentation/pages/main/product_details/widgets/*` | Gallery, title, price/stock, variant chips, description, offers, reviews, review card/dialog; new `product_purchase_bar.dart`. |
+| `lib/features/presentation/pages/main/wishlist/wish_list_page.dart`, `widgets/wishlist_product_grid.dart`, `widgets/wishlist_empty_state.dart` | Live-data wishlist with shared cards; `wishlist_remove_button.dart` deleted. |
+| `test/helpers/product_test_app.dart`, `test/product_details_test.dart` | Offline product/review fixtures registered in GetIt; 14 scenarios. |
+| `test/helpers/home_test_app.dart` | Fixture user exposes `photoURL`. |
+
+**Verification**
+
+| Check | Actual result |
+|---|---|
+| Baseline (integration 89c217b) | PASS: analysis clean, 154 tests. |
+| Formatting | PASS: 22 changed/added Dart files, zero changes. |
+| flutter analyze | PASS: no issues. |
+| flutter test | PASS: all 168 (154 + 14 new). |
+| Scenarios | PASS: live price/discount/stock/rating/offer/review preview; variant switch to out-of-stock blocks purchase; quantity capped at stock, add confirmed by cart, in-cart limit; cart failure shows error and no success; wishlist snapshot opens live product and saved variant; failed refresh notice; purchaser writes review with variant and sees confirmation; failed purchase check keeps reviews; See all page; wishlist live card, unavailable item removal and count; empty wishlist; 320 px at 200% text light/dark; 1100 px side-by-side layout. |
+| git diff --check | PASS. |
+| Not run | Multi-image gallery swipe with real network images (widget tests cannot load network images, so fixtures have none); browser, Android, live Firestore. |
+
+**Next action:** merge the M06 PR into the integration branch, verify, then start M07 (cart, checkout, coupons, addresses).
 
 ---
 
