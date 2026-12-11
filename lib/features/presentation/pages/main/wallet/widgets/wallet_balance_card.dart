@@ -4,10 +4,12 @@ import 'package:rizqmart/features/presentation/widgets/extensions/sized_box.dart
 
 // ---------------- Wallet Balance Card ----------------
 
-/// A gradient card displaying the user's current wallet balance with Withdraw and Add Money action buttons.
+/// A gradient card displaying the user's current wallet balance and a Withdraw action.
 class WalletBalanceCard extends StatelessWidget {
   final double balance;
-  final VoidCallback onWithdraw;
+
+  /// Null disables withdrawing (e.g. a zero balance).
+  final VoidCallback? onWithdraw;
 
   const WalletBalanceCard({
     super.key,

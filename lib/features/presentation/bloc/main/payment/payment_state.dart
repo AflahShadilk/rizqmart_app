@@ -52,10 +52,14 @@ class PaymentSuccessState extends PaymentState {
 
 class PaymentFailedState extends PaymentState {
   final String message;
-  const PaymentFailedState(this.message);
+
+  /// True when money was taken but the order was not saved; retrying would
+  /// charge again.
+  final bool paymentTaken;
+  const PaymentFailedState(this.message, {this.paymentTaken = false});
 
   @override
-  List<Object?> get props => [message];
+  List<Object?> get props => [message, paymentTaken];
 }
 
 class CancellationSuccessState extends PaymentState {

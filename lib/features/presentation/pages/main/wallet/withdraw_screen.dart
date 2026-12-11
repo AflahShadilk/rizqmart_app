@@ -22,7 +22,6 @@ class WithdrawScreen extends StatefulWidget {
 }
 
 class _WithdrawScreenState extends State<WithdrawScreen> {
-
   // ---------------- Controllers ----------------
 
   final _amountController = TextEditingController();
@@ -40,7 +39,7 @@ class _WithdrawScreenState extends State<WithdrawScreen> {
 
   void _submitWithdrawal(BuildContext context) {
     if (_formKey.currentState!.validate()) {
-      final amount = double.parse(_amountController.text);
+      final amount = double.parse(_amountController.text.trim());
       context.read<WalletBloc>().add(
             RequestWithdrawalEvent(
               userId: widget.userId,
@@ -96,8 +95,8 @@ class _WithdrawScreenState extends State<WithdrawScreen> {
                     8.h,
                     TextFormField(
                       controller: _amountController,
-                      keyboardType: const TextInputType.numberWithOptions(
-                          decimal: true),
+                      keyboardType:
+                          const TextInputType.numberWithOptions(decimal: true),
                       decoration: const InputDecoration(
                         prefixText: '₹ ',
                         border: OutlineInputBorder(),
@@ -107,9 +106,12 @@ class _WithdrawScreenState extends State<WithdrawScreen> {
                         if (value == null || value.isEmpty) {
                           return 'Please enter an amount';
                         }
-                        final amount = double.tryParse(value);
-                        if (amount == null || amount <= 0) {
-                          return 'Please enter a valid amount';
+                        final amount = double.tryParse(value.trim());
+                        if (amount == null ||
+                            amount <= 0 ||
+                            !RegExp(r'^\d+(\.\d{1,2})?$')
+                                .hasMatch(value.trim())) {
+                          return 'Enter an amount like 250 or 250.50';
                         }
                         if (state.wallet != null &&
                             amount > state.wallet!.balance) {
@@ -128,6 +130,11 @@ class _WithdrawScreenState extends State<WithdrawScreen> {
                           color: context.cs.onSurface.withValues(alpha: 0.5),
                         ),
                       ),
+                    8.h,
+                    Text(
+                      'Withdrawals are submitted as requests and show as pending in your wallet history.',
+                      style: context.ts.bodySmall,
+                    ),
                     const Spacer(),
 
                     // ---------------- Submit Button ----------------
@@ -138,8 +145,7 @@ class _WithdrawScreenState extends State<WithdrawScreen> {
                             ? null
                             : () => _submitWithdrawal(context),
                         style: ElevatedButton.styleFrom(
-                          padding:
-                              const EdgeInsets.symmetric(vertical: 16),
+                          padding: const EdgeInsets.symmetric(vertical: 16),
                           backgroundColor: context.cs.primary,
                           foregroundColor: context.cs.onPrimary,
                         ),

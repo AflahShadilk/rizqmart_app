@@ -6,7 +6,6 @@ import 'package:rizqmart/core/theme/context_theme.dart';
 import 'package:rizqmart/features/domain/entities/main/order_entities.dart';
 import 'package:rizqmart/features/presentation/cubits/payment/payment_selection_cubit.dart';
 import 'package:rizqmart/features/presentation/cubits/payment/payment_selection_state.dart';
-import 'package:rizqmart/features/presentation/cubits/payment/add_money_cubit.dart';
 import 'package:rizqmart/features/presentation/widgets/buttons/reusable_main_button.dart';
 import 'package:rizqmart/features/presentation/bloc/wallet/wallet_bloc.dart';
 import 'package:rizqmart/features/presentation/bloc/wallet/wallet_event.dart';
@@ -68,65 +67,6 @@ class _PaymentSelectionPageState extends State<PaymentSelectionPage> {
     );
   }
 
-  void _showAddMoneyDialog(BuildContext context) {
-    final TextEditingController amountController = TextEditingController();
-    final addMoneyCubit = AddMoneyCubit();
-    showDialog(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(
-          'Add Money to Wallet',
-          style: context.ts.titleMedium?.copyWith(fontWeight: FontWeight.bold),
-        ),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            TextField(
-              controller: amountController,
-              keyboardType: TextInputType.number,
-              decoration: InputDecoration(
-                labelText: 'Amount (₹)',
-                hintText: 'Enter amount to add',
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                prefixIcon: const Icon(Icons.currency_rupee),
-              ),
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: const Text('Cancel'),
-          ),
-          ElevatedButton(
-            onPressed: () {
-              final amount =
-                  addMoneyCubit.validateAndParseAmount(amountController.text);
-              if (amount != null) {
-                context.read<WalletBloc>().add(AddMoneyEvent(
-                      userId: FirebaseAuth.instance.currentUser?.uid ?? '',
-                      amount: amount,
-                    ));
-                Navigator.pop(ctx);
-              } else {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text('Please enter a valid amount')),
-                );
-              }
-            },
-            style: ElevatedButton.styleFrom(
-              backgroundColor: context.cs.primary,
-              foregroundColor: context.cs.onPrimary,
-            ),
-            child: const Text('Add Money'),
-          ),
-        ],
-      ),
-    );
-  }
-
   // ---------------- Build Method ----------------
 
   @override
@@ -169,6 +109,23 @@ class _PaymentSelectionPageState extends State<PaymentSelectionPage> {
                     32.h,
 
                     // ---------------- Saved Cards Section ----------------
+                    if (state.errorMessage != null &&
+                        state.savedCards.isEmpty) ...[
+                      Row(children: [
+                        Expanded(
+                          child: Text('Saved cards could not be loaded.',
+                              style: context.ts.bodyMedium
+                                  ?.copyWith(color: context.cs.error)),
+                        ),
+                        TextButton(
+                          onPressed: () => context
+                              .read<PaymentSelectionCubit>()
+                              .loadSavedCards(userId),
+                          child: const Text('Retry'),
+                        ),
+                      ]),
+                      24.h,
+                    ],
                     if (state.savedCards.isNotEmpty) ...[
                       Text(
                         'Saved Cards',
@@ -190,11 +147,11 @@ class _PaymentSelectionPageState extends State<PaymentSelectionPage> {
                           return UserCardWidget(
                             card: card,
                             isSelected: isSelected,
-                            onTap: () {
-                              context
-                                  .read<PaymentSelectionCubit>()
-                                  .selectSavedCard(card);
-                            },
+                            onTap: isCardExpired(card, DateTime.now())
+                                ? null
+                                : () => context
+                                    .read<PaymentSelectionCubit>()
+                                    .selectSavedCard(card),
                           );
                         },
                       ),
@@ -216,7 +173,6 @@ class _PaymentSelectionPageState extends State<PaymentSelectionPage> {
                       value: 'wallet',
                       icon: Icons.account_balance_wallet,
                       totalCost: widget.order.totalCost,
-                      onAddMoney: () => _showAddMoneyDialog(context),
                     ),
                     16.h,
                     PaymentOptionCard(
@@ -229,9 +185,10 @@ class _PaymentSelectionPageState extends State<PaymentSelectionPage> {
                     ),
                     16.h,
                     PaymentOptionCard(
-                      title: 'Stripe',
-                      subtitle: 'Secure online payment',
-                      description: 'Enter card details safely',
+                      title: 'Card',
+                      subtitle: 'Pay securely with Stripe',
+                      description:
+                          'Enter card details in Stripe\'s secure form',
                       value: 'stripe',
                       icon: Icons.credit_card,
                       totalCost: widget.order.totalCost,
@@ -243,16 +200,13 @@ class _PaymentSelectionPageState extends State<PaymentSelectionPage> {
                       width: double.infinity,
                       height: 56,
                       child: MainButton(
-                        label: state.isLoading
-                            ? 'Processing...'
-                            : 'Continue to Payment',
-                        onPress:
-                            !state.isLoading && state.selectedPayment.isNotEmpty
-                                ? () => _proceedToPayment(
-                                    context,
-                                    state.selectedPayment,
-                                    state.selectedSavedCard)
-                                : null,
+                        label: 'Continue to Payment',
+                        onPress: state.selectedPayment.isNotEmpty &&
+                                (state.selectedPayment != 'saved_card' ||
+                                    state.selectedSavedCard != null)
+                            ? () => _proceedToPayment(context,
+                                state.selectedPayment, state.selectedSavedCard)
+                            : null,
                         color: context.cs.success,
                         textColor: context.cs.surface,
                       ),

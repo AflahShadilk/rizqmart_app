@@ -5,7 +5,7 @@
 **Repository:** https://github.com/AflahShadilk/rizqmart_app  
 **Scope:** Flutter customer application — UI, UX, navigation and related integration changes.  
 **Baseline:** previously inspected `main` branch file tree and navigation sources. Confirm the actual working branch and file paths before modifying code.  
-**Current status:** M01–M06 are MERGED into the UI integration branch (M05 for the interim flat-category scope; hierarchy BLOCKED on data/admin approval). M07 is VERIFIED on `ui/m07-checkout` (PR pending merge into the integration branch). Android, live-service and release certification remain outstanding.
+**Current status:** M01–M07 are MERGED (M05 interim flat-category scope; hierarchy BLOCKED on data/admin approval); M08 is VERIFIED on `ui/m08-payment-wallet` (PR pending merge into the integration branch). Android, live-service and release certification remain outstanding.
 **AI backend:** Existing Gemini/Cook Tonight functionality must remain intact. New AI features belong to a separate implementation phase, unless an explicitly approved module requires them.
 
 ---
@@ -221,16 +221,16 @@ Allowed statuses: `NOT_STARTED`, `IN_PROGRESS`, `BLOCKED`, `IMPLEMENTED_UNVERIFI
 | M04 | Home dashboard and notifications | `ui/m04-home` | MERGED | [PR #5](https://github.com/AflahShadilk/rizqmart_app/pull/5), merge e7f976c (owner approved 2026-12-11); integration analysis clean and all 133 tests pass. Android/live-service checks unrun. |
 | M05 | Explore, category hierarchy, search & filters | `ui/m05-discovery` | MERGED (interim flat scope) | [PR #6](https://github.com/AflahShadilk/rizqmart_app/pull/6), merge 89c217b; integration analysis clean and all 154 tests pass. Hierarchy/subcategory chips BLOCKED: no subcategory data. Android/live-service checks unrun. |
 | M06 | Product details, reviews, wishlist | `ui/m06-product` | MERGED | [PR #7](https://github.com/AflahShadilk/rizqmart_app/pull/7), merge c96a266; integration analysis clean and all 168 tests pass. Android/live-service checks unrun. |
-| M07 | Cart, checkout, coupon, address | `ui/m07-checkout` | VERIFIED | Branch analysis clean and all 190 tests pass; PR into integration pending merge. Donation BLOCKED (no existing feature). Android/live-service checks unrun. |
-| M08 | Payment, saved cards and wallet | `ui/m08-payment-wallet` | NOT_STARTED | NOT_RUN |
+| M07 | Cart, checkout, coupon, address | `ui/m07-checkout` | MERGED | [PR #8](https://github.com/AflahShadilk/rizqmart_app/pull/8), merge 1b85cb6; integration analysis clean and all 190 tests pass. Donation BLOCKED (no existing feature). Android/live-service checks unrun. |
+| M08 | Payment, saved cards and wallet | `ui/m08-payment-wallet` | VERIFIED | Branch analysis clean and all 210 tests pass; PR into integration pending merge. Wallet top-up hidden (owner decision); wallet ledger and Stripe/order atomicity need backend work. Live Stripe/Android unrun. |
 | M09 | Orders, tracking and support chat | `ui/m09-orders` | NOT_STARTED | NOT_RUN |
 | M10 | Account, settings, help and about | `ui/m10-account` | NOT_STARTED | NOT_RUN |
 | M11 | Rizq AI interface and existing Cook Tonight | `ui/m11-rizq-ai` | NOT_STARTED | NOT_RUN |
 | M12 | Integration, regression and release readiness | `ui/m12-release-qa` | NOT_STARTED | NOT_RUN |
 
-**Next module:** M08 — Payment, saved cards and wallet, after M07 merges.
-**Active module:** M07 — Cart, checkout, coupon, address (`ui/m07-checkout`, from integration c96a266).
-**Integration branch:** `feature/rizqmart-v2-ui`, M06 merge c96a26600d25fe310d1d5800ed542aa75fcc5c93.
+**Next module:** M09 — Orders, tracking and support chat, after M08 merges.
+**Active module:** M08 — Payment, saved cards and wallet (`ui/m08-payment-wallet`, from integration 1b85cb6).
+**Integration branch:** `feature/rizqmart-v2-ui`, M07 merge 1b85cb6d1db0950a1113f30068802bd9220a699a.
 **Owner merge policy (2026-12-11):** merge each verified module PR into the integration branch without asking, then continue with the next module. Never merge into main.
 **Known blockers:** M01 source gate blockers are resolved. Android emulator startup requires a hypervisor driver; the Android debug build failed from insufficient disk space. Android runtime, authenticated service integration and release checks remain outstanding; Chrome validation does not certify Android.
 
@@ -1151,6 +1151,60 @@ Initial test failures were test-side (lazy rows off screen, an extra matching ch
 - M08: `payment_repository_imple.dart` does not pass `couponId/couponName/discountAmount` when it creates the order, so coupon details may be dropped there. Not changed here.
 
 **Next action:** open the M07 PR into `feature/rizqmart-v2-ui`, merge under the owner's standing approval, verify, then start M08.
+
+---
+
+### 2026-12-11 22:22 IST — M07 integration
+
+- PR #8 merged into feature/rizqmart-v2-ui under the owner's standing approval: `1b85cb6d1db0950a1113f30068802bd9220a699a`.
+- Integration gate (Linux, Flutter 3.38.0): analysis PASS, all 190 tests PASS. main unchanged at `b57ebe1`.
+
+---
+
+### 2026-12-11 22:22 IST — M08 payment, saved cards and wallet
+
+**Branch:** `ui/m08-payment-wallet` from integration 1b85cb6.
+
+**Security review**
+- Saved cards: card data is collected by Stripe `CardField` and turned into a Stripe PaymentMethod; Firestore stores only the PaymentMethod id, brand, last 4, expiry, holder name and colour. No raw card number or CVV is stored. Acceptable; unchanged. (PaymentMethods are not attached to a Stripe customer, so reuse can fail with "previously used"; existing message kept. Backend follow-up.)
+- **Wallet "Add money" credited the wallet with no payment** (free money). Owner decided 2026-12-11 to hide it until a real paid top-up exists: the Add money button/dialog is removed from the payment page; `AddMoneyEvent`/`CreditWalletUseCase` remain (refunds use credit).
+- Wallet ledger: balance is read outside the Firestore transaction and written as an absolute value, so concurrent spends can race. Needs a server-side or transactional fix (separately approved). Not changed.
+- Stripe is charged before the order exists. If saving the order then fails, the customer has paid without an order. UI now says so and blocks retry (see below); a server-side reconciliation/webhook is still needed.
+
+**Completed**
+- `PaymentBloc`: ignores repeat Process taps while a payment runs (no double charge); shared finalise path for Stripe/saved card/wallet; a payment that succeeded but whose order could not be saved emits `PaymentFailedState(paymentTaken: true)` with the order reference and no retry; order id generator and notifier injectable for tests (defaults unchanged).
+- `PaymentRepositoryImpl.createOrder`: prepaid orders are now saved as `confirmed` / `paymentStatus: success` (previously the save after a successful Stripe/wallet payment overwrote them back to `pending_payment`/`pending`) and coupon id/name/amount are kept.
+- Payment selection: choosing another method clears a previously selected saved card (it was still charged when Stripe sheet was chosen); expired or unknown-expiry saved cards cannot be selected; saved-card load error with retry; wallet option shows "Checking balance..." / "Balance unavailable" instead of a fake ₹0 and explains the shortfall; card option renamed "Card" (Stripe).
+- Payment confirmation: summary no longer double-counts discounts (items subtotal, coupon, delivery "Free", total); method card shows Wallet / saved card •••• last4 / Card / COD correctly; removed the unverified "Supports Cards, UPI, Wallets & Net Banking" line; secure-payment note only for card payments; system back blocked while a payment is running; failure view hides "Try Again" when money was taken.
+- Saved cards page: masked cards with expiry label ("Expired MM/YY", "--/--" instead of a crash for missing expiry), labelled remove with confirmation naming the card, storage note, keeps the list during reloads, signed-out/error/retry states.
+- Wallet: fixed a crash after returning from Withdraw (bloc read above its provider); load error shows retry instead of a ₹0 balance; Withdraw disabled at zero balance; withdrawal amount must have at most 2 decimals; pending-request note.
+
+**Changed files**
+
+| File | Change |
+|---|---|
+| `lib/features/data/repository/main/payment_repository_imple.dart` | Prepaid order status/payment status and coupon fields kept; braces added after formatting. |
+| `lib/features/presentation/bloc/main/payment/payment_bloc.dart`, `payment_state.dart` | Double-tap guard, finalise path, `paymentTaken`, injectable id/notifier. |
+| `lib/features/presentation/cubits/payment/payment_selection_cubit.dart`, `payment_selection_state.dart` | Clearing saved card. |
+| `lib/features/presentation/pages/main/payment/payment_selection_page.dart` | Add money removed, card errors, expired cards, labels. |
+| `lib/features/presentation/pages/main/payment/payment_processing_page.dart`, `widgets/payment_confirmation_view.dart`, `widgets/payment_error_state.dart`, `widgets/payment_option_card.dart` | Back guard, summary, method card, no-retry failure, wallet balance states. |
+| `lib/features/presentation/pages/main/profile/payment/saved_cards_page.dart`, `widgets/user_card_widget.dart` | States, confirmation, expiry helpers, semantics. |
+| `lib/features/presentation/pages/main/wallet/wallet_screen.dart`, `withdraw_screen.dart`, `widgets/wallet_balance_card.dart` | Provider fix, error state, validation. |
+| `test/payment_wallet_test.dart`, `test/helpers/payment_test_app.dart` | 20 offline scenarios. |
+
+**Verification**
+
+| Check | Actual result |
+|---|---|
+| Baseline (integration 1b85cb6) | PASS: analysis clean, 190 tests. |
+| Formatting | PASS: all changed/added Dart files, zero changes. |
+| flutter analyze | PASS: no issues. |
+| flutter test | PASS: all 210 (190 + 20). |
+| Scenarios | PASS: COD order + confirm + cart clear; cancelled card payment creates no order and retries; saved card charged and order saved as paid; double tap charges once; payment taken but order save failed is not retryable and keeps the cart; insufficient wallet fails without order; method switch drops saved card; expiry rules; summary without double discount; retry returns to confirmation; back blocked during payment; wallet load error/retry, zero-balance withdraw disabled, withdrawal validation and refresh; wallet option without Add money; saved cards masked/expired/remove with confirmation/error retry; 320 px at 200% text light/dark. |
+| git diff --check | PASS. |
+| Not run | Real Stripe test-mode payments, saved-card creation with `CardField`, Android, browser, live Firestore. |
+
+**Next action:** open the M08 PR into `feature/rizqmart-v2-ui`, merge under the owner's standing approval, verify, then start M09.
 
 ---
 
