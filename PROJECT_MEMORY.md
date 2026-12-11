@@ -5,7 +5,7 @@
 **Repository:** https://github.com/AflahShadilk/rizqmart_app  
 **Scope:** Flutter customer application — UI, UX, navigation and related integration changes.  
 **Baseline:** previously inspected `main` branch file tree and navigation sources. Confirm the actual working branch and file paths before modifying code.  
-**Current status:** M01 is MERGED into the UI integration branch. M02 is VERIFIED for the agreed phone-free development scope on `ui/m02-navigation`, awaiting PR review/integration: clean analysis, 75 tests and offline Chrome navigation checks pass. The owner explicitly deferred Android checks; native, live-service and release certification remains outstanding.
+**Current status:** M01 and M02 are MERGED into the UI integration branch. M02 integration has clean analysis and all 75 tests pass. M03 is starting. The owner explicitly deferred Android checks; native, live-service and release certification remains outstanding.
 **AI backend:** Existing Gemini/Cook Tonight functionality must remain intact. New AI features belong to a separate implementation phase, unless an explicitly approved module requires them.
 
 ---
@@ -216,7 +216,7 @@ Allowed statuses: `NOT_STARTED`, `IN_PROGRESS`, `BLOCKED`, `IMPLEMENTED_UNVERIFI
 | ID | Module | Branch | Status | Verification / reference |
 |---|---|---|---|---|
 | M01 | Design foundation | `ui/m01-design-foundation` | MERGED | [PR #2](https://github.com/AflahShadilk/rizqmart_app/pull/2), merge 68e26f3; integration analysis clean and 33 tests pass. Android deferred by owner. |
-| M02 | Main and nested navigation | `ui/m02-navigation` | VERIFIED | [Draft PR #3](https://github.com/AflahShadilk/rizqmart_app/pull/3), ef0b27a; clean analysis, 75 tests (42 new), offline Chrome desktop/320px and large-text checks pass. Android deferred by owner. |
+| M02 | Main and nested navigation | `ui/m02-navigation` | MERGED | [PR #3](https://github.com/AflahShadilk/rizqmart_app/pull/3), merge fdab69c; integration analysis clean and all 75 tests pass. Android deferred by owner. |
 | M03 | Splash, onboarding, authentication | `ui/m03-auth` | NOT_STARTED | NOT_RUN |
 | M04 | Home dashboard and notifications | `ui/m04-home` | NOT_STARTED | NOT_RUN |
 | M05 | Explore, category hierarchy, search & filters | `ui/m05-discovery` | NOT_STARTED | NOT_RUN |
@@ -228,9 +228,9 @@ Allowed statuses: `NOT_STARTED`, `IN_PROGRESS`, `BLOCKED`, `IMPLEMENTED_UNVERIFI
 | M11 | Rizq AI interface and existing Cook Tonight | `ui/m11-rizq-ai` | NOT_STARTED | NOT_RUN |
 | M12 | Integration, regression and release readiness | `ui/m12-release-qa` | NOT_STARTED | NOT_RUN |
 
-**Next module:** M03 — Splash, onboarding and authentication, after M02 review/integration. Branch from the updated UI integration branch.
-**Active module:** M02 implementation and scoped verification complete; awaiting PR review/integration.
-**Integration branch:** `feature/rizqmart-v2-ui`, M01 merge `68e26f3631691e3df576848828416f51b4320b31` and verification commit `23edca82977164d54b0536797e2a923b0e764441`. M02 is not merged.
+**Next module:** M03 — Splash, onboarding and authentication. Branch from the verified UI integration branch.
+**Active module:** M03 starting after completed M02 integration.
+**Integration branch:** `feature/rizqmart-v2-ui`, M02 merge `fdab69c238fb719e49ad9b85890c815ce15ff7c6` plus this verification record.
 **Known blockers:** M01 source gate blockers are resolved. Android emulator startup requires a hypervisor driver; the Android debug build failed from insufficient disk space. Android runtime, authenticated service integration and release checks remain outstanding; Chrome validation does not certify Android.
 
 Modules M01–M12 are the UI programme. M05 may be blocked on category data/admin changes; document an agreed split or compatible interim scope rather than pretending the new hierarchy is functional. M11 keeps future AI tools out of production until working. Dependency order is the default; adjust only with a recorded reason.
@@ -757,6 +757,16 @@ The first browser origin showed cached M01 service-worker content; checks used a
 - Final tests passed all 75; formatting checked all 30 changed Dart files and whitespace is clean. Temporary loopback preview servers stopped; viewport reset and preview tab closed.
 - main and origin/main remain `b57ebe1c197ce36a1b632f699959b618274c810b`. Android/live-service/release gates remain deferred/unrun as recorded above.
 - Next: review and integrate M02 only into the UI integration branch, verify that integration, then start M03. No M03 implementation in this branch.
+
+---
+
+### 2026-12-11 — M02 integration verification / M03 authorisation
+
+- Owner instruction “NEXT” continues the recorded module sequence, including integration of verified M02 before M03. Android remains explicitly deferred; no main/release authorisation.
+- Reviewed the clean M02 checkout and PR #3 head `bc0942998e42458b61ecf6d2f0653a77d10c0223`; verified mergeability and existing test evidence. Marked ready and merged only into feature/rizqmart-v2-ui, producing `fdab69c238fb719e49ad9b85890c815ce15ff7c6`.
+- Fast-forwarded the integration checkout. `flutter pub get` PASS; `flutter analyze --no-pub` PASS (no issues, 198.5s; direct repeat also clean); `flutter test --no-pub` PASS (all 75, 21s). Logs in chat workspace work/m03-baseline-*.txt. Restore only generated registrant line-ending churn before branching.
+- M02 is MERGED for the agreed phone-free scope. Native/live-service/release checks remain unrun as previously recorded. main remains `b57ebe1c197ce36a1b632f699959b618274c810b`.
+- Next: create ui/m03-auth from this verified integration commit before source edits. Scope: real-session startup, persisted three-slide onboarding, themed responsive auth forms, inline validation/status, keyboard/autofill and duplicate-submit/loading behavior. Preserve Firebase use cases and M02 route contracts; no new package/backend change.
 
 ---
 
