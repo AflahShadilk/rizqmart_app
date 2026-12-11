@@ -5,7 +5,7 @@
 **Repository:** https://github.com/AflahShadilk/rizqmart_app  
 **Scope:** Flutter customer application — UI, UX, navigation and related integration changes.  
 **Baseline:** previously inspected `main` branch file tree and navigation sources. Confirm the actual working branch and file paths before modifying code.  
-**Current status:** M01–M03 are MERGED into the UI integration branch. M03 integration has clean analysis and all 106 tests pass. M04 is starting. Android, live-service and release certification remain outstanding.
+**Current status:** M01–M03 are MERGED into the UI integration branch. M04 is VERIFIED for the agreed phone-free/offline scope, with clean analysis and all 133 tests passing; review/integration pending. Android, live-service and release certification remain outstanding.
 **AI backend:** Existing Gemini/Cook Tonight functionality must remain intact. New AI features belong to a separate implementation phase, unless an explicitly approved module requires them.
 
 ---
@@ -218,7 +218,7 @@ Allowed statuses: `NOT_STARTED`, `IN_PROGRESS`, `BLOCKED`, `IMPLEMENTED_UNVERIFI
 | M01 | Design foundation | `ui/m01-design-foundation` | MERGED | [PR #2](https://github.com/AflahShadilk/rizqmart_app/pull/2), merge 68e26f3; integration analysis clean and 33 tests pass. Android deferred by owner. |
 | M02 | Main and nested navigation | `ui/m02-navigation` | MERGED | [PR #3](https://github.com/AflahShadilk/rizqmart_app/pull/3), merge fdab69c; integration analysis clean and all 75 tests pass. Android deferred by owner. |
 | M03 | Splash, onboarding, authentication | `ui/m03-auth` | MERGED | [PR #4](https://github.com/AflahShadilk/rizqmart_app/pull/4), merge 05b469f; integration analysis clean and all 106 tests pass. Android/live-service checks unrun. |
-| M04 | Home dashboard and notifications | `ui/m04-home` | NOT_STARTED | NOT_RUN |
+| M04 | Home dashboard and notifications | `ui/m04-home` | VERIFIED | Clean analysis, all 133 tests pass, offline browser inspection; review reference below. Android/live-service checks unrun. |
 | M05 | Explore, category hierarchy, search & filters | `ui/m05-discovery` | NOT_STARTED | NOT_RUN |
 | M06 | Product details, reviews, wishlist | `ui/m06-product` | NOT_STARTED | NOT_RUN |
 | M07 | Cart, checkout, coupon, address | `ui/m07-checkout` | NOT_STARTED | NOT_RUN |
@@ -228,8 +228,8 @@ Allowed statuses: `NOT_STARTED`, `IN_PROGRESS`, `BLOCKED`, `IMPLEMENTED_UNVERIFI
 | M11 | Rizq AI interface and existing Cook Tonight | `ui/m11-rizq-ai` | NOT_STARTED | NOT_RUN |
 | M12 | Integration, regression and release readiness | `ui/m12-release-qa` | NOT_STARTED | NOT_RUN |
 
-**Next module:** M04 — Home dashboard and notifications. Branch from the verified UI integration branch.
-**Active module:** M04 starting after completed M03 integration.
+**Next module:** M05 — Explore and discovery, after M04 review/integration. Inspect category/admin schema before planning hierarchy changes.
+**Active module:** M04 verified; awaiting review/integration into the UI integration branch.
 **Integration branch:** `feature/rizqmart-v2-ui`, M03 merge 05b469f144b129fc427d95956e25357a2d511bc0 plus this verification record.
 **Known blockers:** M01 source gate blockers are resolved. Android emulator startup requires a hypervisor driver; the Android debug build failed from insufficient disk space. Android runtime, authenticated service integration and release checks remain outstanding; Chrome validation does not certify Android.
 
@@ -857,6 +857,102 @@ The temporary browser harness adds a small simulated response delay only under c
 - Fast-forwarded integration and reran pub get (PASS), analysis (PASS, no issues, 14.7s), and all 106 tests (PASS, 24s). Logs in chat workspace work/m04-baseline-*.txt. Restore only verified generated registrant line-ending churn before branching.
 - M03 is MERGED for the agreed phone-free/offline scope; native/live-service/release checks remain unrun as documented. main remains `b57ebe1c197ce36a1b632f699959b618274c810b`.
 - Next: create ui/m04-home from this clean verified integration checkout before source edits. Scope: responsive Home/header/search, real flat catalog categories, compact product cards and cart/wishlist sync, real coupons, working AI shortcut and notification list/preview/actions. Keep existing architecture and financial rules; no hierarchy/schema/backend or future-module redesign.
+
+---
+
+### 2026-12-11 18:45 IST — M04 Home and notifications
+
+**Status:** VERIFIED for the owner's agreed phone-free/offline development scope; review/integration pending.
+**Branch / base:** `ui/m04-home` / `8a73d0a7f2a3107335188057de7e2d1c3a529d5d`, created from the clean verified UI integration branch before source edits.
+**Commit / PR:** recorded in the follow-up review reference. No M04 merge performed; main remains unchanged.
+
+**Completed scope and preserved behaviour**
+
+- Responsive Home uses the existing ResponsiveWrapper, central light/dark theme, retained navigation shell and named routes. The header scrolls with the page so the keyboard/large text can leave room for results. Search trims matching input, covers actual name/brand/flat category, retains the entered query across tabs, updates against new catalog snapshots and has a clear action. Loading, empty, failed initial loads and cached refresh failures have readable recovery. Pull-to-refresh finishes on a catalog result, with timeout feedback rather than a fake success delay.
+- Home shows the actual default saved address and offers an explicit saved-address route or current-location request. Opening Home does not request GPS permission. A chosen Home location is a local UI preference; checkout still confirms its own address in the existing flow. Wishlist, notifications and account actions reuse existing routes. The Cook Tonight action opens the existing AI tab; Gemini/backend functionality is unchanged.
+- Product cards use actual first-variant data, optional real image or shared fallback, unit, valid MRP/percentage discount, two-decimal price and known stock. Ratings appear only when backed by reviews. Malformed price/variant/stock data cannot enable purchase. No fake ETA, popular products, ratings or stock. Home previews eight products; See All receives the actual matching list and uses scrolling rows. The small Home grid uses natural-height eager rows so scrolling does not recycle its controls; the larger See All list retains lazy rows.
+- Shared Add/quantity and wishlist buttons use confirmed shared Bloc state, accessible actions, auth guards and pending guards. Home quantities allow removal at one and cap increments at the smaller of known variant stock and the existing limit of 20. This is a UI snapshot guard; no inventory transaction/business rule or backend was changed. Home and See All report write errors on the active route, without optimistic success messages. Existing constructor callers remain compatible.
+- Offers use actual active, unexpired, usable coupon data, with loading/error/retry/empty states. Manual horizontal browsing replaces the timer-driven carousel. Details show actual amount/percentage, minimum spend, applicability and expiry, and browse loaded eligible products through the existing route. Eligibility and discount application remain checkout responsibilities; no coupon is automatically applied. The previous banner's fabricated promotions were removed.
+- Notification preview adapts to a mobile bottom sheet or wider dialog, and the full list hides the shell navigation. Both use the same typed items/read state and shared empty/retry/error presentation. Loaded items survive failures and expose retry; unread counts come from confirmed items. Mark read, mark all read and confirmed clear use the existing repository. Pending operations are guarded, wrong-user writes rejected and stale stream callbacks ignored. Order/chat routing reuses existing routes and M02 payload validation, including short IDs and malformed optional metadata. Clear confirmation is tested only with disposable offline fixtures.
+- Catalog, wishlist and notification subscriptions are replaced/cancelled deliberately. Session disposal resets local presentation memory and does not remotely clear the cart, wishlist or notifications. No data/domain/schema/admin/native/configuration/dependency changes or new packages.
+
+**Actual changed files** (repository-relative; 35 production Dart files, three test files and this memory)
+
+| File | Change |
+|---|---|
+| `lib/features/presentation/bloc/main/dashboard/dash_bloc.dart` | Catalog subscription lifecycle, error recovery, generation and reset. |
+| `lib/features/presentation/bloc/main/dashboard/dash_event.dart` | Compatible generation metadata and reset event. |
+| `lib/features/presentation/bloc/main/wishlist/wish_list_bloc.dart` | One retained stream, guarded writes, failure cache and reset. |
+| `lib/features/presentation/bloc/main/wishlist/wish_list_event.dart` | Stream and local-reset events. |
+| `lib/features/presentation/bloc/notification/notification_bloc.dart` | Active-user stream, retained data, guarded writes and reset. |
+| `lib/features/presentation/bloc/notification/notification_event.dart` | Compatible generation metadata and reset. |
+| `lib/features/presentation/bloc/notification/notification_state.dart` | Compatible updating/message fields. |
+| `lib/features/presentation/cubits/coupon/coupon_cubit.dart` | Duplicate-load and exception/disposal guards. |
+| `lib/features/presentation/cubits/dashboard/search/dash_board_search_cubit.dart` | Trimmed name/brand/category matching. |
+| `lib/features/presentation/pages/main/cart/widget/cart_quantity_counter.dart` | Shared accessible stock-aware counter; compatible defaults. |
+| `lib/features/presentation/pages/main/dashboard/dashboard_page.dart` | Responsive Home, inline search, catalog recovery/refresh and lifecycle. |
+| `lib/features/presentation/pages/main/dashboard/topbar_items.dart` | Explicit location selection and functional top actions. |
+| `lib/features/presentation/pages/main/dashboard/product_card.dart` | Theme, actual variant data, safe availability and shared controls. |
+| `lib/features/presentation/pages/main/dashboard/see_all_page.dart` | Responsive list and active-route mutation errors. |
+| `lib/features/presentation/pages/main/dashboard/notifications_page.dart` | Full notification states, actions, retry and guest access. |
+| `lib/features/presentation/pages/main/dashboard/widgets/all_products_section.dart` | Preview/result count/See All. |
+| `lib/features/presentation/pages/main/dashboard/widgets/product_grid.dart` | New responsive natural-height rows. |
+| `lib/features/presentation/pages/main/dashboard/widgets/home_categories.dart` | New shortcuts derived from actual flat categories. |
+| `lib/features/presentation/pages/main/dashboard/widgets/cook_tonight_dashboard_card.dart` | Compact themed existing AI shortcut. |
+| `lib/features/presentation/pages/main/dashboard/widgets/exclusive_offers_section.dart` | Actual usable coupons and recovery states. |
+| `lib/features/presentation/pages/main/dashboard/widgets/auto_scrolling_coupon_list.dart` | Natural-height manual horizontal browsing; legacy API retained. |
+| `lib/features/presentation/pages/main/dashboard/widgets/coupon_card.dart` | Actual offer terms and eligible-product route. |
+| `lib/features/presentation/pages/main/dashboard/widgets/notification_button.dart` | Confirmed badge and responsive preview. |
+| `lib/features/presentation/pages/main/dashboard/widgets/notification_dropdown.dart` | Shared list/status/actions in bounded preview. |
+| `lib/features/presentation/pages/main/dashboard/widgets/notification_dropdown_header.dart` | Wrapping heading, actions and close control. |
+| `lib/features/presentation/pages/main/dashboard/widgets/notification_dropdown_footer.dart` | Safe close-then-open full list. |
+| `lib/features/presentation/pages/main/dashboard/widgets/notification_item.dart` | Shared typed item/read/routing behaviour. |
+| `lib/features/presentation/pages/main/dashboard/widgets/dropdown_notification_item.dart` | Compatible compact item wrapper. |
+| `lib/features/presentation/pages/main/dashboard/widgets/notification_empty_state.dart` | Shared themed empty state. |
+| `lib/features/presentation/pages/main/dashboard/widgets/notification_actions.dart` | New read-all and confirmed-clear menu. |
+| `lib/features/presentation/pages/main/dashboard/widgets/notification_status_message.dart` | New shared retained-error/retry feedback. |
+| `lib/features/presentation/widgets/buttons/add_to_cart_button.dart` | Compatible shared confirmed quantity/pending/auth controls. |
+| `lib/features/presentation/widgets/buttons/like_button.dart` | Compatible confirmed wishlist/pending/auth controls. |
+| `lib/features/presentation/widgets/page_reusable_widgets/offer_banner_widget.dart` | Compact brand banner with working Explore action. |
+| `lib/features/presentation/widgets/search_helper/search_bar.dart` | Compatible themed labelled search and clear control. |
+| `test/helpers/home_test_app.dart` | Offline repositories/auth/address doubles with actual Blocs, Home/See All/notifications and shell. |
+| `test/home_dashboard_test.dart` | 19 Home/notification widget scenarios, including both themes, large text, keyboard, routes, writes and refresh. |
+| `test/home_bloc_test.dart` | Eight state regressions for cancellation/retry/stale callbacks/guarded writes/cache/reset/coupon exceptions. |
+| `PROJECT_MEMORY.md` | Actual status, changed files, evidence, limits and handover. |
+
+**Verification — 2026-12-11, Windows / Flutter 3.38.0 / Dart 3.10.0**
+
+| Check | Actual result |
+|---|---|
+| Pre-edit integration baseline | PASS — pub get, clean analysis, all 106 tests; work/m04-baseline-*.txt. No dependency changes. |
+| Final formatting | PASS — direct dart.exe format --output=none --set-exit-if-changed on all 38 changed/added Dart files; zero changes. |
+| Final analysis | PASS — flutter analyze --no-pub, no issues, 14.1s; work/m04-final-analyze.txt. All style/unused-import findings fixed without suppression. |
+| Final full suite | PASS — flutter test --no-pub, all 133 tests, 28s: 106 baseline plus 27 M04 (19 widget/eight state); work/m04-final-tests.txt. No skipped/empty tests. |
+| Widget/state scenarios | PASS — dependency startup/no automatic GPS; category/details, explicit addresses, trimmed search/tab retention/new snapshots/clear, cart confirmation/deduplication/stock/removal/failure, shared wishlist, malformed/same-ID products, initial errors/empty/retry, genuine coupon filtering/details, eight-product preview/12-product See All scroll, preview dismiss/full-list, read/clear confirmation, retained errors/retry, order/chat/general routing, stream disposal/stale generations and no remote deletion on reset. |
+| Responsive/keyboard | PASS in widget harness — Home and notification preview, light/dark at 320x640, 200% text and 200px simulated keyboard inset. Existing Responsive boundary and navigation regression tests remain in the full suite. |
+| Offline web build | PASS — debug web build with local rendering assets, temporary work/m04_browser_smoke.dart entry and absolute work/m04-web output, 102.6s; work/m04-web-build.txt. Subsequent source change only adds See All error listeners and lint braces/import cleanup, covered by the final suite/analysis; browser build predates that change. |
+| Actual browser inspection | PASS for inspected scope — Brave/Chromium desktop and 320x740: Home header/category/AI/offer layout, mobile product/fallback/stock controls, confirmed Add/quantity/cart badge, wishlist confirmation, trimmed category search, desktop notification preview/mark-all-read/full-list route; dark 320px at 200% text Home, scrolling cards and notification sheet/footer/dismissal. Browser uses actual widgets with offline fixtures. No live catalog/service pass claimed. |
+| Browser diagnostics/cleanup | No application errors observed. Flutter preview logged two service-worker startup timeouts and recovered; missing favicon requests also appeared in local server output. Preview tab closed, viewport reset and this task's loopback server stopped. |
+| Whitespace/scope/Git | PASS — git diff --check. Branch remains ui/m04-home, based on verified integration; main/origin/main stay b57ebe1c197ce36a1b632f699959b618274c810b. |
+| Android/runtime/live services/release | NOT_RUN — Android deferred by owner. Live Firestore catalog/coupons/cart/wishlist/notification writes, actual GPS permissions/geocoding and push delivery need a safe test environment. No production writes, payment, account operation or release performed. |
+
+Initial widget failures exposed scrolling/layout assumptions, tooltip finder types and fixture cancellation scheduling. The final tests use explicit settled scroll/refresh frames and allow asynchronous fixture cancellation to finish; no failure was skipped. An earlier automatic approval-review usage limit interrupted the SDK command; owner instruction CONTINUE resumed it and the required SDK checks subsequently ran successfully. This is no longer a verification blocker.
+
+**Next steps and limits**
+
+1. Review the M04 draft PR targeting feature/rizqmart-v2-ui. Merge only after authorised review, then verify that integration and update status to MERGED. Do not merge into main.
+2. Start M05 from the clean verified integration branch. Current Home shortcuts use actual flat product category values and the existing category route. Inspect category/product models, Firestore queries/indexes and admin compatibility before implementing hierarchy. Do not invent subcategories or migrate schema without approval; record the hierarchy acceptance criterion as blocked if the data is unavailable.
+3. M06/M07 own the remaining details/wishlist/checkout redesign, transaction-level inventory validation and checkout address consistency. M11 owns broader AI presentation; existing Gemini operations remain untouched.
+4. Run Android and safe live-service/push/location/network-image integration checks before release. The offline harness's other tab roots and details/category/order/chat/address destinations are clearly labelled fixtures; tests verify route contracts/arguments there, not their service integrations. Phone-free verification does not certify release readiness.
+
+---
+
+### 2026-12-11 18:48 IST — M04 review reference
+
+- Implementation and verification memory committed as `30f19990c3288e4c4ca050fee19e457fab0ec24e`, pushed to origin/ui/m04-home.
+- Opened and attached [draft PR #5](https://github.com/AflahShadilk/rizqmart_app/pull/5), targeting feature/rizqmart-v2-ui at `8a73d0a7f2a3107335188057de7e2d1c3a529d5d`. Review pending; M04 remains VERIFIED, not MERGED.
+- Final source gate: no analyzer issues, all 133 tests pass, all 38 Dart files format clean, whitespace clean. Browser/Android/live-service scope and limitations are recorded above. The follow-up commit changes only this review reference.
+- main and origin/main remain `b57ebe1c197ce36a1b632f699959b618274c810b`. Next: authorised M04 review/integration and integration verification, then M05 schema/discovery audit from the clean integration branch.
 
 ---
 

@@ -1,296 +1,151 @@
-
-
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
-import 'package:rizqmart/features/presentation/routes/app_routes.dart';
-import 'package:rizqmart/core/theme/context_theme.dart';
 import 'package:rizqmart/features/domain/entities/main/product_entities.dart';
-import 'package:rizqmart/features/domain/utils/product/variant_det_getter.dart';
+import 'package:rizqmart/features/presentation/routes/app_routes.dart';
 import 'package:rizqmart/features/presentation/widgets/buttons/add_to_cart_button.dart';
-import 'package:rizqmart/features/presentation/widgets/extensions/sized_box.dart';
+import 'package:rizqmart/features/presentation/widgets/buttons/like_button.dart';
 import 'package:rizqmart/features/presentation/widgets/page_reusable_widgets/image_relate/reusable_image_container.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:rizqmart/features/presentation/cubits/coupon/coupon_cubit.dart';
-import 'package:rizqmart/features/presentation/cubits/coupon/coupon_state.dart';
 
-
-
-/// A reusable card widget to display a single product's summary, image, and price within grid layouts.
-class ProductCard extends StatefulWidget {
+class ProductCard extends StatelessWidget {
   final ProductEntities product;
+  final FirebaseAuth? auth;
+  const ProductCard({super.key, required this.product, this.auth});
 
-  const ProductCard({super.key, required this.product});
-
-  @override
-  State<ProductCard> createState() => _ProductCardState();
-}
-
-class _ProductCardState extends State<ProductCard>
-    with SingleTickerProviderStateMixin, AutomaticKeepAliveClientMixin {
-      
-  // ---------------- Variables ----------------
-  late final AnimationController _controller;
-  late final Animation<double> _scaleAnimation;
-
-  late String productName;
-  late String? productImage;
-  late String variantName;
-  late double variantMrp;
-
-  late double discount;
-  late bool hasDiscount;
-  late double discountedPrice;
-
-  static const double _radiusValue = 12;
-
-  @override
-  bool get wantKeepAlive => true;
-
-// ---------------- Init State ----------------
-  @override
-  void initState() {
-    super.initState();
-
-    _initializeProductDetails();
-
-    _controller = AnimationController(
-      duration: const Duration(milliseconds: 300),
-      vsync: this,
-    );
-
-    _scaleAnimation = Tween<double>(begin: 1.0, end: 0.95).animate(
-      CurvedAnimation(parent: _controller, curve: Curves.easeInOut),
-    );
-  }
-
-  void _initializeProductDetails() {
-    productName = widget.product.name;
-    productImage = getVariantImages(widget.product).firstOrNull;
-    variantName = getVariantNames(widget.product).first;
-    variantMrp = getVariantMrp(widget.product).first;
-    
-    discount = widget.product.discount ?? 0;
-    hasDiscount = discount > 0;
-    discountedPrice = hasDiscount 
-        ? variantMrp - (variantMrp * discount / 100) 
-        : variantMrp;
-  }
-
-  @override
-  void didUpdateWidget(covariant ProductCard oldWidget) {
-    super.didUpdateWidget(oldWidget);
-
-    if (oldWidget.product.id != widget.product.id) {
-       _initializeProductDetails();
-    }
-  }
-
-// ---------------- Dispose ----------------
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-// ---------------- Navigation Methods ----------------
-  void _onTapNav() {
-    Navigator.pushNamed(context, AppRoutes.productDetails, arguments: {
-      'product': widget.product,
-      'variantIndex': 0,
-    });
-  }
-
-// ---------------- Build Method ----------------
   @override
   Widget build(BuildContext context) {
-    super.build(context);
+    final theme = Theme.of(context);
+    final variant = product.variantDetails.firstOrNull;
+    final rawMrp = variant?['mrp'];
+    final mrp = rawMrp is num && rawMrp.isFinite && rawMrp >= 0
+        ? rawMrp.toDouble()
+        : null;
+    final rawDiscount = product.discount ?? 0;
+    final validDiscount =
+        rawDiscount.isFinite && rawDiscount >= 0 && rawDiscount <= 100;
+    final discount = validDiscount ? rawDiscount : 0.0;
+    final price =
+        mrp == null || !validDiscount ? null : mrp * (1 - discount / 100);
+    final rawQuantity = variant?['quantity'];
+    final stock = rawQuantity is num && rawQuantity.isFinite && rawQuantity >= 0
+        ? rawQuantity.floor()
+        : null;
+    final images = variant?['imageUrls'];
+    final image = images is List
+        ? images
+            .whereType<String>()
+            .where((image) => image.trim().isNotEmpty)
+            .firstOrNull
+        : null;
+    final unit = [variant?['unitName'], variant?['unitType']]
+        .where((part) => part != null && part.toString().trim().isNotEmpty)
+        .join(' ');
+    void open() => Navigator.pushNamed(context, AppRoutes.productDetails,
+        arguments: {'product': product, 'variantIndex': 0});
 
-    final colorScheme = Theme.of(context).colorScheme;
-
-    // Gesture detector handles the press animation and navigation to detail screen
-    return GestureDetector(
-      onTapDown: (_) => _controller.forward(),
-      onTapUp: (_) => _controller.reverse(),
-      onTapCancel: () => _controller.reverse(),
-      onTap: _onTapNav,
-      child: ScaleTransition(
-        scale: _scaleAnimation,
-        child: SizedBox(
-          width: 140,
-          height: 200,
-          child: Container(
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(_radiusValue),
-              boxShadow: [
-                BoxShadow(
-                  color: colorScheme.onSurface.withValues(alpha: 0.03),
-                  blurRadius: 4,
-                  offset: const Offset(0, 3),
-                ),
-              ],
-            ),
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(_radiusValue),
-              child: Material(
-                color: colorScheme.surface,
-                child: Stack(
+    return Card(
+      margin: EdgeInsets.zero,
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: variant == null ? null : open,
+        child:
+            Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Stack(children: [
+            ProductImage(
+                imageUrl: image,
+                fallbackName: product.name,
+                height: 120,
+                borderRadius: BorderRadius.zero),
+            if (discount > 0 && price != null)
+              Positioned(
+                  left: 8,
+                  top: 8,
+                  child: Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 8, vertical: 4),
+                      decoration: BoxDecoration(
+                          color: theme.colorScheme.primaryContainer,
+                          borderRadius: BorderRadius.circular(8)),
+                      child: Text('${discount.toStringAsFixed(0)}% off',
+                          style: theme.textTheme.labelSmall?.copyWith(
+                              color: theme.colorScheme.onPrimaryContainer)))),
+            Positioned(
+                right: 0,
+                top: 0,
+                child: Material(
+                    color: theme.colorScheme.surface,
+                    borderRadius: BorderRadius.circular(24),
+                    child: LikeButton(
+                        productId: product.id,
+                        productName: product.name,
+                        brand: product.brand,
+                        variantDetails: product.variantDetails,
+                        auth: auth))),
+          ]),
+          Padding(
+              padding: const EdgeInsets.all(12),
+              child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        ProductImage(imageUrl: productImage),
-                        Expanded(
-                          child: Padding(
-                            padding: const EdgeInsets.fromLTRB(6, 4, 6, 4),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                              children: [
-                                  // Product name and variant description section
-                                  Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
-                                    children: [
-                                      Text(
-                                        productName,
-                                        maxLines: 2,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: GoogleFonts.inter(
-                                        textStyle: Theme.of(context)
-                                            .textTheme
-                                            .labelLarge
-                                            ?.copyWith(
-                                              fontWeight: FontWeight.w600,
-                                              color: colorScheme.onSurface,
-                                              fontSize: 14,
-                                            ),
-                                      ),
-                                    ),
-                                    Text(
-                                      variantName,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: GoogleFonts.inter(
-                                        textStyle: Theme.of(context)
-                                            .textTheme
-                                            .labelSmall
-                                            ?.copyWith(
-                                              fontWeight: FontWeight.w500,
-                                              color: colorScheme.onSurface,
-                                              fontSize: 11,
-                                            ),
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                                // Pricing and Add to Cart button section
-                                Row(
-                                  crossAxisAlignment: CrossAxisAlignment.end,
-                                  children: [
-                                    Expanded(
-                                      child: Column(
-                                        crossAxisAlignment: CrossAxisAlignment.start,
-                                        children: [
-                                          if (hasDiscount) ...[
-                                            Text(
-                                              '₹${variantMrp.toStringAsFixed(0)}',
-                                              style: GoogleFonts.inter(
-                                                decoration: TextDecoration.lineThrough,
-                                                color: context.cs.onSurface.withValues(alpha: 0.6),
-                                                fontSize: 12,
-                                                fontWeight: FontWeight.w500,
-                                              ),
-                                            ),
-                                            2.h,
-                                          ],
-                                          Text(
-                                            '₹${discountedPrice.toStringAsFixed(0)}',
-                                            overflow: TextOverflow.ellipsis,
-                                            style: GoogleFonts.inter(
-                                              textStyle: Theme.of(context)
-                                                  .textTheme
-                                                  .labelSmall
-                                                  ?.copyWith(
-                                                    letterSpacing: 0.5,
-                                                    color: colorScheme.primary,
-                                                    fontSize: 15,
-                                                    fontWeight: FontWeight.w700,
-                                                  ),
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                    Padding(
-                                      padding:
-                                          const EdgeInsets.fromLTRB(0, 0, 5, 5),
-                                      child: AddToCartButton(
-                                        widget: widget.product,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                    // Discount badge showing percentage off if applicable
-                    if (hasDiscount)
-                      Positioned(
-                        top: 8,
-                        left: 8,
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
-                          decoration: BoxDecoration(
-                            color: colorScheme.error,
-                            borderRadius: BorderRadius.circular(4),
-                          ),
-                          child: Text(
-                            '${discount.toStringAsFixed(0)}% OFF',
-                            style: GoogleFonts.inter(
-                              color: colorScheme.onError,
-                              fontSize: 10,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                        ),
-                      ),
-                      // Coupon badge shown if a coupon is available but no direct discount exists
-                      BlocBuilder<AvailableCouponCubit, AvailableCouponState>(
-                        builder: (context, state) {
-                          if (state is AvailableCouponLoaded) {
-                            final hasOffer = state.coupons.any((c) => c.applicableProductIds.isEmpty || c.applicableProductIds.contains(widget.product.id));
-                            if (hasOffer && !hasDiscount) {
-                              return Positioned(
-                                top: 8,
-                                left: 8,
-                                child: Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
-                                  decoration: BoxDecoration(
-                                    color: colorScheme.secondary,
-                                    borderRadius: BorderRadius.circular(4),
-                                  ),
-                                  child: Text(
-                                    'Offer Inside!',
-                                    style: GoogleFonts.inter(
-                                      color: colorScheme.onSecondary,
-                                      fontSize: 10,
-                                      fontWeight: FontWeight.w700,
-                                    ),
-                                  ),
-                                ),
-                              );
-                            }
-                          }
-                          return const SizedBox.shrink();
-                        },
-                      ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-        ),
+                    if (product.brand.trim().isNotEmpty)
+                      Text(product.brand,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.labelSmall),
+                    const SizedBox(height: 4),
+                    Text(product.name,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.titleSmall
+                            ?.copyWith(fontWeight: FontWeight.w700)),
+                    const SizedBox(height: 4),
+                    Text(unit.isEmpty ? 'Options unavailable' : unit,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.bodySmall),
+                    if (product.reviewCount > 0 &&
+                        product.rating > 0 &&
+                        product.rating <= 5) ...[
+                      const SizedBox(height: 4),
+                      Text(
+                          '★ ${product.rating.toStringAsFixed(1)} (${product.reviewCount})',
+                          style: theme.textTheme.labelSmall),
+                    ],
+                    const SizedBox(height: 8),
+                    Wrap(
+                        spacing: 8,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          Text(
+                              price == null
+                                  ? 'Price unavailable'
+                                  : '₹${price.toStringAsFixed(2)}',
+                              style: theme.textTheme.titleSmall
+                                  ?.copyWith(fontWeight: FontWeight.w700)),
+                          if (discount > 0 && price != null)
+                            Text('₹${mrp!.toStringAsFixed(2)}',
+                                style: theme.textTheme.bodySmall?.copyWith(
+                                    decoration: TextDecoration.lineThrough)),
+                        ]),
+                    const SizedBox(height: 4),
+                    Text(
+                        stock == null
+                            ? 'Availability unavailable'
+                            : stock == 0
+                                ? 'Out of stock'
+                                : 'Available',
+                        style: theme.textTheme.labelSmall?.copyWith(
+                            color: stock == 0
+                                ? theme.colorScheme.error
+                                : theme.colorScheme.onSurfaceVariant)),
+                    const SizedBox(height: 8),
+                    AddToCartButton(
+                        widget: product,
+                        auth: auth,
+                        showQuantity: true,
+                        availableQuantity: stock,
+                        enabled: price != null && variant != null),
+                  ])),
+        ]),
       ),
     );
   }

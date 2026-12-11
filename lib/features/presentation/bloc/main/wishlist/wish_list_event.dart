@@ -14,30 +14,38 @@ class ToggleWishListEvent extends WishListEvent {
   final List<Map<String, dynamic>> variantDetails;
   final int variantIndex;
   final String userId;
-  ToggleWishListEvent(this.productId, this.name,this.brand ,this.variantDetails,this.variantIndex,this.userId);
+  ToggleWishListEvent(this.productId, this.name, this.brand,
+      this.variantDetails, this.variantIndex, this.userId);
   @override
-  List<Object?> get props => [productId, name, variantDetails,variantIndex,userId];
+  List<Object?> get props =>
+      [productId, name, variantDetails, variantIndex, userId];
 }
 
-class GetAllWishListEvent extends WishListEvent{
+class GetAllWishListEvent extends WishListEvent {
   @override
-  
   List<Object?> get props => [];
 }
 
-class AddtoWishListEvent extends WishListEvent{
+class AddtoWishListEvent extends WishListEvent {
   final String productId;
   final WishListEntities item;
-  AddtoWishListEvent(this.productId,this.item);
-   @override
-  
-  List<Object?> get props => [productId,item];
+  AddtoWishListEvent(this.productId, this.item);
+  @override
+  List<Object?> get props => [productId, item];
 }
 
-class DeleteWishListEvent extends WishListEvent{
+class DeleteWishListEvent extends WishListEvent {
   final String productId;
   DeleteWishListEvent(this.productId);
-   @override
-  
+  @override
   List<Object?> get props => [productId];
+}
+
+class ResetWishListEvent extends WishListEvent {}
+
+class WishListStreamEvent extends WishListEvent {
+  final int generation;
+  final List<WishListEntities>? items;
+  final String? error;
+  WishListStreamEvent(this.generation, {this.items, this.error});
 }

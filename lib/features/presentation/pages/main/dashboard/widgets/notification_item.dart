@@ -1,144 +1,94 @@
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:rizqmart/features/presentation/routes/app_routes.dart';
-import 'package:rizqmart/core/theme/context_theme.dart';
+import 'package:rizqmart/features/data/model/main/notification_model.dart';
+import 'package:rizqmart/features/data/data_source/services/notification_service.dart';
 import 'package:rizqmart/features/presentation/bloc/notification/notification_bloc.dart';
 import 'package:rizqmart/features/presentation/bloc/notification/notification_event.dart';
-import 'package:rizqmart/features/presentation/widgets/extensions/sized_box.dart';
-import 'package:rizqmart/features/presentation/pages/main/dashboard/widgets/notification_icon.dart';
+import 'package:rizqmart/features/presentation/routes/app_routes.dart';
+import 'notification_icon.dart';
 
-// ---------------- Notification Item Widget ----------------
-
-/// Widget representing a single notification entry in the notifications list.
 class NotificationItem extends StatelessWidget {
-  final dynamic notification;
+  final NotificationModel notification;
+  final bool compact;
+  final VoidCallback? onClose;
+  const NotificationItem(
+      {super.key,
+      required this.notification,
+      this.compact = false,
+      this.onClose});
 
-  const NotificationItem({
-    super.key,
-    required this.notification,
-  });
-
-// ---------------- Helper Methods ----------------
-
-  void _handleNotificationTap(BuildContext context) {
-    final userId = FirebaseAuth.instance.currentUser?.uid;
-    if (userId != null && !notification.isRead) {
-      context.read<NotificationBloc>().add(
-        MarkAsReadEvent(userId: userId, notificationId: notification.id)
-      );
+  void _open(BuildContext context) {
+    final bloc = context.read<NotificationBloc>();
+    final navigator = Navigator.of(context, rootNavigator: true);
+    if (!notification.isRead && bloc.userId != null) {
+      bloc.add(MarkAsReadEvent(
+          userId: bloc.userId!, notificationId: notification.id));
     }
-
+    onClose?.call();
     if (notification.type == 'order') {
-      Navigator.pushNamed(context, AppRoutes.orders);
+      navigator.pushNamed(AppRoutes.orders);
     } else if (notification.type == 'chat') {
-       final data = notification.data as Map<String, dynamic>?;
-       final orderId = data?['orderId'] ?? notification.referenceId;
-       if (orderId != null && orderId.isNotEmpty) {
-         Navigator.pushNamed(context, AppRoutes.chat, arguments: {
-           'orderId': orderId,
-           'orderDisplayId': data?['orderDisplayId'] ?? '',
-           'deliveryPartnerName': data?['deliveryPartnerName'] ?? '',
-           'productId': data?['productId'] ?? '',
-           'productName': data?['productName'] ?? '',
-           'productImage': data?['productImage'] ?? '',
-           'sellerId': data?['sellerId'] ?? '',
-           'orderStatus': data?['orderStatus'] ?? 'active',
-         });
-       } else {
-         Navigator.pushNamed(context, AppRoutes.orders);
-       }
+      final data = Map<String, dynamic>.of(notification.data ?? {});
+      final id = data['orderId'];
+      if (id is! String || id.trim().isEmpty) {
+        data['orderId'] = notification.referenceId;
+      }
+      data['sellerName'] = data['deliveryPartnerName'] ?? data['sellerName'];
+      final args = chatArgumentsFromNotification(data);
+      navigator.pushNamed(args == null ? AppRoutes.orders : AppRoutes.chat,
+          arguments: args);
+    } else if (compact) {
+      navigator.pushNamed(AppRoutes.notifications);
     }
   }
 
-  String _timeAgo(DateTime timestamp) {
-    final now = DateTime.now();
-    final difference = now.difference(timestamp);
-
-    if (difference.inDays > 7) {
-      return '${timestamp.day}/${timestamp.month}/${timestamp.year}';
-    } else if (difference.inDays >= 1) {
-      return '${difference.inDays} days ago';
-    } else if (difference.inHours >= 1) {
-      return '${difference.inHours} hours ago';
-    } else if (difference.inMinutes >= 1) {
-      return '${difference.inMinutes} minutes ago';
-    } else {
-      return 'Just now';
-    }
-  }
-
-// ---------------- Build Method ----------------
   @override
   Widget build(BuildContext context) {
-    final bool isRead = notification.isRead;
-    
+    final theme = Theme.of(context);
+    final localizations = MaterialLocalizations.of(context);
+    final timestamp = notification.timestamp.toLocal();
+    final time =
+        '${localizations.formatShortDate(timestamp)} · ${localizations.formatTimeOfDay(TimeOfDay.fromDateTime(timestamp))}';
     return Material(
-      color: isRead ? Colors.transparent : context.cs.primary.withValues(alpha: 0.05),
-      child: InkWell(
-        onTap: () => _handleNotificationTap(context),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              NotificationIcon(type: notification.type, isRead: isRead),
-              12.w,
+        color: notification.isRead
+            ? theme.colorScheme.surface
+            : theme.colorScheme.primaryContainer.withValues(alpha: 0.35),
+        child: InkWell(
+          onTap: () => _open(context),
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              ExcludeSemantics(
+                  child: NotificationIcon(
+                      type: notification.type, isRead: notification.isRead)),
+              const SizedBox(width: 12),
               Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Expanded(
-                          child: Text(
-                            notification.title,
-                            style: context.ts.bodyMedium?.copyWith(
-                              fontWeight: isRead ? FontWeight.w500 : FontWeight.w700,
-                              color: context.cs.onSurface,
-                            ),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ),
-                        8.w,
-                        if (!isRead) 
-                          Container(
-                            width: 8,
-                            height: 8,
-                            margin: const EdgeInsets.only(top: 4),
-                            decoration: BoxDecoration(
-                              color: context.cs.primary,
-                              shape: BoxShape.circle,
-                            ),
-                          ),
-                      ],
-                    ),
-                    4.h,
-                    Text(
-                      notification.body,
-                      style: context.ts.bodySmall?.copyWith(
-                        color: context.cs.onSurfaceVariant,
-                        height: 1.4,
-                      ),
-                    ),
-                    6.h,
-                    Text(
-                      _timeAgo(notification.timestamp),
-                      style: context.ts.labelSmall?.copyWith(
-                        color: context.cs.outline,
-                        fontSize: 11,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
+                    if (!notification.isRead)
+                      Text('Unread',
+                          style: theme.textTheme.labelSmall
+                              ?.copyWith(color: theme.colorScheme.primary)),
+                    Text(notification.title,
+                        maxLines: compact ? 2 : null,
+                        overflow: compact ? TextOverflow.ellipsis : null,
+                        style: theme.textTheme.titleSmall?.copyWith(
+                            fontWeight: notification.isRead
+                                ? FontWeight.w500
+                                : FontWeight.w700)),
+                    const SizedBox(height: 4),
+                    Text(notification.body,
+                        maxLines: compact ? 2 : null,
+                        overflow: compact ? TextOverflow.ellipsis : null,
+                        style: theme.textTheme.bodyMedium),
+                    const SizedBox(height: 8),
+                    Text(time,
+                        style: theme.textTheme.labelSmall?.copyWith(
+                            color: theme.colorScheme.onSurfaceVariant)),
+                  ])),
+            ]),
           ),
-        ),
-      ),
-    );
+        ));
   }
 }
