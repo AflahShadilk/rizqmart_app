@@ -1,22 +1,20 @@
-import 'package:rizqmart/features/presentation/routes/app_navigation.dart';
-import 'package:rizqmart/features/presentation/cubits/navigation/navigation_cubit.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:rizqmart/core/theme/app_spacing.dart';
 import 'package:rizqmart/core/theme/context_theme.dart';
+import 'package:rizqmart/features/domain/utils/order/order_progress.dart';
+import 'package:rizqmart/features/presentation/bloc/main/order/order_bloc.dart';
+import 'package:rizqmart/features/presentation/cubits/navigation/navigation_cubit.dart';
 import 'package:rizqmart/features/presentation/cubits/order/orders/orders_page_cubit.dart';
 import 'package:rizqmart/features/presentation/cubits/order/orders/orders_page_state.dart';
-import 'package:rizqmart/features/presentation/bloc/main/order/order_bloc.dart';
-import 'package:rizqmart/features/presentation/widgets/extensions/sized_box.dart';
-import 'package:rizqmart/core/theme/app_colors.dart';
 import 'package:rizqmart/features/presentation/pages/main/order/widgets/order_card.dart';
+import 'package:rizqmart/features/presentation/routes/app_navigation.dart';
+import 'package:rizqmart/features/presentation/widgets/common/app_state_view.dart';
 
-// ---------------- Orders Page ----------------
-
-/// A page displaying a chronologically ordered list of the user's past and active orders.
+/// Order history split into active, completed and cancelled orders.
 class OrdersPage extends StatelessWidget {
   const OrdersPage({super.key});
 
-  // ---------------- Build Method ----------------
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
@@ -27,19 +25,16 @@ class OrdersPage extends StatelessWidget {
   }
 }
 
-// ---------------- Orders View ----------------
-
 class _OrdersView extends StatelessWidget {
   const _OrdersView();
 
-  // ---------------- Helper Methods ----------------
+  static const _tabs = [
+    (OrderGroup.active, 'Active'),
+    (OrderGroup.completed, 'Completed'),
+    (OrderGroup.cancelled, 'Cancelled'),
+  ];
 
-  void _onPopInvoked(BuildContext context, bool didPop, bool canPop) {
-    if (didPop) return;
-    AppNavigation.openTab(context, NavigationCubit.home);
-  }
-
-  void _onBackPressed(BuildContext context, bool canPop) {
+  void _leave(BuildContext context, bool canPop) {
     if (canPop) {
       Navigator.pop(context);
     } else {
@@ -47,126 +42,109 @@ class _OrdersView extends StatelessWidget {
     }
   }
 
-  void _onOrdersPageCubitStateChange(
-      BuildContext context, OrdersPageState state) {
-    if (state is OrdersPageCancelSuccess) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(state.message),
-          backgroundColor:
-              AppColors.success500, // Changed Colors.green to success color
-        ),
-      );
-    }
-  }
-
-  // ---------------- Build Method ----------------
   @override
   Widget build(BuildContext context) {
-    // ---------------- Variables ----------------
-    final bool canPop = Navigator.canPop(context);
-
-    // ---------------- UI Rendering ----------------
-    return BlocListener<OrdersPageCubit, OrdersPageState>(
-      listener: _onOrdersPageCubitStateChange,
-      child: PopScope(
-        canPop: canPop,
-        onPopInvokedWithResult: (didPop, result) =>
-            _onPopInvoked(context, didPop, canPop),
-        child: Scaffold(
-          backgroundColor: context.cs.surface,
-
-          // ---------------- Orders Page Header ----------------
-          appBar: AppBar(
-            automaticallyImplyLeading: false,
-            leading: IconButton(
-              icon: const Icon(Icons.arrow_back),
-              onPressed: () => _onBackPressed(context, canPop),
-            ),
-            title: Text(
-              'My Orders',
-              style:
-                  context.ts.titleLarge?.copyWith(fontWeight: FontWeight.bold),
-            ),
-            centerTitle: true,
-            backgroundColor: context.cs.surface,
-            elevation: 0,
-          ),
-
-          // ---------------- Orders List Body ----------------
-          body: BlocBuilder<OrdersPageCubit, OrdersPageState>(
-            builder: (context, state) {
-              if (state is OrdersPageLoading || state is OrdersPageInitial) {
-                return const Center(child: CircularProgressIndicator());
-              }
-
-              if (state is OrdersPageError) {
-                return Center(
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Icon(Icons.error_outline,
-                          size: 48, color: context.cs.error),
-                      16.h,
-                      Text('Error: ${state.message}'),
-                      TextButton(
-                        onPressed: () =>
-                            context.read<OrdersPageCubit>().retryLoad(),
-                        child: const Text('Retry'),
+    final canPop = Navigator.canPop(context);
+    return PopScope(
+      canPop: canPop,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) AppNavigation.openTab(context, NavigationCubit.home);
+      },
+      child: BlocBuilder<OrdersPageCubit, OrdersPageState>(
+        builder: (context, state) {
+          final loaded = state is OrdersPageLoaded ? state : null;
+          return DefaultTabController(
+            length: _tabs.length,
+            child: Scaffold(
+              appBar: AppBar(
+                leading: BackButton(onPressed: () => _leave(context, canPop)),
+                title: const Text('My orders'),
+                bottom: loaded == null
+                    ? null
+                    : TabBar(
+                        tabs: [
+                          for (final (group, label) in _tabs)
+                            Tab(
+                                text:
+                                    '$label (${loaded.inGroup(group).length})'),
+                        ],
                       ),
+              ),
+              body: switch (state) {
+                OrdersPageLoaded() => TabBarView(
+                    children: [
+                      for (final (group, label) in _tabs)
+                        _OrderList(state: state, group: group, label: label),
                     ],
                   ),
-                );
-              }
-
-              if (state is OrdersPageEmpty) {
-                return Center(
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Icon(
-                        Icons.shopping_bag_outlined,
-                        size: 64,
-                        color: context.cs.onSurface.withAlpha(77),
-                      ),
-                      16.h,
-                      Text('No orders yet', style: context.ts.titleMedium),
-                      8.h,
-                      Text(
-                        'Start shopping to see your orders here',
-                        style: context.ts.bodySmall?.copyWith(
-                          color: context.cs.onSurface.withAlpha(128),
-                        ),
-                      ),
-                    ],
+                OrdersPageError(:final message) => AppStateView(
+                    icon: Icons.cloud_off_outlined,
+                    title: 'Could not load your orders',
+                    message: message,
+                    actionLabel: 'Retry',
+                    onAction: context.read<OrdersPageCubit>().retryLoad,
+                    isError: true,
                   ),
-                );
-              }
-
-              if (state is OrdersPageLoaded) {
-                return RefreshIndicator(
-                  onRefresh: () async {
-                    context.read<OrdersPageCubit>().retryLoad();
-                    await Future.delayed(const Duration(seconds: 1));
-                  },
-                  color: context.cs.primary,
-                  backgroundColor: context.cs.surface,
-                  child: ListView.separated(
-                    padding: const EdgeInsets.all(16),
-                    itemCount: state.orders.length,
-                    separatorBuilder: (context, index) => 16.h,
-                    itemBuilder: (context, index) {
-                      return OrderCard(order: state.orders[index]);
-                    },
+                OrdersPageEmpty() => AppStateView(
+                    icon: Icons.receipt_long_outlined,
+                    title: 'No orders yet',
+                    message: 'Orders you place will appear here.',
+                    actionLabel: 'Start shopping',
+                    onAction: () =>
+                        AppNavigation.openTab(context, NavigationCubit.home),
                   ),
-                );
-              }
-
-              return const SizedBox.shrink();
-            },
-          ),
-        ),
+                _ => const Center(child: CircularProgressIndicator()),
+              },
+            ),
+          );
+        },
       ),
+    );
+  }
+}
+
+class _OrderList extends StatelessWidget {
+  final OrdersPageLoaded state;
+  final OrderGroup group;
+  final String label;
+
+  const _OrderList(
+      {required this.state, required this.group, required this.label});
+
+  @override
+  Widget build(BuildContext context) {
+    final orders = state.inGroup(group);
+    final cubit = context.read<OrdersPageCubit>();
+    return RefreshIndicator(
+      onRefresh: cubit.refresh,
+      child: orders.isEmpty
+          ? ListView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              padding: context.pagePadding,
+              children: [
+                const SizedBox(height: AppSpacing.xxl),
+                Icon(Icons.inbox_outlined,
+                    size: AppSpacing.touchTarget,
+                    color: context.cs.onSurfaceVariant),
+                const SizedBox(height: AppSpacing.md),
+                Text('No ${label.toLowerCase()} orders',
+                    textAlign: TextAlign.center, style: context.ts.titleMedium),
+              ],
+            )
+          : ListView.separated(
+              physics: const AlwaysScrollableScrollPhysics(),
+              padding: context.pagePadding,
+              itemCount: orders.length,
+              separatorBuilder: (_, __) =>
+                  const SizedBox(height: AppSpacing.md),
+              itemBuilder: (_, index) => Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(
+                      maxWidth: AppSpacing.contentMaxWidth),
+                  child: OrderCard(order: orders[index]),
+                ),
+              ),
+            ),
     );
   }
 }

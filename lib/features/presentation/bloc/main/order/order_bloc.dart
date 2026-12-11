@@ -28,7 +28,8 @@ class OrderBloc extends Bloc<OrderEvent, OrderState> {
     emit(const OrderLoadingState());
     final result = await placeOrderUsecase.call(event.order);
     result.fold(
-      (failure) => emit(OrderErrorState('Failed to place order: ${failure.message}')),
+      (failure) =>
+          emit(OrderErrorState('Failed to place order: ${failure.message}')),
       (orderId) => emit(OrderSuccessState(orderId: orderId)),
     );
   }
@@ -40,23 +41,25 @@ class OrderBloc extends Bloc<OrderEvent, OrderState> {
     emit(const OrderLoadingState());
     final result = await getUserOrdersUsecase.call();
     result.fold(
-      (failure) => emit(OrderErrorState('Failed to get orders: ${failure.message}')),
+      (failure) =>
+          emit(OrderErrorState('Failed to get orders: ${failure.message}')),
       (orders) => emit(OrdersLoadedState(orders)),
     );
   }
 
+  /// Cancellation reports against the order id without a loading state, so
+  /// an open order list keeps its content; a fresh list is loaded on success.
   Future<void> _onCancelOrder(
     CancelOrderEvent event,
     Emitter<OrderState> emit,
   ) async {
-    emit(const OrderLoadingState());
     final result = await cancelOrderUsecase.call(event.orderId);
     result.fold(
-      (failure) => emit(OrderErrorState('Failed to cancel order: ${failure.message}')),
-      (_) => emit(const OrderSuccessState(
-        orderId: '',
-        message: 'Order cancelled successfully',
-      )),
+      (failure) => emit(OrderCancelFailedState(event.orderId, failure.message)),
+      (_) {
+        emit(OrderCancelledState(event.orderId));
+        add(const GetUserOrdersEvent());
+      },
     );
   }
 }

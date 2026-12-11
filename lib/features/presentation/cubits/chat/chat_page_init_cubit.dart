@@ -13,8 +13,12 @@ class ChatPageInitState {
 /// Cubit responsible for initializing a chat room immediately when the chat page opens.
 class ChatPageInitCubit extends Cubit<ChatPageInitState> {
   final ChatBloc chatBloc;
+  final String? Function() _currentUserId;
 
-  ChatPageInitCubit({required this.chatBloc}) : super(const ChatPageInitState(currentUserId: ''));
+  ChatPageInitCubit({required this.chatBloc, String? Function()? currentUserId})
+      : _currentUserId =
+            currentUserId ?? (() => FirebaseAuth.instance.currentUser?.uid),
+        super(const ChatPageInitState(currentUserId: ''));
 
   void initChat({
     required String orderId,
@@ -23,13 +27,12 @@ class ChatPageInitCubit extends Cubit<ChatPageInitState> {
     required String? productName,
     required String? productImage,
   }) {
-    final user = FirebaseAuth.instance.currentUser;
-    if (user == null) {
+    final userId = _currentUserId();
+    if (userId == null || userId.isEmpty) {
       emit(const ChatPageInitState(currentUserId: '', isError: true));
       return;
     }
 
-    final userId = user.uid;
     emit(ChatPageInitState(currentUserId: userId, isError: false));
 
     chatBloc.add(CreateChatRoomEvent(

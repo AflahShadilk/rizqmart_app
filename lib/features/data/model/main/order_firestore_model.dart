@@ -36,20 +36,26 @@ class OrderFirestoreModel extends OrderEntities {
       orderId: doc.id,
       userId: data['userId'] ?? '',
       items: (data['items'] as List<dynamic>?)?.map((item) {
-        final itemMap = item as Map<String, dynamic>;
-        
-        return CartEntities(
-          id: itemMap['id'] ?? '',
-          name: itemMap['name'] ?? '',
-          brand: itemMap['brand'] ?? '',
-          description: itemMap['description'] ?? '',
-          variantDetails: List<Map<String, dynamic>>.from(
-              itemMap['variantDetails'] ?? []),
-          count: (itemMap['count'] ?? 1).toInt(),
-          variantIndex: (itemMap['variantIndex'] ?? 0).toInt(),
-          userId: data['userId'] ?? '',
-        );
-      }).toList() ?? [],
+            final itemMap = item as Map<String, dynamic>;
+
+            return CartEntities(
+              id: itemMap['id'] ?? '',
+              name: itemMap['name'] ?? '',
+              brand: itemMap['brand'] ?? '',
+              description: itemMap['description'] ?? '',
+              variantDetails: List<Map<String, dynamic>>.from(
+                  itemMap['variantDetails'] ?? []),
+              count: (itemMap['count'] ?? 1).toInt(),
+              variantIndex: (itemMap['variantIndex'] ?? 0).toInt(),
+              userId: data['userId'] ?? '',
+              priceAtPurchase: switch (itemMap['priceAtPurchase']) {
+                final num price when price.isFinite && price > 0 =>
+                  price.toDouble(),
+                _ => null,
+              },
+            );
+          }).toList() ??
+          [],
       subtotal: (data['subtotal'] ?? 0).toDouble(),
       deliveryFee: (data['deliveryFee'] ?? 0).toDouble(),
       discount: (data['discount'] ?? 0).toDouble(),

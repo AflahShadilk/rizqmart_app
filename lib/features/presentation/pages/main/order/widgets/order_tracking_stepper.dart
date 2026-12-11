@@ -1,125 +1,122 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:rizqmart/core/theme/app_spacing.dart';
 import 'package:rizqmart/core/theme/context_theme.dart';
-import 'package:rizqmart/features/presentation/cubits/order/order%20Tracking/order_tracking_cubit.dart';
-import 'package:rizqmart/features/presentation/cubits/order/order%20Tracking/order_tracking_state.dart';
-import 'package:rizqmart/features/presentation/widgets/extensions/sized_box.dart';
+import 'package:rizqmart/features/domain/entities/main/order_entities.dart';
+import 'package:rizqmart/features/domain/utils/order/order_progress.dart';
+import 'package:rizqmart/features/presentation/pages/main/order/widgets/order_section.dart';
 
-// ---------------- Order Tracking Stepper ----------------
-
+/// Delivery progress built only from the stored order status. Orders that
+/// are off the delivery path show a short explanation instead of steps.
 class OrderTrackingStepper extends StatelessWidget {
-  // ---------------- Variables ----------------
-  static const List<String> steps = ['Placed', 'Processing', 'Shipped', 'Out', 'Delivered'];
+  final OrderEntities order;
 
-  // ---------------- Constructor ----------------
-  const OrderTrackingStepper({super.key});
+  const OrderTrackingStepper({super.key, required this.order});
 
-  // ---------------- Build Method ----------------
   @override
   Widget build(BuildContext context) {
-    return BlocBuilder<OrderTrackingCubit, OrderTrackingState>(
-      builder: (context, state) {
-        if (state is OrderTrackingCancelled) {
-          return Container(
-            padding: const EdgeInsets.all(16),
-            width: double.infinity,
-            decoration: BoxDecoration(
-              color: Colors.red.withAlpha(26), // Keep custom error shade as per existing behavior, or replace with AppColors.error500 if requested system-wide, but sticking to existing Colors.red for exact replica
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: Colors.red.withAlpha(77)),
+    final progress = OrderProgress.of(order.status);
+    final step = progress.step;
+    if (step == null) {
+      return OrderSection(
+        title: 'Order status',
+        child: Text(_offPathMessage(progress),
+            style: context.ts.bodyMedium
+                ?.copyWith(color: context.cs.onSurfaceVariant)),
+      );
+    }
+    return OrderSection(
+      title: 'Delivery progress',
+      child: Column(
+        children: [
+          for (var i = 0; i < OrderProgress.steps.length; i++)
+            _StepRow(
+              label: OrderProgress.steps[i],
+              done: i <= step,
+              current: i == step,
+              last: i == OrderProgress.steps.length - 1,
             ),
-            child: Center(
-              child: Text(
-                'ORDER CANCELLED',
-                style: context.ts.titleMedium?.copyWith(
-                  color: Colors.red,
-                  fontWeight: FontWeight.bold,
+        ],
+      ),
+    );
+  }
+
+  String _offPathMessage(OrderProgress progress) => switch (progress.status) {
+        'pending_payment' =>
+          'Payment has not been completed for this order yet.',
+        'cancelled' || 'canceled' => refundsToWallet(order)
+            ? 'This order was cancelled. Paid amounts are refunded to your Rizq wallet.'
+            : 'This order was cancelled.',
+        'refunded' => 'This order was refunded.',
+        'failed' => 'This order could not be completed.',
+        _ => 'Current status: ${progress.label}.',
+      };
+}
+
+class _StepRow extends StatelessWidget {
+  final String label;
+  final bool done;
+  final bool current;
+  final bool last;
+
+  const _StepRow(
+      {required this.label,
+      required this.done,
+      required this.current,
+      required this.last});
+
+  @override
+  Widget build(BuildContext context) {
+    final color = done ? context.cs.primary : context.cs.outlineVariant;
+    return Semantics(
+      label: '$label, ${current ? 'current step' : done ? 'done' : 'pending'}',
+      excludeSemantics: true,
+      child: IntrinsicHeight(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            SizedBox(
+              width: AppSpacing.xl,
+              child: Column(
+                children: [
+                  Container(
+                    width: 20,
+                    height: 20,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: done ? color : context.cs.surface,
+                      border: Border.all(color: color, width: 2),
+                    ),
+                    child: done
+                        ? Icon(Icons.check,
+                            size: 14, color: context.cs.onPrimary)
+                        : null,
+                  ),
+                  if (!last)
+                    Expanded(
+                      child: Container(
+                          width: 2,
+                          constraints: const BoxConstraints(minHeight: 16),
+                          color: color),
+                    ),
+                ],
+              ),
+            ),
+            const SizedBox(width: AppSpacing.md),
+            Expanded(
+              child: Padding(
+                padding: EdgeInsets.only(bottom: last ? 0 : AppSpacing.lg),
+                child: Text(
+                  label,
+                  style: context.ts.bodyLarge?.copyWith(
+                    fontWeight: current ? FontWeight.w600 : FontWeight.normal,
+                    color: done ? null : context.cs.onSurfaceVariant,
+                  ),
                 ),
               ),
             ),
-          );
-        }
-
-        final int currentStep = (state as OrderTrackingActive).currentStep;
-
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'Track Order',
-              style: context.ts.titleMedium?.copyWith(fontWeight: FontWeight.bold),
-            ),
-            16.h,
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: List.generate(steps.length, (index) {
-                final bool isCompleted = index <= currentStep;
-                final bool isLast = index == steps.length - 1;
-
-                return Expanded(
-                  child: Column(
-                    children: [
-                      Row(
-                        children: [
-                          Expanded(
-                            child: Container(
-                              height: 2,
-                              color: index == 0
-                                  ? Colors.transparent
-                                  : (index <= currentStep
-                                      ? context.cs.primary
-                                      : context.cs.outlineVariant),
-                            ),
-                          ),
-                          Container(
-                            width: 24,
-                            height: 24,
-                            decoration: BoxDecoration(
-                              color: isCompleted ? context.cs.primary : context.cs.surface,
-                              shape: BoxShape.circle,
-                              border: Border.all(
-                                color: isCompleted
-                                    ? context.cs.primary
-                                    : context.cs.outlineVariant,
-                                width: 2,
-                              ),
-                            ),
-                            child: isCompleted
-                                ? Icon(Icons.check, size: 14, color: context.cs.surface)
-                                : null,
-                          ),
-                          Expanded(
-                            child: Container(
-                              height: 2,
-                              color: isLast
-                                  ? Colors.transparent
-                                  : (index < currentStep
-                                      ? context.cs.primary
-                                      : context.cs.outlineVariant),
-                            ),
-                          ),
-                        ],
-                      ),
-                      8.h,
-                      Text(
-                        steps[index],
-                        style: context.ts.labelSmall?.copyWith(
-                          color: isCompleted
-                              ? context.cs.primary
-                              : context.cs.onSurface.withAlpha(128),
-                          fontWeight: isCompleted ? FontWeight.bold : FontWeight.normal,
-                        ),
-                        textAlign: TextAlign.center,
-                        maxLines: 1,
-                      ),
-                    ],
-                  ),
-                );
-              }),
-            ),
           ],
-        );
-      },
+        ),
+      ),
     );
   }
 }

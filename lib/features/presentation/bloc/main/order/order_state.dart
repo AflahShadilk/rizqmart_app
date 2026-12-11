@@ -47,3 +47,22 @@ class OrderErrorState extends OrderState {
   @override
   List<Object?> get props => [message];
 }
+
+class OrderCancelledState extends OrderState {
+  final String orderId;
+
+  const OrderCancelledState(this.orderId);
+
+  @override
+  List<Object?> get props => [orderId];
+}
+
+class OrderCancelFailedState extends OrderState {
+  final String orderId;
+  final String message;
+
+  const OrderCancelFailedState(this.orderId, this.message);
+
+  @override
+  List<Object?> get props => [orderId, message];
+}

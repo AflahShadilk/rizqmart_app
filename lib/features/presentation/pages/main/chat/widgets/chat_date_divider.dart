@@ -1,45 +1,42 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import 'package:rizqmart/core/theme/app_spacing.dart';
 import 'package:rizqmart/core/theme/context_theme.dart';
 
-/// A centered date divider displayed between messages from different days.
+/// Day label shown above the first message of each day.
 class ChatDateDivider extends StatelessWidget {
-
-  // ---------------- Variables ----------------
-
   final DateTime timestamp;
+  final DateTime? now;
 
-  const ChatDateDivider({super.key, required this.timestamp});
+  const ChatDateDivider({super.key, required this.timestamp, this.now});
 
-  // ---------------- Build Method ----------------
+  static String label(DateTime day, DateTime now) {
+    final date = DateTime(day.year, day.month, day.day);
+    final today = DateTime(now.year, now.month, now.day);
+    final difference = today.difference(date).inDays;
+    if (difference == 0) return 'Today';
+    if (difference == 1) return 'Yesterday';
+    return DateFormat(day.year == now.year ? 'd MMMM' : 'd MMMM yyyy')
+        .format(day);
+  }
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(vertical: 20),
-      child: Row(
-        children: [
-          Expanded(child: Divider(color: context.cs.outlineVariant.withValues(alpha: 0.5))),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: Text(
-              _formatDate(timestamp),
-              style: context.ts.labelSmall?.copyWith(
-                color: context.cs.onSurfaceVariant,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
+      child: Center(
+        child: Container(
+          padding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.md, vertical: AppSpacing.xs),
+          decoration: BoxDecoration(
+            color: context.cs.surfaceContainerHighest,
+            borderRadius: BorderRadius.circular(AppSpacing.cardRadius),
           ),
-          Expanded(child: Divider(color: context.cs.outlineVariant.withValues(alpha: 0.5))),
-        ],
+          child: Text(label(timestamp, now ?? DateTime.now()),
+              style: context.ts.labelMedium
+                  ?.copyWith(color: context.cs.onSurfaceVariant)),
+        ),
       ),
     );
-  }
-
-  // ---------------- Helper Methods ----------------
-
-  /// Formats a DateTime into a readable date/time string.
-  String _formatDate(DateTime timestamp) {
-    return DateFormat('MMMM dd, yyyy • hh:mm a').format(timestamp);
   }
 }
