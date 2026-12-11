@@ -1,6 +1,7 @@
+import 'package:rizqmart/features/presentation/routes/app_navigation.dart';
+import 'package:rizqmart/features/presentation/cubits/navigation/navigation_cubit.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:rizqmart/features/presentation/routes/app_routes.dart';
 import 'package:rizqmart/core/theme/context_theme.dart';
 import 'package:rizqmart/features/presentation/cubits/order/orders/orders_page_cubit.dart';
 import 'package:rizqmart/features/presentation/cubits/order/orders/orders_page_state.dart';
@@ -35,23 +36,25 @@ class _OrdersView extends StatelessWidget {
 
   void _onPopInvoked(BuildContext context, bool didPop, bool canPop) {
     if (didPop) return;
-    Navigator.pushReplacementNamed(context, AppRoutes.navigationBar);
+    AppNavigation.openTab(context, NavigationCubit.home);
   }
 
   void _onBackPressed(BuildContext context, bool canPop) {
     if (canPop) {
       Navigator.pop(context);
     } else {
-      Navigator.pushReplacementNamed(context, AppRoutes.navigationBar);
+      AppNavigation.openTab(context, NavigationCubit.home);
     }
   }
 
-  void _onOrdersPageCubitStateChange(BuildContext context, OrdersPageState state) {
+  void _onOrdersPageCubitStateChange(
+      BuildContext context, OrdersPageState state) {
     if (state is OrdersPageCancelSuccess) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(state.message),
-          backgroundColor: AppColors.success500, // Changed Colors.green to success color
+          backgroundColor:
+              AppColors.success500, // Changed Colors.green to success color
         ),
       );
     }
@@ -68,8 +71,8 @@ class _OrdersView extends StatelessWidget {
       listener: _onOrdersPageCubitStateChange,
       child: PopScope(
         canPop: canPop,
-        // ignore: deprecated_member_use
-        onPopInvoked: (didPop) => _onPopInvoked(context, didPop, canPop),
+        onPopInvokedWithResult: (didPop, result) =>
+            _onPopInvoked(context, didPop, canPop),
         child: Scaffold(
           backgroundColor: context.cs.surface,
 
@@ -82,7 +85,8 @@ class _OrdersView extends StatelessWidget {
             ),
             title: Text(
               'My Orders',
-              style: context.ts.titleLarge?.copyWith(fontWeight: FontWeight.bold),
+              style:
+                  context.ts.titleLarge?.copyWith(fontWeight: FontWeight.bold),
             ),
             centerTitle: true,
             backgroundColor: context.cs.surface,

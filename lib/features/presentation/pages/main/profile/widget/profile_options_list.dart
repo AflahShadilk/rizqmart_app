@@ -19,7 +19,6 @@ class ProfileOptionsList extends StatefulWidget {
 }
 
 class _ProfileOptionsListState extends State<ProfileOptionsList> {
-
   // ---------------- Variables ----------------
 
   late final String userId;
@@ -36,6 +35,11 @@ class _ProfileOptionsListState extends State<ProfileOptionsList> {
 
   List<Widget> _buildMenuItems(BuildContext context) {
     return [
+      ProfileMenuItem(
+        icon: Icons.favorite_border_outlined,
+        title: 'Wishlist',
+        onTap: () => Navigator.pushNamed(context, AppRoutes.wishList),
+      ),
       ProfileMenuItem(
         icon: Icons.shopping_bag,
         title: 'Orders',
@@ -125,7 +129,7 @@ class _ProfileOptionsListState extends State<ProfileOptionsList> {
   @override
   Widget build(BuildContext context) {
     final menuItems = _buildMenuItems(context);
-    
+
     return ListView.separated(
       itemCount: menuItems.length,
       separatorBuilder: (context, index) => 8.h,

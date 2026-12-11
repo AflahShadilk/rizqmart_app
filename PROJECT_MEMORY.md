@@ -5,7 +5,7 @@
 **Repository:** https://github.com/AflahShadilk/rizqmart_app  
 **Scope:** Flutter customer application — UI, UX, navigation and related integration changes.  
 **Baseline:** previously inspected `main` branch file tree and navigation sources. Confirm the actual working branch and file paths before modifying code.  
-**Current status:** M01 is MERGED into the UI integration branch and its integration checks pass (dependencies, clean analysis, 33 tests). M02 is next. The owner explicitly deferred Android checks; native/release certification remains outstanding.
+**Current status:** M01 is MERGED into the UI integration branch. M02 is VERIFIED for the agreed phone-free development scope on `ui/m02-navigation`, awaiting PR review/integration: clean analysis, 75 tests and offline Chrome navigation checks pass. The owner explicitly deferred Android checks; native, live-service and release certification remains outstanding.
 **AI backend:** Existing Gemini/Cook Tonight functionality must remain intact. New AI features belong to a separate implementation phase, unless an explicitly approved module requires them.
 
 ---
@@ -216,7 +216,7 @@ Allowed statuses: `NOT_STARTED`, `IN_PROGRESS`, `BLOCKED`, `IMPLEMENTED_UNVERIFI
 | ID | Module | Branch | Status | Verification / reference |
 |---|---|---|---|---|
 | M01 | Design foundation | `ui/m01-design-foundation` | MERGED | [PR #2](https://github.com/AflahShadilk/rizqmart_app/pull/2), merge 68e26f3; integration analysis clean and 33 tests pass. Android deferred by owner. |
-| M02 | Main and nested navigation | `ui/m02-navigation` | NOT_STARTED | NOT_RUN |
+| M02 | Main and nested navigation | `ui/m02-navigation` | VERIFIED | [Draft PR #3](https://github.com/AflahShadilk/rizqmart_app/pull/3), ef0b27a; clean analysis, 75 tests (42 new), offline Chrome desktop/320px and large-text checks pass. Android deferred by owner. |
 | M03 | Splash, onboarding, authentication | `ui/m03-auth` | NOT_STARTED | NOT_RUN |
 | M04 | Home dashboard and notifications | `ui/m04-home` | NOT_STARTED | NOT_RUN |
 | M05 | Explore, category hierarchy, search & filters | `ui/m05-discovery` | NOT_STARTED | NOT_RUN |
@@ -228,9 +228,9 @@ Allowed statuses: `NOT_STARTED`, `IN_PROGRESS`, `BLOCKED`, `IMPLEMENTED_UNVERIFI
 | M11 | Rizq AI interface and existing Cook Tonight | `ui/m11-rizq-ai` | NOT_STARTED | NOT_RUN |
 | M12 | Integration, regression and release readiness | `ui/m12-release-qa` | NOT_STARTED | NOT_RUN |
 
-**Next module:** M02 — Main and nested navigation. Branch from the updated UI integration branch.
-**Active module:** None; M01 integration is complete and M02 is starting.
-**Integration branch:** `feature/rizqmart-v2-ui`, M01 merge `68e26f3631691e3df576848828416f51b4320b31` plus this verification record.
+**Next module:** M03 — Splash, onboarding and authentication, after M02 review/integration. Branch from the updated UI integration branch.
+**Active module:** M02 implementation and scoped verification complete; awaiting PR review/integration.
+**Integration branch:** `feature/rizqmart-v2-ui`, M01 merge `68e26f3631691e3df576848828416f51b4320b31` and verification commit `23edca82977164d54b0536797e2a923b0e764441`. M02 is not merged.
 **Known blockers:** M01 source gate blockers are resolved. Android emulator startup requires a hypervisor driver; the Android debug build failed from insufficient disk space. Android runtime, authenticated service integration and release checks remain outstanding; Chrome validation does not certify Android.
 
 Modules M01–M12 are the UI programme. M05 may be blocked on category data/admin changes; document an agreed split or compatible interim scope rather than pretending the new hierarchy is functional. M11 keeps future AI tools out of production until working. Dependency order is the default; adjust only with a recorded reason.
@@ -663,6 +663,100 @@ Browser development-server attempts initially stayed blank and one browser-contr
 - M01 is MERGED for the agreed phone-free development scope. Native build/runtime, production service integration and release gates remain outstanding with the previous environment evidence preserved above.
 - main remains at `b57ebe1c197ce36a1b632f699959b618274c810b`; no main operation or release was performed.
 - Next: create ui/m02-navigation from this verified integration checkout before source edits. Scope: five destinations, lazy retained roots with root-Navigator detail overlays, real cart quantity, safe route arguments/not-found handling, wishlist access and navigation/auth lifecycle compatibility. Reuse Responsive and existing Cubits/named routes. No new router/state package or page-wide redesign.
+
+---
+
+### 2026-12-11 15:53 IST — M02 navigation implementation and phone-free verification
+
+**Status:** VERIFIED for the agreed phone-free development scope; awaiting review/integration.
+
+**Branch:** `ui/m02-navigation`.
+
+**Base:** `23edca82977164d54b0536797e2a923b0e764441`, the clean, verified UI integration branch, before any M02 source changes.
+
+**Implementation commit / PR:** recorded in the follow-up review-reference entry. No M02 merge performed.
+
+**Completed work and routing decision**
+
+- Five labelled destinations: Home, Explore, Rizq AI, Cart and Account. Rizq AI opens the existing Cook Tonight form; its backend, matching logic and cart confirmation remain unchanged. Wishlist is reachable from the Home header and Account menu.
+- Kept NavigationCubit, named routes, MaterialPageRoute, BLoC/Cubit and GetIt. No new dependency. Lazy IndexedStack roots preserve controllers, scroll and feature state; inactive roots exclude focus, tickers and Hero participation. Existing Responsive selects the mobile bar or desktop rail at its existing 1024px breakpoint; a retained PageContainer key preserves roots across that change.
+- Deliberate detail approach: one root Navigator presents focused detail/payment/chat/auth routes above the retained roots, hiding the bar. Their Back pops the overlay; Back at a non-Home root selects Home before normal exit. There are no independently switchable per-tab detail stacks because focused routes cover the shell.
+- Home and Explore own separate SearchCubits. Explore root and category overlays receive separate factory-created ExploreBlocs, preventing category requests from replacing the retained Explore catalog. Removed superseded global search/catalog providers.
+- Cart badge sums actual item quantities, caps visual text at 99+, keeps the last quantity through transient loading/error states and clears on an empty cart. The shell starts the session stream once; CartPage does not start another. CartBloc cancels a replaced/session-ended stream and ignores stale generations. Session reset clears only in-memory state, never the stored cart.
+- Root shortcuts reuse the existing shell. Auth entry/exit clears previous routes and roots. Guest Account now opens/disposes safely without a late-initialization crash. Profile load initialization failure has a retry action.
+- Cook Tonight results reuse the feature Bloc above the result route. A result completing while AI is hidden remains available from AI instead of navigating over another tab. Form and serving state survive tab switching.
+- RouteSettings are retained, initial navigation creates exactly one route, and unknown/malformed arguments open a readable not-found screen instead of silently creating another shell. Existing product, address, profile, order, payment and chat argument contracts are validated. Product details accept the existing shared ShowProductEntities contract, including cart items, with safe variant bounds/default zero.
+- Notification chat arguments require a real order ID, safely handle IDs shorter than five characters and normalize optional metadata. No invented fallback order ID, new backend or notification permission behavior.
+
+**Actual changed files** (all paths relative to the repository root)
+
+| File | Change |
+|---|---|
+| `lib/di/bloc_providers.dart` | Global navigation owner, single initial route; remove superseded search/Explore providers. |
+| `lib/di/register.dart` | ExploreBloc factory using existing use cases; formatter changes within this modified file. |
+| `lib/features/data/data_source/services/notification_service.dart` | Safe pure chat argument adapter and notification caller. |
+| `lib/features/presentation/bloc/main/cart/cart_bloc.dart` | One cancelable session stream and stale-event guard. |
+| `lib/features/presentation/bloc/main/cart/cart_event.dart` | In-memory session reset and stream-result events. |
+| `lib/features/presentation/cubits/navigation/navigation_cubit.dart` | Five named tab indices, bounds and correct current-index getter. |
+| `lib/features/presentation/pages/auth/login_page.dart` | Both successful sign-in paths clear the old navigation stack. |
+| `lib/features/presentation/pages/main/cart/cart_page.dart` | Use shell-owned cart subscription. |
+| `lib/features/presentation/pages/main/cook_tonight/cook_tonight_page.dart` | Root-tab mode, retained result/Bloc lifetime and hidden-tab completion guard. |
+| `lib/features/presentation/pages/main/dashboard/topbar_items.dart` | Wishlist entry, Account selection, safe sign-in transition and compact flexible row. |
+| `lib/features/presentation/pages/main/dashboard/widgets/cook_tonight_dashboard_card.dart` | Select the single AI tab. |
+| `lib/features/presentation/pages/main/navbar/navigation_bar.dart` | Retained responsive shell, cart badge/session and root Back behavior. |
+| `lib/features/presentation/pages/main/navbar/widgets/bottom_navigation_bar_widget.dart` | Five accessible actions, real quantity badge and desktop rail. |
+| `lib/features/presentation/pages/main/navbar/widgets/page_container.dart` | Lazy retained roots with scoped search, Explore and Cook Tonight providers. |
+| `lib/features/presentation/pages/main/order/error_order.dart` | Reuse shell for Home. |
+| `lib/features/presentation/pages/main/order/orders_page.dart` | Reuse shell on root fallback; current PopScope callback. |
+| `lib/features/presentation/pages/main/order/success_page.dart` | Reuse shell for Home and Account/Orders. |
+| `lib/features/presentation/pages/main/profile/profile_page.dart` | Guest/error initialization and safe Bloc disposal. |
+| `lib/features/presentation/pages/main/profile/widget/profile_logout_button.dart` | Clear authenticated routes after logout. |
+| `lib/features/presentation/pages/main/profile/widget/profile_options_list.dart` | Wishlist menu link. |
+| `lib/features/presentation/pages/main/wishlist/widgets/wishlist_empty_state.dart` | Continue shopping reuses Home. |
+| `lib/features/presentation/routes/app_navigation.dart` | New shared tab/auth transition helper. |
+| `lib/features/presentation/routes/app_routes.dart` | Explicit root and shell aliases. |
+| `lib/features/presentation/routes/rout_generator.dart` | Settings, arguments, not-found, root aliases and scoped category route. |
+| `lib/features/presentation/widgets/common/not_found_page.dart` | Recovery action and AppBar. |
+| `test/helpers/navigation_test_app.dart` | Offline service doubles and route/root fixtures for the actual shell. |
+| `test/navigation_shell_test.dart` | Eight navigation, retention, badge, Back, auth-stack and responsive scenarios. |
+| `test/route_generator_test.dart` | Thirty malformed-route, alias, entity, initial-stack and notification-contract checks. |
+| `test/cart_session_test.dart` | Actual CartBloc subscription cancellation/reset/stale-event regression. |
+| `test/navigation_feature_lifecycle_test.dart` | Guest ProfilePage, real Home AI shortcut and Cook Tonight form/result lifecycle. |
+| `PROJECT_MEMORY.md` | Actual scope, files, verification, exceptions and handover. |
+
+**Verification — Windows / Flutter 3.38.0 / Dart 3.10.0, 2026-12-11**
+
+| Check | Actual result |
+|---|---|
+| Integration baseline before M02 | PASS — flutter pub get, clean flutter analyze and 33 tests on the merged M01 integration branch. work/m02-baseline-*.txt in chat workspace. |
+| Format changed Dart files | PASS — direct dart.exe format on all 30 changed/added Dart files; zero changes needed at the final format gate. No dependency changes. |
+| `flutter analyze --no-pub` | PASS — “No issues found!”, 9.6s, work/m02-final-analyze.txt. Initial style findings in the implementation/test helper were fixed without suppression. |
+| `flutter test --no-pub` | PASS — all 75 tests, including 33 baseline and 42 new M02 checks, 25s on the final run. work/m02-final-tests.txt; focused M02 run also passed all 42. |
+| `git diff --check` | PASS — no whitespace errors; ordinary LF/CRLF conversion notices only. |
+| Offline browser build | PASS — flutter build web --no-pub --debug --no-web-resources-cdn --no-wasm-dry-run with work/m02_browser_smoke.dart and absolute work/m02-web output, exit 0, 92.2s. work/m02-web-build.txt. |
+| Chrome desktop / 320x740 | PASS — actual shell rail/bar, all five destinations, visible badge 6, counter and entered search retained across tabs and breakpoint change. Product/payment/chat fixture overlays hide the bar and return to retained roots. Wishlist fixture and Go to cart reuse the shell; simulated sign-out/sign-in clears old roots and badge. |
+| Chrome 320x740 / 200% text | PASS for shell scope — light/dark screenshots inspected, all labels/actions exposed to accessibility, wrapping labels fit without overflow; dark-mode tab actions exercised. Widget tests independently cover all five actions in both themes at that size/scale. |
+| Production feature lifecycle with doubles | PASS — actual guest Account safely opens/signs in/disposes; real Home Cook Tonight shortcut selects AI; actual Cook Tonight form survives switches and delayed mocked results reuse the Bloc without navigating over Home. |
+| Native Android build/runtime | NOT_RUN this module — explicitly deferred by owner. Previous missing hypervisor driver/disk-space failures remain documented in M01. Widget Back tests are not native Android certification. |
+| Live Firebase auth/catalog/cart, push delivery, Gemini and payment transactions | NOT_RUN — checks use offline fixtures/doubles and validate route contracts, not live-service success. No production writes/transactions performed. Complete safe-service/native regression during later feature/integration gates. |
+
+The first browser origin showed cached M01 service-worker content; checks used a fresh local origin on port 7359. Browser creation needed binding to the created tab after a temporary control error. Final scenarios above actually ran. Console inspection on the last preview showed Flutter startup lifecycle-buffer warnings and an unrelated browser-extension warning, with no application error. Temporary harness, web output and logs stay under chat workspace work/, outside production source. Viewport override reset and preview tab closed.
+
+**Next actions**
+
+1. Review the M02 PR targeting feature/rizqmart-v2-ui. Do not mark MERGED until review/integration and integration checks complete. Do not merge into main.
+2. After M02 integration, start M03 from the clean updated integration branch. Preserve these route/auth stack contracts while improving auth UI and first-run flows.
+3. Deferred Android/live-service/release checks remain required before release; the owner's phone-free development exception does not certify them.
+
+---
+
+### 2026-12-11 15:57 IST — M02 review reference
+
+- Implementation and verification memory committed as `ef0b27ab58a16322258ec6a0376dd00fa9d952d4` and pushed to `origin/ui/m02-navigation`.
+- Opened [draft PR #3](https://github.com/AflahShadilk/rizqmart_app/pull/3), head ui/m02-navigation, base feature/rizqmart-v2-ui at `23edca82977164d54b0536797e2a923b0e764441`. Attached the PR to this chat. Review remains pending; M02 is not merged.
+- Final tests passed all 75; formatting checked all 30 changed Dart files and whitespace is clean. Temporary loopback preview servers stopped; viewport reset and preview tab closed.
+- main and origin/main remain `b57ebe1c197ce36a1b632f699959b618274c810b`. Android/live-service/release gates remain deferred/unrun as recorded above.
+- Next: review and integrate M02 only into the UI integration branch, verify that integration, then start M03. No M03 implementation in this branch.
 
 ---
 

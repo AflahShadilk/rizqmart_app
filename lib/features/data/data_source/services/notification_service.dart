@@ -8,7 +8,21 @@ import 'package:flutter/material.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:rizqmart/features/presentation/routes/app_routes.dart';
 
-
+Map<String, dynamic>? chatArgumentsFromNotification(Map<String, dynamic> data) {
+  final orderId = data['orderId'];
+  if (orderId is! String || orderId.trim().isEmpty) return null;
+  String? stringValue(String key) =>
+      data[key] is String ? data[key] as String : null;
+  return {
+    'orderId': orderId,
+    'orderDisplayId': stringValue('orderDisplayId') ??
+        (orderId.length <= 5 ? orderId : orderId.substring(0, 5)),
+    'deliveryPartnerName': stringValue('sellerName') ?? 'Seller',
+    'orderStatus': stringValue('orderStatus') ?? 'active',
+    for (final key in ['productId', 'productName', 'productImage', 'sellerId'])
+      key: stringValue(key),
+  };
+}
 
 /// Singleton service orchestrating push notifications, local alerts, and Firebase Cloud Messaging logic.
 class NotificationService {
@@ -17,21 +31,23 @@ class NotificationService {
   NotificationService._internal();
 
   final FirebaseMessaging _firebaseMessaging = FirebaseMessaging.instance;
-  final FlutterLocalNotificationsPlugin _localNotifications = FlutterLocalNotificationsPlugin();
+  final FlutterLocalNotificationsPlugin _localNotifications =
+      FlutterLocalNotificationsPlugin();
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
 
   Future<void> initialize(GlobalKey<NavigatorState> navigatorKey) async {
-    
     await _firebaseMessaging.requestPermission(
       alert: true,
       badge: true,
       sound: true,
     );
 
-    
-    const AndroidInitializationSettings androidSettings = AndroidInitializationSettings('@mipmap/ic_launcher');
-    const DarwinInitializationSettings iosSettings = DarwinInitializationSettings();
-    const InitializationSettings initSettings = InitializationSettings(android: androidSettings, iOS: iosSettings);
+    const AndroidInitializationSettings androidSettings =
+        AndroidInitializationSettings('@mipmap/ic_launcher');
+    const DarwinInitializationSettings iosSettings =
+        DarwinInitializationSettings();
+    const InitializationSettings initSettings =
+        InitializationSettings(android: androidSettings, iOS: iosSettings);
 
     await _localNotifications.initialize(
       initSettings,
@@ -42,46 +58,42 @@ class NotificationService {
       },
     );
 
-    
     const AndroidNotificationChannel channel = AndroidNotificationChannel(
-      'high_importance_channel', 
+      'high_importance_channel',
       'High Importance Notifications',
       description: 'This channel is used for important notifications.',
       importance: Importance.max,
     );
-    
+
     await _localNotifications
-        .resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>()
+        .resolvePlatformSpecificImplementation<
+            AndroidFlutterLocalNotificationsPlugin>()
         ?.createNotificationChannel(channel);
 
-    
     FirebaseMessaging.onMessage.listen((RemoteMessage message) {
       if (message.notification != null) {
-
         _showLocalNotification(message);
         _saveNotificationToFirestore(
-           title: message.notification!.title ?? 'New Notification',
-           body: message.notification!.body ?? '',
-           type: message.data['type'] ?? 'general',
-           referenceId: message.data['chatId'] ?? message.data['orderId'],
+          title: message.notification!.title ?? 'New Notification',
+          body: message.notification!.body ?? '',
+          type: message.data['type'] ?? 'general',
+          referenceId: message.data['chatId'] ?? message.data['orderId'],
         );
       }
     });
 
-    
     FirebaseMessaging.onMessageOpenedApp.listen((RemoteMessage message) {
       _handleMessage(message, navigatorKey);
     });
   }
 
-  
-  Future<void> checkInitialMessage(GlobalKey<NavigatorState> navigatorKey) async {
-     final initialMessage = await _firebaseMessaging.getInitialMessage();
+  Future<void> checkInitialMessage(
+      GlobalKey<NavigatorState> navigatorKey) async {
+    final initialMessage = await _firebaseMessaging.getInitialMessage();
     if (initialMessage != null) {
-        _handleMessage(initialMessage, navigatorKey);
+      _handleMessage(initialMessage, navigatorKey);
     }
   }
-
 
   Future<String?> getDeviceToken() async {
     return await _firebaseMessaging.getToken();
@@ -121,9 +133,8 @@ class NotificationService {
   }
 
   void _showLocalNotification(RemoteMessage message) {
-    
     const AndroidNotificationChannel channel = AndroidNotificationChannel(
-      'high_importance_channel', 
+      'high_importance_channel',
       'High Importance Notifications',
       description: 'This channel is used for important notifications.',
       importance: Importance.max,
@@ -147,39 +158,22 @@ class NotificationService {
     );
   }
 
-  void _handleMessage(RemoteMessage message, GlobalKey<NavigatorState> navigatorKey) {
-     _handleNotificationClick(jsonEncode(message.data), navigatorKey);
+  void _handleMessage(
+      RemoteMessage message, GlobalKey<NavigatorState> navigatorKey) {
+    _handleNotificationClick(jsonEncode(message.data), navigatorKey);
   }
 
-  void _handleNotificationClick(String payload, GlobalKey<NavigatorState> navigatorKey) {
+  void _handleNotificationClick(
+      String payload, GlobalKey<NavigatorState> navigatorKey) {
     try {
-      final data = jsonDecode(payload) as Map<String, dynamic>;
-      
-      if (data.containsKey('chatId') || data.containsKey('orderId')) {
-         
-         final orderId = data['orderId'] ?? 'unknown_order'; 
-         final productId = data['productId']; 
-         
-         navigatorKey.currentState?.pushNamed(
-           AppRoutes.chat,
-           arguments: {
-             'orderId': orderId,
-             'orderDisplayId': data['orderDisplayId'] ?? orderId.substring(0, 5),
-             'deliveryPartnerName': data['sellerName'] ?? 'Seller',
-             'orderStatus': data['orderStatus'] ?? 'active', 
-             'productId': productId,
-
-             'productName': data['productName'],
-             'productImage': data['productImage'],
-             'sellerId': data['sellerId'],
-           },
-         );
+      final args = chatArgumentsFromNotification(
+          jsonDecode(payload) as Map<String, dynamic>);
+      if (args != null) {
+        navigatorKey.currentState?.pushNamed(AppRoutes.chat, arguments: args);
       }
-    } catch (_) {
-    }
+    } catch (_) {}
   }
 
-  
   Future<void> _saveNotificationToFirestore({
     required String title,
     required String body,
@@ -202,14 +196,11 @@ class NotificationService {
           'referenceId': referenceId,
         });
       }
-    } catch (_) {
-    }
+    } catch (_) {}
   }
 }
+
 @pragma('vm:entry-point')
 Future<void> firebaseMessagingBackgroundHandler(RemoteMessage message) async {
   await Firebase.initializeApp();
-
 }
-
-

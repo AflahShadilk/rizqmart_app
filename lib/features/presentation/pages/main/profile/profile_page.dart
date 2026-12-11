@@ -2,6 +2,8 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:rizqmart/core/theme/context_theme.dart';
+import 'package:rizqmart/features/presentation/routes/app_navigation.dart';
+import 'package:rizqmart/features/presentation/widgets/common/app_state_view.dart';
 import 'package:rizqmart/di/register.dart';
 import 'package:rizqmart/features/presentation/cubits/profile/dob/date_of_birth_cubit.dart';
 import 'package:rizqmart/features/presentation/cubits/profile/gender/gender_cubit.dart';
@@ -14,22 +16,22 @@ import 'package:rizqmart/features/presentation/pages/main/profile/widget/profile
 import 'package:rizqmart/features/presentation/widgets/extensions/sized_box.dart';
 import 'package:rizqmart/features/presentation/widgets/common/show_toast_actions.dart';
 
-
 // ---------------- Profile Page ----------------
 
 /// The primary user account screen displaying the profile summary and a menu of account-related settings.
 class ProfilePage extends StatefulWidget {
-  const ProfilePage({super.key});
+  final FirebaseAuth? auth;
+  const ProfilePage({super.key, this.auth});
 
   @override
   State<ProfilePage> createState() => _ProfilePageState();
 }
 
 class _ProfilePageState extends State<ProfilePage> {
-  
   // ---------------- Variables ----------------
-  
-  late UserProfileBloc profileBloc;
+
+  UserProfileBloc? profileBloc;
+  bool _isGuest = false;
 
   // ---------------- Init State ----------------
 
@@ -43,10 +45,10 @@ class _ProfilePageState extends State<ProfilePage> {
 
   void initializeProfileBloc() {
     try {
-      final userId = FirebaseAuth.instance.currentUser?.uid;
+      final userId = (widget.auth ?? FirebaseAuth.instance).currentUser?.uid;
 
       if (userId == null || userId.isEmpty) {
-        showToast(context, 'User not authenticated');
+        _isGuest = true;
         return;
       }
 
@@ -57,9 +59,10 @@ class _ProfilePageState extends State<ProfilePage> {
         deleteProfilePhotoUsecase: sl(),
       );
 
-      profileBloc.add(LoadUserProfileEvent(userId: userId));
+      profileBloc!.add(LoadUserProfileEvent(userId: userId));
     } catch (e) {
-      showToast(context, 'Error loading profile');
+      profileBloc?.close();
+      profileBloc = null;
     }
   }
 
@@ -67,9 +70,7 @@ class _ProfilePageState extends State<ProfilePage> {
 
   @override
   void dispose() {
-    if (!profileBloc.isClosed) {
-      profileBloc.close();
-    }
+    profileBloc?.close();
     super.dispose();
   }
 
@@ -77,8 +78,30 @@ class _ProfilePageState extends State<ProfilePage> {
 
   @override
   Widget build(BuildContext context) {
+    final bloc = profileBloc;
+    if (bloc == null) {
+      return Scaffold(
+          body: SafeArea(
+              child: AppStateView(
+        icon: Icons.person_outline,
+        title: _isGuest
+            ? 'Sign in to your account'
+            : 'Unable to load your account',
+        message: _isGuest
+            ? 'Sign in to manage your orders and profile.'
+            : 'Please try loading your account again.',
+        actionLabel: _isGuest ? 'Sign in' : 'Try again',
+        onAction: () {
+          if (_isGuest) {
+            AppNavigation.showSignIn(context);
+          } else {
+            setState(initializeProfileBloc);
+          }
+        },
+      )));
+    }
     return BlocProvider.value(
-      value: profileBloc,
+      value: bloc,
       child: MultiBlocProvider(
         providers: [
           BlocProvider(
@@ -135,7 +158,7 @@ class _ProfilePageState extends State<ProfilePage> {
             32.h,
             // ---------------- Profile Options List ----------------
             Expanded(
-              child: ProfileOptionsList(profileBloc: profileBloc),
+              child: ProfileOptionsList(profileBloc: profileBloc!),
             ),
             // ---------------- Logout Button ----------------
             SizedBox(

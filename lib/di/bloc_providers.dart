@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:rizqmart/features/presentation/cubits/navigation/navigation_cubit.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:rizqmart/features/presentation/routes/app_routes.dart';
 import 'package:rizqmart/features/presentation/routes/rout_generator.dart';
@@ -20,10 +21,8 @@ import 'package:rizqmart/features/presentation/bloc/auth/signout/sign_out_bloc.d
 import 'package:rizqmart/features/presentation/bloc/main/address/address_bloc.dart';
 import 'package:rizqmart/features/presentation/bloc/main/cart/cart_bloc.dart';
 import 'package:rizqmart/features/presentation/cubits/counter/counter_cubit.dart';
-import 'package:rizqmart/features/presentation/cubits/search_bar/search_cubit.dart';
 import 'package:rizqmart/features/presentation/cubits/toggle_see_all/toggle_see_all_button.dart';
 import 'package:rizqmart/features/presentation/bloc/main/dashboard/dash_bloc.dart';
-import 'package:rizqmart/features/presentation/bloc/main/explore/explore_bloc.dart';
 import 'package:rizqmart/features/presentation/bloc/main/order/order_bloc.dart';
 import 'package:rizqmart/features/presentation/bloc/main/payment/payment_bloc.dart';
 import 'package:rizqmart/features/presentation/bloc/main/wishlist/wish_list_bloc.dart';
@@ -42,12 +41,10 @@ class BlocProviders extends StatelessWidget {
   Widget build(BuildContext context) {
     return MultiBlocProvider(
       providers: [
-        
+        BlocProvider(create: (_) => NavigationCubit()),
         BlocProvider(
           create: (_) => ThemeCubit(),
         ),
-
-        
         BlocProvider(
           create: (context) => SignupBloc(sl()),
         ),
@@ -66,22 +63,11 @@ class BlocProviders extends StatelessWidget {
           create: (context) => SignOutBloc(signoutUsecase: sl()),
           lazy: true,
         ),
-
-        
         BlocProvider(
           create: (context) => DashBloc(usecase: sl()),
         ),
         BlocProvider(
           create: (context) => CounterCubit(),
-          lazy: true,
-        ),
-        BlocProvider(
-          create: (context) => ExploreBloc(
-            getProductUsecase: sl(),
-            getProductbycategoryUsecase: sl(),
-            searchProductsUsecase: sl(),
-            getCategoryUsecase: sl(),
-          ),
           lazy: true,
         ),
         BlocProvider(
@@ -94,15 +80,9 @@ class BlocProviders extends StatelessWidget {
           lazy: true,
         ),
         BlocProvider(
-          create: (context) => SearchCubit(),
-          lazy: true,
-        ),
-        BlocProvider(
           create: (context) => ToggleSeeAllButtonCubit(),
           lazy: true,
         ),
-
-        
         BlocProvider(
           create: (context) => CartBloc(
             getCartItemsUsecase: GetCartItemsUsecase(sl()),
@@ -115,8 +95,6 @@ class BlocProviders extends StatelessWidget {
           ),
           lazy: true,
         ),
-
-        
         BlocProvider(
           create: (context) => OrderBloc(
             placeOrderUsecase: sl(),
@@ -127,13 +105,13 @@ class BlocProviders extends StatelessWidget {
         ),
         BlocProvider(
           create: (context) => PaymentBloc(
-              createOrderUsecase: sl(),
-              payWithStripeUseCase: sl(),
-              payWithCODUseCase: sl(),
-              cancelOrderUseCase: sl(),
-              refundOrderUseCase: sl(),
-              payWithWalletUseCase: sl(),
-              clearCartItemUsecase: sl(),
+            createOrderUsecase: sl(),
+            payWithStripeUseCase: sl(),
+            payWithCODUseCase: sl(),
+            cancelOrderUseCase: sl(),
+            refundOrderUseCase: sl(),
+            payWithWalletUseCase: sl(),
+            clearCartItemUsecase: sl(),
           ),
           lazy: true,
         ),
@@ -174,6 +152,7 @@ class BlocProviders extends StatelessWidget {
             darkTheme: ThemeCubit.darkTheme,
             themeMode: state.isDarkMode ? ThemeMode.dark : ThemeMode.light,
             initialRoute: AppRoutes.splash,
+            onGenerateInitialRoutes: RouteGenerator.initialRoutes,
             onGenerateRoute: RouteGenerator.onGenerate,
           );
         },
