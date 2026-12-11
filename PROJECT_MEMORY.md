@@ -5,7 +5,7 @@
 **Repository:** https://github.com/AflahShadilk/rizqmart_app  
 **Scope:** Flutter customer application — UI, UX, navigation and related integration changes.  
 **Baseline:** previously inspected `main` branch file tree and navigation sources. Confirm the actual working branch and file paths before modifying code.  
-**Current status:** M01 and M02 are MERGED into the UI integration branch. M03 is VERIFIED for the agreed phone-free/offline scope on ui/m03-auth: clean analysis, 106 tests and offline Chromium checks pass; awaiting review/integration. Android, live-service and release certification remain outstanding.
+**Current status:** M01–M03 are MERGED into the UI integration branch. M03 integration has clean analysis and all 106 tests pass. M04 is starting. Android, live-service and release certification remain outstanding.
 **AI backend:** Existing Gemini/Cook Tonight functionality must remain intact. New AI features belong to a separate implementation phase, unless an explicitly approved module requires them.
 
 ---
@@ -217,7 +217,7 @@ Allowed statuses: `NOT_STARTED`, `IN_PROGRESS`, `BLOCKED`, `IMPLEMENTED_UNVERIFI
 |---|---|---|---|---|
 | M01 | Design foundation | `ui/m01-design-foundation` | MERGED | [PR #2](https://github.com/AflahShadilk/rizqmart_app/pull/2), merge 68e26f3; integration analysis clean and 33 tests pass. Android deferred by owner. |
 | M02 | Main and nested navigation | `ui/m02-navigation` | MERGED | [PR #3](https://github.com/AflahShadilk/rizqmart_app/pull/3), merge fdab69c; integration analysis clean and all 75 tests pass. Android deferred by owner. |
-| M03 | Splash, onboarding, authentication | `ui/m03-auth` | VERIFIED | [Draft PR #4](https://github.com/AflahShadilk/rizqmart_app/pull/4), e91ae35; clean analysis, 106 tests (31 new), offline Chromium checks and web build pass. Android/live-service checks unrun. |
+| M03 | Splash, onboarding, authentication | `ui/m03-auth` | MERGED | [PR #4](https://github.com/AflahShadilk/rizqmart_app/pull/4), merge 05b469f; integration analysis clean and all 106 tests pass. Android/live-service checks unrun. |
 | M04 | Home dashboard and notifications | `ui/m04-home` | NOT_STARTED | NOT_RUN |
 | M05 | Explore, category hierarchy, search & filters | `ui/m05-discovery` | NOT_STARTED | NOT_RUN |
 | M06 | Product details, reviews, wishlist | `ui/m06-product` | NOT_STARTED | NOT_RUN |
@@ -228,9 +228,9 @@ Allowed statuses: `NOT_STARTED`, `IN_PROGRESS`, `BLOCKED`, `IMPLEMENTED_UNVERIFI
 | M11 | Rizq AI interface and existing Cook Tonight | `ui/m11-rizq-ai` | NOT_STARTED | NOT_RUN |
 | M12 | Integration, regression and release readiness | `ui/m12-release-qa` | NOT_STARTED | NOT_RUN |
 
-**Next module:** M04 — Home dashboard and notifications, after M03 review/integration.
-**Active module:** M03 implementation/scoped verification complete; awaiting PR review/integration.
-**Integration branch:** `feature/rizqmart-v2-ui`, M02 merge fdab69c and verification commit b520e5b56a8ec61710c224873937dd11e7da3517. M03 is not merged.
+**Next module:** M04 — Home dashboard and notifications. Branch from the verified UI integration branch.
+**Active module:** M04 starting after completed M03 integration.
+**Integration branch:** `feature/rizqmart-v2-ui`, M03 merge 05b469f144b129fc427d95956e25357a2d511bc0 plus this verification record.
 **Known blockers:** M01 source gate blockers are resolved. Android emulator startup requires a hypervisor driver; the Android debug build failed from insufficient disk space. Android runtime, authenticated service integration and release checks remain outstanding; Chrome validation does not certify Android.
 
 Modules M01–M12 are the UI programme. M05 may be blocked on category data/admin changes; document an agreed split or compatible interim scope rather than pretending the new hierarchy is functional. M11 keeps future AI tools out of production until working. Dependency order is the default; adjust only with a recorded reason.
@@ -847,6 +847,16 @@ The temporary browser harness adds a small simulated response delay only under c
 - Final source gate: clean analysis (133.2s), all 106 tests (22s), all 21 Dart files format clean, whitespace clean, rebuilt offline web preview (57.7s). The reduced-motion regression is included in that final run. Browser inspection preceded only that nonvisual transition fix; the final source build and regression verify it.
 - main and origin/main remain `b57ebe1c197ce36a1b632f699959b618274c810b`. No native configuration, backend, dependency or production service operation was performed.
 - Next: review/integrate M03 only into the UI integration branch, verify integration, then start M04. Native and live-service verification remain outstanding as recorded above.
+
+---
+
+### 2026-12-11 — M03 integration verification / M04 authorisation
+
+- Owner instruction “NEXT” continues the recorded module workflow, including integration of verified M03 before M04. Android remains deferred; no main/release authorisation.
+- Reviewed the clean M03 checkout/PR #4 at `30173afa0971043ab67e924759cf5334529c8bbf`, confirmed mergeability and recorded checks. Marked ready and merged only into feature/rizqmart-v2-ui, producing `05b469f144b129fc427d95956e25357a2d511bc0`.
+- Fast-forwarded integration and reran pub get (PASS), analysis (PASS, no issues, 14.7s), and all 106 tests (PASS, 24s). Logs in chat workspace work/m04-baseline-*.txt. Restore only verified generated registrant line-ending churn before branching.
+- M03 is MERGED for the agreed phone-free/offline scope; native/live-service/release checks remain unrun as documented. main remains `b57ebe1c197ce36a1b632f699959b618274c810b`.
+- Next: create ui/m04-home from this clean verified integration checkout before source edits. Scope: responsive Home/header/search, real flat catalog categories, compact product cards and cart/wishlist sync, real coupons, working AI shortcut and notification list/preview/actions. Keep existing architecture and financial rules; no hierarchy/schema/backend or future-module redesign.
 
 ---
 
