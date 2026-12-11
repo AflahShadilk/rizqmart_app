@@ -1,46 +1,32 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
-import 'package:rizqmart/features/domain/entities/main/product_entities.dart';
+import 'package:rizqmart/features/domain/entities/main/show_product_entities.dart';
+import 'package:rizqmart/features/domain/utils/product/variant_values.dart';
 import 'package:rizqmart/features/presentation/routes/app_routes.dart';
 import 'package:rizqmart/features/presentation/widgets/buttons/add_to_cart_button.dart';
 import 'package:rizqmart/features/presentation/widgets/buttons/like_button.dart';
 import 'package:rizqmart/features/presentation/widgets/page_reusable_widgets/image_relate/reusable_image_container.dart';
 
 class ProductCard extends StatelessWidget {
-  final ProductEntities product;
+  final ShowProductEntities product;
+  final int variantIndex;
   final FirebaseAuth? auth;
-  const ProductCard({super.key, required this.product, this.auth});
+  const ProductCard(
+      {super.key, required this.product, this.variantIndex = 0, this.auth});
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final variant = product.variantDetails.firstOrNull;
-    final rawMrp = variant?['mrp'];
-    final mrp = rawMrp is num && rawMrp.isFinite && rawMrp >= 0
-        ? rawMrp.toDouble()
-        : null;
-    final rawDiscount = product.discount ?? 0;
-    final validDiscount =
-        rawDiscount.isFinite && rawDiscount >= 0 && rawDiscount <= 100;
-    final discount = validDiscount ? rawDiscount : 0.0;
-    final price =
-        mrp == null || !validDiscount ? null : mrp * (1 - discount / 100);
-    final rawQuantity = variant?['quantity'];
-    final stock = rawQuantity is num && rawQuantity.isFinite && rawQuantity >= 0
-        ? rawQuantity.floor()
-        : null;
-    final images = variant?['imageUrls'];
-    final image = images is List
-        ? images
-            .whereType<String>()
-            .where((image) => image.trim().isNotEmpty)
-            .firstOrNull
-        : null;
-    final unit = [variant?['unitName'], variant?['unitType']]
-        .where((part) => part != null && part.toString().trim().isNotEmpty)
-        .join(' ');
+    final values = VariantValues.of(product, variantIndex);
+    final variant = values.variant;
+    final mrp = values.mrp;
+    final discount = values.discount;
+    final price = values.price;
+    final stock = values.stock;
+    final image = values.image;
+    final unit = values.unit;
     void open() => Navigator.pushNamed(context, AppRoutes.productDetails,
-        arguments: {'product': product, 'variantIndex': 0});
+        arguments: {'product': product, 'variantIndex': variantIndex});
 
     return Card(
       margin: EdgeInsets.zero,
@@ -141,6 +127,7 @@ class ProductCard extends StatelessWidget {
                     AddToCartButton(
                         widget: product,
                         auth: auth,
+                        variantIndex: variantIndex,
                         showQuantity: true,
                         availableQuantity: stock,
                         enabled: price != null && variant != null),

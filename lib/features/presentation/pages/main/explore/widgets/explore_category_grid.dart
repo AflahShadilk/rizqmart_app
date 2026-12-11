@@ -1,77 +1,87 @@
 import 'package:flutter/material.dart';
+import 'package:rizqmart/core/theme/app_spacing.dart';
+import 'package:rizqmart/features/presentation/cubits/productbycategory/catalog_filter.dart';
 import 'package:rizqmart/features/presentation/routes/app_routes.dart';
-import 'package:rizqmart/core/theme/app_colors.dart';
-import 'package:rizqmart/core/theme/context_theme.dart';
 import 'package:rizqmart/features/presentation/widgets/page_reusable_widgets/image_relate/reusable_image_container.dart';
 
 class ExploreCategoryGrid extends StatelessWidget {
-  final List<dynamic> categories;
+  final List<CategoryOption> categories;
 
   const ExploreCategoryGrid({super.key, required this.categories});
 
   @override
-  Widget build(BuildContext context) {
-    return GridView.builder(
-      padding: const EdgeInsets.all(16),
-      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-        crossAxisCount: 2,
-        childAspectRatio: 1.1,
-        crossAxisSpacing: 16,
-        mainAxisSpacing: 16,
-      ),
-      itemCount: categories.length,
-      itemBuilder: (context, index) {
-        final cat = categories[index];
-        final isDark = Theme.of(context).brightness == Brightness.dark;
-        final color = isDark
-            ? AppColors.exploreDarkCards[index % AppColors.exploreDarkCards.length]
-            : AppColors.exploreLightCards[index % AppColors.exploreLightCards.length];
-
-        return GestureDetector(
-          onTap: () {
-            Navigator.pushNamed(context, AppRoutes.productByCategory,
-                arguments: cat.categoryName);
-          },
-          child: Container(
-            decoration: BoxDecoration(
-              color: color,
-              borderRadius: BorderRadius.circular(20),
-              boxShadow: [
-                BoxShadow(
-                  color: AppColors.black.withValues(alpha: 0.08),
-                  blurRadius: 12,
-                  offset: const Offset(0, 6),
-                ),
-              ],
+  Widget build(BuildContext context) =>
+      LayoutBuilder(builder: (context, constraints) {
+        final scale =
+            (MediaQuery.textScalerOf(context).scale(14) / 14).clamp(1.0, 2.5);
+        final columns =
+            ((constraints.maxWidth + AppSpacing.md) / (104 * scale + 12))
+                .floor()
+                .clamp(1, 6);
+        final rows = (categories.length / columns).ceil();
+        return Column(children: [
+          for (var row = 0; row < rows; row++) ...[
+            if (row > 0) const SizedBox(height: AppSpacing.md),
+            IntrinsicHeight(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: List.generate(columns * 2 - 1, (slot) {
+                  if (slot.isOdd) return const SizedBox(width: AppSpacing.md);
+                  final index = row * columns + slot ~/ 2;
+                  return Expanded(
+                      child: index < categories.length
+                          ? _CategoryTile(category: categories[index])
+                          : const SizedBox.shrink());
+                }),
+              ),
             ),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: ProductImage(
-                    imageUrl: cat.logoUrl,
-                    height: 60,
-                    width: 80,
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                ),
-                Text(
-                  cat.categoryName,
-                  style: TextStyle(
-                    fontWeight: FontWeight.bold,
-                    fontSize: 16,
-                    color: context.cs.onSurface,
-                  ),
+          ],
+        ]);
+      });
+}
+
+class _CategoryTile extends StatelessWidget {
+  final CategoryOption category;
+  const _CategoryTile({required this.category});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final count = category.productCount;
+    return Semantics(
+      button: true,
+      label: '${category.name}, $count ${count == 1 ? 'product' : 'products'}',
+      excludeSemantics: true,
+      child: Card(
+        margin: EdgeInsets.zero,
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: () => Navigator.pushNamed(context, AppRoutes.productByCategory,
+              arguments: category.name),
+          child: Padding(
+            padding: const EdgeInsets.all(AppSpacing.md),
+            child: Column(children: [
+              ProductImage(
+                  imageUrl: category.imageUrl,
+                  fallbackName: category.name,
+                  height: 56,
+                  width: 56),
+              const SizedBox(height: AppSpacing.sm),
+              Text(category.name,
                   textAlign: TextAlign.center,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
-                ),
-              ],
-            ),
+                  style: theme.textTheme.labelLarge
+                      ?.copyWith(fontWeight: FontWeight.w700)),
+              const SizedBox(height: AppSpacing.xs),
+              Text(count == 1 ? '1 product' : '$count products',
+                  textAlign: TextAlign.center,
+                  style: theme.textTheme.labelSmall
+                      ?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+            ]),
           ),
-        );
-      },
+        ),
+      ),
     );
   }
 }
