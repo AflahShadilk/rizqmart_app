@@ -1,9 +1,7 @@
+import 'package:rizqmart/features/presentation/routes/app_navigation.dart';
+import 'package:rizqmart/features/presentation/cubits/navigation/navigation_cubit.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:rizqmart/core/theme/context_theme.dart';
-import 'package:rizqmart/di/register.dart';
-import 'package:rizqmart/features/presentation/bloc/main/cook_tonight/cook_tonight_bloc.dart';
-import 'package:rizqmart/features/presentation/pages/main/cook_tonight/cook_tonight_page.dart';
 
 class CookTonightDashboardCard extends StatelessWidget {
   const CookTonightDashboardCard({super.key});
@@ -11,16 +9,7 @@ class CookTonightDashboardCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return GestureDetector(
-      onTap: () {
-        Navigator.of(context).push(
-          MaterialPageRoute(
-            builder: (_) => BlocProvider(
-              create: (_) => sl<CookTonightBloc>(),
-              child: const CookTonightPage(),
-            ),
-          ),
-        );
-      },
+      onTap: () => AppNavigation.openTab(context, NavigationCubit.ai),
       child: Container(
         margin: const EdgeInsets.fromLTRB(16, 0, 16, 20),
         padding: const EdgeInsets.all(18),

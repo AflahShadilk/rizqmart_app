@@ -1,8 +1,9 @@
+import 'package:rizqmart/features/presentation/routes/app_navigation.dart';
+import 'package:rizqmart/features/presentation/cubits/navigation/navigation_cubit.dart';
 
 import 'package:flutter/material.dart';
 import 'package:rizqmart/core/theme/app_colors.dart';
 import 'package:rizqmart/core/theme/context_theme.dart';
-import 'package:rizqmart/features/presentation/routes/app_routes.dart';
 import 'package:rizqmart/features/presentation/widgets/extensions/sized_box.dart';
 
 // ---------------- Error Dialog ----------------
@@ -49,7 +50,7 @@ void orderErrorDialog(BuildContext context, {String? errorMessage}) {
                 ),
               ),
               24.h,
-              
+
               // Error Title
               Text(
                 'Something went wrong!',
@@ -59,17 +60,18 @@ void orderErrorDialog(BuildContext context, {String? errorMessage}) {
                 textAlign: TextAlign.center,
               ),
               16.h,
-              
+
               // Error Message
               Text(
-                errorMessage ?? 'An unexpected error occurred while processing your order. Please try again.',
+                errorMessage ??
+                    'An unexpected error occurred while processing your order. Please try again.',
                 style: context.ts.bodyMedium?.copyWith(
                   color: context.cs.onSurface.withAlpha(153),
                 ),
                 textAlign: TextAlign.center,
               ),
               32.h,
-              
+
               // Action Buttons
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceEvenly,
@@ -77,7 +79,7 @@ void orderErrorDialog(BuildContext context, {String? errorMessage}) {
                   Expanded(
                     child: OutlinedButton(
                       onPressed: () {
-                         Navigator.pushNamedAndRemoveUntil(context, AppRoutes.navigationBar, (route) => false);
+                        AppNavigation.openTab(context, NavigationCubit.home);
                       },
                       style: OutlinedButton.styleFrom(
                         padding: const EdgeInsets.symmetric(vertical: 12),
@@ -95,7 +97,7 @@ void orderErrorDialog(BuildContext context, {String? errorMessage}) {
                   Expanded(
                     child: ElevatedButton(
                       onPressed: () {
-                         Navigator.pop(dialogContext); 
+                        Navigator.pop(dialogContext);
                       },
                       style: ElevatedButton.styleFrom(
                         backgroundColor: AppColors.error500,

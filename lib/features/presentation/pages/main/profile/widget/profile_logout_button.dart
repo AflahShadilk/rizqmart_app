@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:rizqmart/features/presentation/routes/app_routes.dart';
+import 'package:rizqmart/features/presentation/routes/app_navigation.dart';
 import 'package:rizqmart/core/theme/context_theme.dart';
 import 'package:rizqmart/features/presentation/bloc/auth/signout/sign_out_bloc.dart';
 import 'package:rizqmart/features/presentation/bloc/auth/signout/sign_out_event.dart';
@@ -33,7 +33,7 @@ class ProfileLogoutButton extends StatelessWidget {
           );
         }
         if (state is SignOutSuccessState) {
-          Navigator.pushReplacementNamed(context, AppRoutes.login);
+          AppNavigation.showSignIn(context);
         }
       },
       child: MainButton(

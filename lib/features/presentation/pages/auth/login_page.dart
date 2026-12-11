@@ -1,9 +1,8 @@
-
-
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:rizqmart/features/presentation/routes/app_routes.dart';
+import 'package:rizqmart/features/presentation/routes/app_navigation.dart';
 import 'package:rizqmart/core/theme/app_colors.dart';
 import 'package:rizqmart/features/presentation/bloc/auth/google/google.state.dart';
 import 'package:rizqmart/features/presentation/bloc/auth/google/google_bloc.dart';
@@ -59,7 +58,7 @@ class _LoginPageState extends State<LoginPage> {
             content: Text(state.massage),
             backgroundColor: AppColors.success500.withValues(alpha: .2),
           ));
-          Navigator.pushReplacementNamed(context,AppRoutes.navigationBar);
+          AppNavigation.enterApp(context);
 
           email.clear();
           password.clear();
@@ -73,7 +72,8 @@ class _LoginPageState extends State<LoginPage> {
         final keyboardHeight = MediaQuery.of(context).viewInsets.bottom;
         final isKeyboardVisible = keyboardHeight > 0;
 
-        return ResponsiveWrapper(child: Scaffold(
+        return ResponsiveWrapper(
+            child: Scaffold(
           backgroundColor: Colors.green,
           resizeToAvoidBottomInset: true,
           body: SafeArea(
@@ -150,8 +150,6 @@ class _LoginPageState extends State<LoginPage> {
                             content: "Forgot Password?",
                             color: AppColors.black,
                           ),
-
-                          
                           Center(
                             child: CustomElevatedButton(
                               fontSize: fontSize,
@@ -187,7 +185,7 @@ class _LoginPageState extends State<LoginPage> {
                                       ),
                                     ),
                                   );
-                                  Navigator.pushReplacementNamed(context, AppRoutes.navigationBar);
+                                  AppNavigation.enterApp(context);
                                 }
                               },
                               builder: (context, state) {
@@ -204,8 +202,6 @@ class _LoginPageState extends State<LoginPage> {
                                     context
                                         .read<GooogleAuthBloc>()
                                         .add(SignInWithGoogleEvent());
-                                    
-                                    
                                   },
                                 );
                               },

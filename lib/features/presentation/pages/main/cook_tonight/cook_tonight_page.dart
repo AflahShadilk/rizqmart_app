@@ -1,3 +1,5 @@
+import 'package:rizqmart/features/presentation/cubits/navigation/navigation_cubit.dart';
+import 'package:rizqmart/features/domain/entities/main/cook_tonight_result_entity.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:rizqmart/core/theme/context_theme.dart';
@@ -12,7 +14,8 @@ import 'package:rizqmart/features/presentation/widgets/cook_tonight/serving_sele
 import 'package:rizqmart/features/presentation/widgets/page_reusable_widgets/main_heading.dart';
 
 class CookTonightPage extends StatefulWidget {
-  const CookTonightPage({super.key});
+  final bool isRootTab;
+  const CookTonightPage({super.key, this.isRootTab = false});
 
   @override
   State<CookTonightPage> createState() => _CookTonightPageState();
@@ -41,6 +44,16 @@ class _CookTonightPageState extends State<CookTonightPage> {
         );
   }
 
+  void _openResult(BuildContext context, CookTonightResultEntity result) {
+    final bloc = context.read<CookTonightBloc>();
+    Navigator.of(context, rootNavigator: true).push(MaterialPageRoute<void>(
+      builder: (_) => BlocProvider.value(
+        value: bloc,
+        child: CookTonightResultPage(result: result),
+      ),
+    ));
+  }
+
   @override
   Widget build(BuildContext context) {
     return ScaffoldMessenger(
@@ -49,21 +62,33 @@ class _CookTonightPageState extends State<CookTonightPage> {
         appBar: AppBar(
           backgroundColor: context.cs.surface,
           elevation: 0,
-          title: const AppHeading('Cook Tonight'),
-          leading: IconButton(
-            icon: Icon(Icons.arrow_back_ios_new_rounded, color: context.cs.onSurface),
-            onPressed: () {
-              context.read<CookTonightBloc>().add(const ResetCookTonightEvent());
-              Navigator.of(context).pop();
-            },
-          ),
+          title: AppHeading(widget.isRootTab ? 'Rizq AI' : 'Cook Tonight'),
+          automaticallyImplyLeading: false,
+          leading: widget.isRootTab
+              ? null
+              : IconButton(
+                  icon: Icon(Icons.arrow_back_ios_new_rounded,
+                      color: context.cs.onSurface),
+                  onPressed: () {
+                    context
+                        .read<CookTonightBloc>()
+                        .add(const ResetCookTonightEvent());
+                    Navigator.of(context).pop();
+                  },
+                ),
         ),
         body: BlocConsumer<CookTonightBloc, CookTonightState>(
           listener: (context, state) {
+            if (widget.isRootTab &&
+                (context.read<NavigationCubit>().state != NavigationCubit.ai ||
+                    !(ModalRoute.of(context)?.isCurrent ?? false))) {
+              return;
+            }
             if (state is CookTonightError) {
               ScaffoldMessenger.of(context).showSnackBar(
                 SnackBar(
-                  content: const Text('Something went wrong. Please try again later.'),
+                  content: const Text(
+                      'Something went wrong. Please try again later.'),
                   backgroundColor: context.cs.error,
                   behavior: SnackBarBehavior.floating,
                   shape: RoundedRectangleBorder(
@@ -73,18 +98,14 @@ class _CookTonightPageState extends State<CookTonightPage> {
               );
             }
             if (state is CookTonightLoaded) {
-              Navigator.of(context).push(
-                MaterialPageRoute(
-                  builder: (_) => CookTonightResultPage(result: state.result),
-                ),
-              );
+              _openResult(context, state.result);
             }
           },
           builder: (blocContext, state) {
             if (state is CookTonightLoading) {
               return const AiLoadingIndicator();
             }
-            return _SearchView(
+            final searchView = _SearchView(
               controller: _dishController,
               servings: _servings,
               onServingsChanged: (v) => setState(() => _servings = v),
@@ -94,6 +115,16 @@ class _CookTonightPageState extends State<CookTonightPage> {
                 _fetchIngredients(blocContext);
               },
             );
+            if (widget.isRootTab && state is CookTonightLoaded) {
+              return Column(children: [
+                TextButton(
+                  onPressed: () => _openResult(blocContext, state.result),
+                  child: const Text('View ingredient results'),
+                ),
+                Expanded(child: searchView),
+              ]);
+            }
+            return searchView;
           },
         ),
       ),

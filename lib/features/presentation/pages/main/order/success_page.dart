@@ -1,3 +1,5 @@
+import 'package:rizqmart/features/presentation/routes/app_navigation.dart';
+import 'package:rizqmart/features/presentation/cubits/navigation/navigation_cubit.dart';
 import 'package:flutter/material.dart';
 import 'package:lottie/lottie.dart';
 import 'package:rizqmart/features/presentation/routes/app_routes.dart';
@@ -33,7 +35,7 @@ class SuccessPage extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   100.h,
-                  
+
                   // ---------------- Success Animation ----------------
                   Center(
                     child: Lottie.asset(
@@ -44,7 +46,7 @@ class SuccessPage extends StatelessWidget {
                     ),
                   ),
                   30.h,
-                  
+
                   // ---------------- Success Title ----------------
                   Center(
                     child: ReusableText(
@@ -55,7 +57,7 @@ class SuccessPage extends StatelessWidget {
                     ),
                   ),
                   16.h,
-                  
+
                   // ---------------- Success Description ----------------
                   Center(
                     child: ReusableText(
@@ -66,8 +68,7 @@ class SuccessPage extends StatelessWidget {
                       ),
                     ),
                   ),
-                  
-                  
+
                   // ---------------- Action Buttons ----------------
                   SizedBox(
                     width: double.infinity,
@@ -75,10 +76,8 @@ class SuccessPage extends StatelessWidget {
                     child: MainButton(
                       label: 'Track Order',
                       onPress: () {
-                        Navigator.pushNamedAndRemoveUntil(
-                            context,
-                            AppRoutes.orders,
-                            (route) => route.settings.name == AppRoutes.navigationBar);
+                        AppNavigation.openTab(context, NavigationCubit.account);
+                        Navigator.pushNamed(context, AppRoutes.orders);
                       },
                       color: context.cs.primary,
                       textColor: context.cs.surface,
@@ -88,8 +87,7 @@ class SuccessPage extends StatelessWidget {
                   Center(
                     child: TextButton(
                       onPressed: () {
-                        Navigator.pushReplacementNamed(
-                            context, AppRoutes.navigationBar);
+                        AppNavigation.openTab(context, NavigationCubit.home);
                       },
                       child: Text(
                         'Back to Home',

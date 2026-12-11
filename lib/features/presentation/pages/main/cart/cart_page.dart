@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:rizqmart/core/theme/context_theme.dart';
 import 'package:rizqmart/features/presentation/bloc/main/cart/cart_bloc.dart';
-import 'package:rizqmart/features/presentation/bloc/main/cart/cart_event.dart';
 import 'package:rizqmart/features/presentation/bloc/main/cart/cart_state.dart';
 import 'package:rizqmart/features/presentation/pages/main/cart/widget/cart_empty_state.dart';
 import 'package:rizqmart/features/presentation/pages/main/cart/widget/cart_item_card.dart';
@@ -24,22 +23,14 @@ class CartPage extends StatefulWidget {
 }
 
 class _CartPageState extends State<CartPage> {
-
   // ---------------- Init State ----------------
-
-  @override
-  void initState() {
-    super.initState();
-    Future.microtask(() {
-      context.read<CartBloc>().add(const GetCartItemsEvent());
-    });
-  }
 
   // ---------------- Build Method ----------------
 
   @override
   Widget build(BuildContext context) {
-    return ResponsiveWrapper(child: Scaffold(
+    return ResponsiveWrapper(
+        child: Scaffold(
       backgroundColor: context.cs.surface,
       appBar: AppBar(
         title: const AppHeading('My Cart'),
