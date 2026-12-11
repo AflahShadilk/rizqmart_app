@@ -217,7 +217,7 @@ Allowed statuses: `NOT_STARTED`, `IN_PROGRESS`, `BLOCKED`, `IMPLEMENTED_UNVERIFI
 |---|---|---|---|---|
 | M01 | Design foundation | `ui/m01-design-foundation` | MERGED | [PR #2](https://github.com/AflahShadilk/rizqmart_app/pull/2), merge 68e26f3; integration analysis clean and 33 tests pass. Android deferred by owner. |
 | M02 | Main and nested navigation | `ui/m02-navigation` | MERGED | [PR #3](https://github.com/AflahShadilk/rizqmart_app/pull/3), merge fdab69c; integration analysis clean and all 75 tests pass. Android deferred by owner. |
-| M03 | Splash, onboarding, authentication | `ui/m03-auth` | VERIFIED | Clean analysis, 106 tests (31 new), offline Chromium UI checks and final web preview build pass. Review pending; Android/live-service checks unrun. |
+| M03 | Splash, onboarding, authentication | `ui/m03-auth` | VERIFIED | [Draft PR #4](https://github.com/AflahShadilk/rizqmart_app/pull/4), e91ae35; clean analysis, 106 tests (31 new), offline Chromium checks and web build pass. Android/live-service checks unrun. |
 | M04 | Home dashboard and notifications | `ui/m04-home` | NOT_STARTED | NOT_RUN |
 | M05 | Explore, category hierarchy, search & filters | `ui/m05-discovery` | NOT_STARTED | NOT_RUN |
 | M06 | Product details, reviews, wishlist | `ui/m06-product` | NOT_STARTED | NOT_RUN |
@@ -837,6 +837,16 @@ The temporary browser harness adds a small simulated response delay only under c
 1. Review the M03 PR targeting feature/rizqmart-v2-ui; keep it unmerged until review and the accepted verification scope are confirmed.
 2. Integrate only into the UI integration branch, verify that integration, then start M04 — Home dashboard and notifications from the updated clean integration branch.
 3. Run deferred native and safe-service auth/notification scenarios before release certification. The owner's Android deferral and offline development checks are not a live-service/release pass.
+
+---
+
+### 2026-12-11 17:39 IST — M03 review reference
+
+- Implementation and verification memory committed as `e91ae35dcee56a659784a1a5b44e2b6e41c85ec2`, pushed to origin/ui/m03-auth.
+- Opened and attached [draft PR #4](https://github.com/AflahShadilk/rizqmart_app/pull/4), targeting feature/rizqmart-v2-ui at `b520e5b56a8ec61710c224873937dd11e7da3517`. Review pending; no M03 merge performed.
+- Final source gate: clean analysis (133.2s), all 106 tests (22s), all 21 Dart files format clean, whitespace clean, rebuilt offline web preview (57.7s). The reduced-motion regression is included in that final run. Browser inspection preceded only that nonvisual transition fix; the final source build and regression verify it.
+- main and origin/main remain `b57ebe1c197ce36a1b632f699959b618274c810b`. No native configuration, backend, dependency or production service operation was performed.
+- Next: review/integrate M03 only into the UI integration branch, verify integration, then start M04. Native and live-service verification remain outstanding as recorded above.
 
 ---
 
