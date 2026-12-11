@@ -1,120 +1,88 @@
-
-
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
+import 'package:rizqmart/core/theme/app_spacing.dart';
 import 'package:rizqmart/features/presentation/widgets/page_reusable_widgets/image_relate/image_not_support_icon.dart';
 import 'package:rizqmart/features/presentation/widgets/page_reusable_widgets/image_relate/image_place_holder.dart';
 
-// ---------------- Product Image ----------------
-
-/// A reusable image container that handles network caching, loading states, and error fallbacks.
 class ProductImage extends StatelessWidget {
-  
-  // ---------------- Variables / Parameters ----------------
-
   final String? imageUrl;
   final double height;
   final double width;
   final BorderRadius borderRadius;
   final String? fallbackName;
 
-  // ---------------- Constructor ----------------
-
   const ProductImage({
     super.key,
     required this.imageUrl,
     this.height = 110,
     this.width = double.infinity,
-    this.borderRadius = const BorderRadius.all(Radius.circular(12)),
+    this.borderRadius =
+        const BorderRadius.all(Radius.circular(AppSpacing.radius)),
     this.fallbackName,
   });
 
-  // ---------------- Helpers ----------------
-
-  String _initials(String name) {
-    final parts = name.trim().split(RegExp(r'\s+'));
-    if (parts.isEmpty || parts.first.isEmpty) return '?';
-    if (parts.length == 1) return parts.first[0].toUpperCase();
-    return '${parts.first[0]}${parts.last[0]}'.toUpperCase();
+  Widget _fallback(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final name = fallbackName?.trim() ?? '';
+    if (name.isEmpty) {
+      return ImageNotSupportIcon(colorScheme: scheme, size: AppSpacing.xl);
+    }
+    final parts = name.split(RegExp(r'\s+'));
+    final initials = parts.length == 1
+        ? parts.first.characters.first
+        : '${parts.first.characters.first}${parts.last.characters.first}';
+    return Semantics(
+      label: 'Image unavailable for $name',
+      image: true,
+      child: ExcludeSemantics(
+        child: Center(
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Padding(
+              padding: const EdgeInsets.all(AppSpacing.sm),
+              child: Text(
+                initials.toUpperCase(),
+                style: Theme.of(context).textTheme.headlineMedium?.copyWith(
+                      color: scheme.onPrimaryContainer,
+                      fontWeight: FontWeight.w700,
+                    ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
   }
-
-  Color _avatarColor(String name) {
-    final hue = (name.codeUnits.fold(0, (a, b) => a + b) % 360).toDouble();
-    return HSLColor.fromAHSL(1.0, hue, 0.5, 0.40).toColor();
-  }
-
-  // ---------------- Build Method ----------------
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-    final bool hasImage = imageUrl != null && imageUrl!.isNotEmpty;
-    final bool hasName = fallbackName != null && fallbackName!.trim().isNotEmpty;
-
+    final url = imageUrl?.trim() ?? '';
     return ClipRRect(
       borderRadius: borderRadius,
       child: Container(
         height: height,
         width: width,
-        color: Theme.of(context).brightness == Brightness.dark
-            ? colorScheme.onSurface.withValues(alpha: 0.1)
-            : Colors.grey.shade100,
-        child: hasImage
-            ? CachedNetworkImage(
-                imageUrl: imageUrl!,
+        color: Theme.of(context).colorScheme.primaryContainer,
+        child: url.isEmpty
+            ? _fallback(context)
+            : CachedNetworkImage(
+                imageUrl: url,
                 fit: BoxFit.cover,
-                memCacheHeight: (height * 3).toInt(), 
-                memCacheWidth: width != double.infinity ? (width * 3).toInt() : null,
+                memCacheHeight:
+                    height.isFinite && height > 0 ? (height * 3).round() : null,
+                memCacheWidth:
+                    width.isFinite && width > 0 ? (width * 3).round() : null,
+                imageBuilder: (context, provider) => Image(
+                  image: provider,
+                  fit: BoxFit.cover,
+                  semanticLabel: fallbackName ?? 'Product image',
+                ),
                 placeholder: (context, url) => RectangularShimmerPlaceholder(
                   height: height,
                   width: width,
-                  borderRadius: 12,
                 ),
-                errorWidget: (context, url, error) => hasName
-                    ? _buildInitialsAvatar(fallbackName!)
-                    : Center(
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Icon(
-                              Icons.image_not_supported,
-                              color: colorScheme.onSurface.withValues(alpha: 0.4),
-                              size: 24,
-                            ),
-                            if (height > 60)
-                              Padding(
-                                padding: const EdgeInsets.only(top: 4),
-                                child: Text(
-                                  'Image unavailable',
-                                  style: TextStyle(
-                                    fontSize: 10,
-                                    color: colorScheme.onSurface.withValues(alpha: 0.4),
-                                  ),
-                                ),
-                              ),
-                          ],
-                        ),
-                      ),
-              )
-            : hasName
-                ? _buildInitialsAvatar(fallbackName!)
-                : ImageNotSupportIcon(colorScheme: colorScheme, size: 24),
-      ),
-    );
-  }
-
-  Widget _buildInitialsAvatar(String name) {
-    return Container(
-      color: _avatarColor(name),
-      alignment: Alignment.center,
-      child: Text(
-        _initials(name),
-        style: TextStyle(
-          color: Colors.white,
-          fontSize: (height * 0.35).clamp(14.0, 40.0),
-          fontWeight: FontWeight.bold,
-          letterSpacing: 1.5,
-        ),
+                errorWidget: (context, url, error) => _fallback(context),
+              ),
       ),
     );
   }

@@ -5,7 +5,7 @@
 **Repository:** https://github.com/AflahShadilk/rizqmart_app  
 **Scope:** Flutter customer application — UI, UX, navigation and related integration changes.  
 **Baseline:** previously inspected `main` branch file tree and navigation sources. Confirm the actual working branch and file paths before modifying code.  
-**Current status:** Planning only. No redesign, branch creation, migration or test execution has been performed by the author of this file.  
+**Current status:** M01 is VERIFIED for the requested phone-free Windows/Chrome scope: dependencies resolve, analysis is clean, 33 tests pass, and browser UI checks passed. Android runtime/release validation remains outstanding. No module is merged.
 **AI backend:** Existing Gemini/Cook Tonight functionality must remain intact. New AI features belong to a separate implementation phase, unless an explicitly approved module requires them.
 
 ---
@@ -215,7 +215,7 @@ Allowed statuses: `NOT_STARTED`, `IN_PROGRESS`, `BLOCKED`, `IMPLEMENTED_UNVERIFI
 
 | ID | Module | Branch | Status | Verification / reference |
 |---|---|---|---|---|
-| M01 | Design foundation | `ui/m01-design-foundation` | NOT_STARTED | NOT_RUN |
+| M01 | Design foundation | `ui/m01-design-foundation` | VERIFIED | Clean analyzer, 33 passing tests, Chrome desktop/320px manual checks. Android validation outstanding; see latest handover. |
 | M02 | Main and nested navigation | `ui/m02-navigation` | NOT_STARTED | NOT_RUN |
 | M03 | Splash, onboarding, authentication | `ui/m03-auth` | NOT_STARTED | NOT_RUN |
 | M04 | Home dashboard and notifications | `ui/m04-home` | NOT_STARTED | NOT_RUN |
@@ -228,10 +228,10 @@ Allowed statuses: `NOT_STARTED`, `IN_PROGRESS`, `BLOCKED`, `IMPLEMENTED_UNVERIFI
 | M11 | Rizq AI interface and existing Cook Tonight | `ui/m11-rizq-ai` | NOT_STARTED | NOT_RUN |
 | M12 | Integration, regression and release readiness | `ui/m12-release-qa` | NOT_STARTED | NOT_RUN |
 
-**Next module:** M01.  
-**Active module:** None.  
-**Integration branch:** Planned `feature/rizqmart-v2-ui`; existence not verified.  
-**Known blockers:** none assessed yet; baseline audit and test execution pending.
+**Next module:** M02 — Main and nested navigation, after M01 review/integration. Branch M02 from the updated UI integration branch.
+**Active module:** M01 — verification complete for phone-free scope; awaiting review/integration. M02 has not started.
+**Integration branch:** Verified local/remote `feature/rizqmart-v2-ui` at `a8f9cf7ec520ff254e32b8422f54c9191880486e`.
+**Known blockers:** M01 source gate blockers are resolved. Android emulator startup requires a hypervisor driver; the Android debug build failed from insufficient disk space. Android runtime, authenticated service integration and release checks remain outstanding; Chrome validation does not certify Android.
 
 Modules M01–M12 are the UI programme. M05 may be blocked on category data/admin changes; document an agreed split or compatible interim scope rather than pretending the new hierarchy is functional. M11 keeps future AI tools out of production until working. Dependency order is the default; adjust only with a recorded reason.
 
@@ -514,6 +514,144 @@ Next action:
 - **Source inspection:** repository file tree, `AppRoutes`, `RouteGenerator`, `NavigationBarPage` and `PageContainer` were inspected previously. Individual page logic, current Firestore schema, admin source, baseline tests and release settings are not fully audited.
 - **Verification:** `flutter analyze`, `flutter test`, device checks, build, Git branch creation/merge: NOT_RUN. No pass claims.
 - **Next action:** put this file in the customer-app repository root. Verify working tree, create or reuse the integration branch, commit this memory there, then create M01 branch and audit design/theme/shared widgets. Follow the module workflow.
+
+---
+
+### 2026-12-11 — M01 implementation and verification handover
+
+- **Date/time (IST):** 2026-12-11 09:57.
+- **Module:** M01 — Design foundation.
+- **Status:** BLOCKED. Implementation is present; mandatory verification is incomplete. This is not VERIFIED or MERGED.
+- **Branch:** `ui/m01-design-foundation`, created from the clean, fetched integration branch before source edits.
+- **Base commit:** `a8f9cf7ec520ff254e32b8422f54c9191880486e`.
+- **Implementation commit / PR:** none; changes remain local and uncommitted for review while the gate is blocked. No push or merge performed.
+- **Integration merge commit:** none. Local/remote integration refs remain at the base commit. Local/remote `main` remain at `b57ebe1c197ce36a1b632f699959b618274c810b`.
+
+**Audit and completed work**
+
+- Read this memory completely, checked clean Git state/history/remote branches and verified the actual Clean Architecture, BLoC/Cubit/GetIt, named routes, shared-widget folders and Flutter lint configuration. No AGENTS.md was found in the applicable parent paths or repository. All other module records remain NOT_STARTED.
+- Replaced competing blue/orange and green theme definitions with a central Material 3 light/dark foundation. Existing AppColors names and ThemeCubit constants/static theme access/toggle API remain available; existing MaterialApp wiring already uses these themes, so main.dart and DI required no changes.
+- Added semantic foregrounds, containers, outlines, error/success/warning/info colours and 4/8/12/16/24/32 spacing with responsive page padding. Used a darker light secondary-text/error foreground than the proposed decorative tokens so tested text contrast meets 4.5:1. Accent/offer tokens remain available centrally.
+- Bundled Manrope locally with its SIL Open Font License, declared weights 400/500/600/700 and fallback fonts; no new dependency. Typography includes explicit Material 3 sizes. Font source: Google Fonts repository, `ofl/manrope/Manrope[wght].ttf` and `OFL.txt`, fetched 2026-12-11. TTF SHA-256: `3ae11c49db0455a3cc33e37d380f20fdb8c7f8b41dc07625c177e3d87a9d6ae6`.
+- Themed buttons, inputs, cards, dialogs and chips; primary buttons support optional loading and prevent loading submissions, inherit disabled foregrounds and wrap long labels. Existing constructor calls remain compatible. Fixed the shared back icon's dark-mode foreground and added its localized tooltip.
+- Shared inputs retain controllers/validators/password state, inherit theme borders/states, add visibility tooltips and an optional enabled flag. Shared loading uses the brand theme; shimmer uses theme surfaces and respects reduced-motion settings.
+- Unified missing/failed-image rendering with readable theme colours and grapheme-safe initials. Added a reusable scrollable empty/error state and adopted it in existing empty-product/not-found components. Dashboard change only supplies context to the existing error-snackbar helper; the rest of that file's diff is dart-format output.
+- No page-wide redesign, routing migration, data/domain/backend edits, business-rule changes, package upgrades, Firebase/signing/app-ID changes or production operations. Page-specific GoogleFonts calls and visual overrides remain for their respective modules; this module establishes shared defaults.
+
+**Changed files (exact repository paths)**
+
+- `lib/core/theme/app_colors.dart` — central brand and semantic tokens; legacy names retained.
+- `lib/core/theme/app_custom_colors.dart` — legacy error aliases use central tokens.
+- `lib/core/theme/color_getter.dart` — brightness-aware semantic colour getters.
+- `lib/core/theme/context_theme.dart` — responsive page-padding access.
+- `lib/core/theme/app_spacing.dart` — new spacing, radius and touch-target constants.
+- `lib/core/theme/app_theme.dart` — new Material 3 theme/typography/component definitions.
+- `lib/features/presentation/cubits/theme/theme_cubit.dart` — delegates theme construction, preserves public APIs.
+- `lib/features/presentation/pages/main/dashboard/dashboard_page.dart` — error snackbar context wiring and formatting.
+- `lib/features/presentation/widgets/buttons/reusable_main_button.dart` — themed/wrapping/loading/disabled primary action.
+- `lib/features/presentation/widgets/buttons/elevated_buttons.dart` — compatibility wrapper over the primary action.
+- `lib/features/presentation/widgets/buttons/text_button.dart` — themed text-action states.
+- `lib/features/presentation/widgets/buttons/back_button_common.dart` — readable surface foreground and tooltip.
+- `lib/features/presentation/widgets/common/auth_text_field.dart` — consistent input states and accessible password toggle.
+- `lib/features/presentation/widgets/common/app_state_view.dart` — new responsive empty/error/retry component.
+- `lib/features/presentation/widgets/common/not_found_page.dart` — uses shared state component.
+- `lib/features/presentation/widgets/bloc helper/circular_progress.dart` — themed, labelled progress.
+- `lib/features/presentation/widgets/bloc helper/scaffold_error.dart` — semantic error snackbar; optional context preserves old calls.
+- `lib/features/presentation/widgets/dialogs/logout_dailog.dart` — themed, wrapping signing-out dialog.
+- `lib/features/presentation/widgets/page_reusable_widgets/image_relate/reusable_image_container.dart` — shared theme-aware image fallback.
+- `lib/features/presentation/widgets/page_reusable_widgets/image_relate/image_not_support_icon.dart` — readable, labelled fallback.
+- `lib/features/presentation/widgets/page_reusable_widgets/image_relate/image_place_holder.dart` — light/dark, reduced-motion placeholder.
+- `lib/features/presentation/widgets/search_helper/empty_product_state.dart` — shared empty/search-reset state.
+- `assets/fonts/Manrope.ttf` — bundled font.
+- `assets/fonts/OFL.txt` — font licence.
+- `pubspec.yaml` — font asset declarations only.
+- `test/design_foundation_test.dart` — 21 isolated M01 regression tests.
+- `PROJECT_MEMORY.md` — current status, tracker, audit and this handover.
+
+**Verification evidence — 2026-12-11, Windows 10 x64**
+
+| Command / scenario | Actual result |
+|---|---|
+| `flutter --version` | PASS — Flutter 3.38.0 stable, framework a0e9b9dbf7; Dart 3.10.0 (3.10.0-290.4.beta tool build). SDK at C:/flutter. |
+| `flutter pub get` | FAIL — dependencies resolved/downloaded, then exit 1: plugins require symlink support / Windows Developer Mode. SDK automatically adjusted 14 SDK-pinned transitive lock entries; those generated pubspec.lock changes were restored. No dependency upgrades retained. Subsequent checks use --no-pub with the generated local package configuration. |
+| Baseline `flutter analyze --no-pub` | FAIL — untouched base-commit snapshot analyzed separately after an initial stalled run: 5 existing deprecation infos plus missing .env asset warning (6 total). Snapshot created with git archive outside the repo; not a second module/worktree. |
+| Baseline `flutter test --no-pub` | Initially failed asset bundling because .env was absent. After an empty ignored local .env was created: 1 passed, 3 failed. The one pass is an empty existing device_type_test and is not meaningful coverage. Two cart tests throw core/no-app in CartDataSource construction; obsolete counter smoke test throws missing GetIt SigninUsecase registration and expects nonexistent counter UI. |
+| `dart format <actual changed Dart paths>` | PASS — all modified/added Dart files formatted; unrelated Dart paths not formatted. |
+| Final `flutter analyze --no-pub` | FAIL (exit 1) — exactly the same 5 existing deprecation infos: payment_option_card.dart groupValue/onChanged at 138/139 and 243/244; settings_appearance_section.dart activeColor at 56. No M01 diagnostics. Missing-asset warning absent because of ignored local .env. No diagnostics suppressed. |
+| `flutter test --no-pub test/design_foundation_test.dart` | PASS — 21 relevant tests. Final full-suite run also passed all 21 M01 tests after the last source refinement. |
+| Final `flutter test --no-pub` | FAIL (exit 1) — 22 passed, 3 failed; the same 3 baseline failures above. Of the passes, 21 are M01 coverage and one is the empty historical test. Log saved outside repo in chat workspace work/m01-final-tests.txt. |
+| Light/dark colour contrast | PASS — automated 4.5:1 foreground pairs for primary, surface/secondary text, primary/secondary/error containers, success/warning/info; input-outline contrast at least 3:1. Disabled controls retain Material disabled opacity; they are not counted as active-text contrast passes. |
+| Buttons / inputs / theme state | PASS — enabled/disabled/loading callbacks, effective disabled label colour, minimum 48dp button height, validation/error text, focus, password visibility/disabled toggle, ThemeCubit toggle both ways, back tooltip/foreground. |
+| Small-screen / large-text / wider layout | PASS in widget harness — light/dark at 320x640 and 800x600 with 200% text, wrapping buttons/cards/chips/inputs/images; short 320x320 retry/empty views scroll to actions; signing-out dialog fits large text. This is not an audit of all existing pages. |
+| Image fallback / loading | PASS in widget harness — null/blank URLs, Unicode initials, fallback semantics, reduced-motion placeholder and loading label. Real network/cache error transport not exercised; failed-image callback uses the same fallback renderer. |
+| Visual inspection | PASS for isolated components — actual Flutter-rendered 390x1100 light/dark previews with bundled Manrope and MaterialIcons loaded, settled theme frames inspected. Temporary harness/images are outside repo in work/m01_preview_test.dart and work/m01-light.png / work/m01-dark.png. These are component previews, not full-app/device screenshots. |
+| Basic navigation | PASS only in isolated themed widget harness — push/pop and not-found component. Full authenticated application navigation/manual theme switching: NOT_RUN — safe integration configuration/accounts and Android test device/emulator not prepared. |
+| `flutter devices` | PASS — Windows, Chrome and Edge listed; no Android device connected. |
+| `git diff --check` | PASS — no whitespace errors under repository Git configuration. Git emitted normal LF-to-CRLF conversion notices. |
+| Release build | NOT_RUN — not required for M01; M12 owns the release build gate. |
+
+**Outstanding blockers and next steps**
+
+1. Enable Windows plugin symlink support in the development environment, rerun flutter pub get, and resolve the project's intended SDK/lockfile pinning before committing environment-driven lock changes. Empty ignored .env contains no secrets and only supports offline asset bundling; obtain safe test configuration for real app runs.
+2. Repair the pre-existing Firebase/GetIt test harness and obsolete counter test in an explicitly scoped test-maintenance change, and address the five baseline deprecations before claiming a clean shared gate. No exceptions have been approved or assumed.
+3. Run full-app light/dark rendering and basic auth/navigation on an Android emulator/device using safe test services/accounts; check real network image-error behaviour, keyboard/insets and screen-reader navigation. Existing pages' explicit styling has not been fully audited.
+4. Resume M01 on this branch; do not repeat the implemented foundation or begin M02 while blocked. After the required checks pass, update status/evidence, commit implementation plus memory, push the module branch and request review targeting feature/rizqmart-v2-ui. No integration merge is authorised by this handover; main stays untouched.
+
+---
+
+### 2026-12-11 — M01 source gate repaired; phone-free verification
+
+- **Date/time (IST):** 2026-12-11 12:12.
+- **Module / status:** M01 — Design foundation / VERIFIED for the Windows widget-test and Chrome validation scope requested by the owner. Not MERGED; Android/release readiness is not certified.
+- **Branch / base:** `ui/m01-design-foundation` / `a8f9cf7ec520ff254e32b8422f54c9191880486e`. Continued the existing local work without stashing, resetting or creating another module branch.
+- **Implementation commit / PR:** being recorded on this module branch; see Git history and the review record below once available.
+- **Integration merge:** none; integration and main refs remain unchanged.
+- **Owner steering:** “OK DO NEXT” continued the documented M01 blockers; “CAN YOU DO WITHOUT A PHONE” selected phone-free checking; the owner requested reuse of the existing responsiveness file and permitted a suitable verification harness. These instructions do not approve a production transaction, release or main merge.
+
+**Completed work and changed files in this follow-up**
+
+- `lib/features/data/data_source/main/cart_data_source.dart` — added optional Firestore/Auth constructor injection, retaining the default Firebase instances and every existing no-argument caller. This is a testability seam only; cart methods/business rules are unchanged apart from formatting.
+- `test/cart_data_source_test.dart` — uses fail-on-access Firebase fakes to verify five empty-user guard behaviours, including stream completion and rejected removal, without initializing or contacting Firebase.
+- `test/widget_test.dart` — replaced the obsolete counter scenario with the actual SettingsPage, production named settings route, theme switch both ways and push/pop. Does not pretend to cover production startup/auth.
+- `test/device_type_test.dart` — replaced the empty test with four boundary tests against the existing `lib/features/presentation/widgets/common/page_responsive.dart` Responsive utility (599/600/1023/1024 px). No second device-classification helper was introduced. Existing ResponsiveWrapper remains in use by the actual settings page.
+- `lib/features/presentation/pages/main/payment/payment_selection_page.dart` — provides one RadioGroup for available payment options, keeping selection in the existing Cubit.
+- `lib/features/presentation/pages/main/payment/widgets/payment_option_card.dart` — removed deprecated per-radio groupValue/onChanged; retained card callbacks and the insufficient-wallet guard.
+- `test/payment_option_card_test.dart` — verifies radio/card selection, focused arrow-key navigation and insufficient-wallet exclusion with an offline wallet repository. No payment is submitted.
+- `lib/features/presentation/pages/main/profile/help&about&setting/widgets/settings_appearance_section.dart` — uses activeThumbColor instead of deprecated activeColor.
+- `pubspec.yaml` — declares Flutter >=3.35.0 for RadioGroup, matching the [official stable-release migration](https://docs.flutter.dev/release/breaking-changes/radio-api-redesign). Tested SDK is Flutter 3.38.0; older Flutter is no longer supported by this UI branch.
+- `pubspec.lock` — retains the 14 changes required by this installed Flutter SDK's pinned transitive/test packages (characters, clock, collection, fake_async, leak_tracker family, matcher, meta, path, stack_trace, stream_channel, test_api, vector_math). Application package versions were not broadly upgraded; no new package was added.
+- `.github/workflows/android-deploy.yml` — aligns its obsolete Flutter 3.22.3 pin to the tested 3.38.0. Deployment trigger, credentials and signing steps are unchanged; no workflow/deployment was invoked.
+- `PROJECT_MEMORY.md` — updated current tracker and appended this record; prior handovers remain historical evidence.
+
+**Environment repair**
+
+- Prepared directory junctions only in ignored, generated Windows/Linux plugin-link folders, using paths from .flutter-plugins-dependencies. Flutter recognizes the existing links, so normal pub get now passes. No Windows security/Developer Mode setting was changed. Junctions are local tooling artifacts, not repository content.
+- An Android debug build exhausted disk space while compiling shared_preferences_android's Gradle script. Stopped this task's build/compiler processes and removed only verified generated workspace build/test/baseline artifacts. Source files and user caches were preserved. Restored Flutter's automatic min-SDK edit and generated registrant churn; no Android configuration changes remain.
+- No phone is needed for the tests/browser checks below. Emulator launch failed; its acceleration check reports the Android Emulator hypervisor driver is not installed. No driver or system setting was changed.
+
+**Verification evidence — 2026-12-11, Windows 10 x64, Flutter 3.38.0 / Dart 3.10.0**
+
+| Check | Actual result |
+|---|---|
+| `flutter pub get` | PASS — normal command completed after local plugin-link repair. |
+| `flutter analyze` | PASS — “No issues found!”; all five baseline deprecations resolved without suppression. |
+| `flutter test` | PASS — 33 relevant tests: 21 design-foundation, 5 cart guards, 4 existing Responsive boundary checks, 2 payment-option regressions, 1 existing settings/named-route/theme scenario. No skipped/empty tests. Final output in chat workspace work/m01-verification-tests.txt. |
+| Formatting | PASS — direct dart.exe format --output=none --set-exit-if-changed over all 31 changed/added Dart files; zero changes needed. Direct executable handles the historical ampersands in the settings path safely. |
+| `git diff --check` | PASS — no whitespace errors. Normal Git CRLF conversion notices only. |
+| Local web preview build | PASS — flutter build web --no-pub --debug --no-web-resources-cdn --no-wasm-dry-run -t ../work/m01_browser_smoke.dart --output with the absolute chat-workspace work/m01-web path; exit 0, built in 76.9s. This compiles the temporary offline harness and imported existing routes/screens, not production service startup. |
+| Chrome desktop and 320x740 UI checks | PASS — actual rendered light/dark typography and surfaces, action counter, disabled/loading primary action, validation error and valid email, password-toggle label, image fallback semantics, modal dialog, existing Settings route/theme switch/back, and invalid-product-arguments route's readable not-found view. Browser accessibility enabled for inspection. Temporary viewport override reset and test tab closed afterward. |
+| Large text / contrast | PASS — existing foundation regression tests retain both themes at 200% text on 320x640 and 800x600, short-screen scrollable actions, contrast/touch targets and reduced motion. These are scoped shared-component checks, not a full visual audit of every legacy page. |
+| Android emulator | NOT_RUN for app checks — configured Pixel_9 launch failed; acceleration check reports missing hypervisor driver. |
+| Android debug build | FAIL — flutter build apk --debug, exit 1, “There is not enough space on the disk” in Gradle compilation after 976.1s. Existing Gradle/AGP/Kotlin support warnings also appeared. Generated artifacts cleaned and auto source edits restored; no native build pass claimed. |
+| Production auth/Firebase/Stripe and release build | NOT_RUN — safe accounts/configuration and native environment still needed for later integration/release checks. No production service operation or financial transaction was performed. |
+
+Browser development-server attempts initially stayed blank and one browser-control call timed out. A relative web-output path also caused shader write errors. Final validation used a self-contained web build with an absolute output path and locally served rendering assets; that build and the listed browser scenarios actually passed. The temporary harness/output/server files are in chat workspace work/, outside committed application source.
+
+**Remaining work / next action**
+
+1. Review the M01 branch/PR and integrate only into feature/rizqmart-v2-ui after authorised review. Do not mark MERGED until integration verification is performed. Do not modify main.
+2. M02 is next after integration; reuse existing Responsive/ResponsiveWrapper, Cubits and route contracts. A smoke-test exploration confirmed unknown route names currently fall through to NavigationBarPage; safe not-found handling belongs to M02 and was not changed here.
+3. Before Android integration/release certification, ensure adequate disk space, repair emulator acceleration or use a supported device, and rerun native build/runtime checks with safe test services. Phone-free M01 verification does not waive those later checks.
 
 ---
 

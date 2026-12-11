@@ -1,18 +1,9 @@
 import 'package:flutter/material.dart';
-import 'package:rizqmart/core/theme/context_theme.dart';
 
-// ---------------- Auth Text Button ----------------
-
-/// A specialized TextButton primarily used for authentication-related text links (like "Forgot Password?").
 class AuthTextButton extends StatelessWidget {
-  
-  // ---------------- Variables / Parameters ----------------
-
   final VoidCallback? onPress;
   final String content;
   final Color color;
-
-  // ---------------- Constructor ----------------
 
   const AuthTextButton({
     super.key,
@@ -21,20 +12,12 @@ class AuthTextButton extends StatelessWidget {
     required this.color,
   });
 
-  // ---------------- Build Method ----------------
-
   @override
   Widget build(BuildContext context) {
     return TextButton(
       onPressed: onPress,
-      child: Text(
-        content,
-        style: context.ts.bodyMedium?.copyWith(
-          fontSize: 14,
-          color: color,
-          fontWeight: FontWeight.w500,
-        ),
-      ),
+      style: TextButton.styleFrom(foregroundColor: color),
+      child: Text(content, textAlign: TextAlign.center),
     );
   }
-}
+}

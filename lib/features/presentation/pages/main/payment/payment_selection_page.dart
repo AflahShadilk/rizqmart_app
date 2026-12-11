@@ -37,7 +37,6 @@ class PaymentSelectionPage extends StatefulWidget {
 }
 
 class _PaymentSelectionPageState extends State<PaymentSelectionPage> {
-
   // ---------------- Variables ----------------
 
   late final String userId;
@@ -52,8 +51,8 @@ class _PaymentSelectionPageState extends State<PaymentSelectionPage> {
 
   // ---------------- Helper Methods ----------------
 
-  void _proceedToPayment(
-      BuildContext context, String selectedPayment, SavedCardEntity? savedCard) {
+  void _proceedToPayment(BuildContext context, String selectedPayment,
+      SavedCardEntity? savedCard) {
     Navigator.pushNamed(
       context,
       AppRoutes.paymentProcessing,
@@ -109,8 +108,7 @@ class _PaymentSelectionPageState extends State<PaymentSelectionPage> {
                 Navigator.pop(ctx);
               } else {
                 ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(
-                      content: Text('Please enter a valid amount')),
+                  const SnackBar(content: Text('Please enter a valid amount')),
                 );
               }
             },
@@ -148,109 +146,119 @@ class _PaymentSelectionPageState extends State<PaymentSelectionPage> {
         ),
         body: BlocBuilder<PaymentSelectionCubit, PaymentSelectionState>(
           builder: (context, state) {
-            return SingleChildScrollView(
-              padding: const EdgeInsets.all(20),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  // ---------------- Order Summary ----------------
-                  PaymentSelectionOrderSummary(
-                    totalCost: widget.order.totalCost,
-                  ),
-                  32.h,
+            return RadioGroup<String>(
+              groupValue: state.selectedPayment,
+              onChanged: (value) {
+                if (value != null) {
+                  context.read<PaymentSelectionCubit>().selectPayment(value);
+                }
+              },
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.all(20),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    // ---------------- Order Summary ----------------
+                    PaymentSelectionOrderSummary(
+                      totalCost: widget.order.totalCost,
+                    ),
+                    32.h,
 
-                  // ---------------- Saved Cards Section ----------------
-                  if (state.savedCards.isNotEmpty) ...[
+                    // ---------------- Saved Cards Section ----------------
+                    if (state.savedCards.isNotEmpty) ...[
+                      Text(
+                        'Saved Cards',
+                        style: context.ts.titleLarge?.copyWith(
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                      16.h,
+                      ListView.builder(
+                        shrinkWrap: true,
+                        physics: const NeverScrollableScrollPhysics(),
+                        itemCount: state.savedCards.length,
+                        itemBuilder: (context, index) {
+                          final card = state.savedCards[index];
+                          final isSelected =
+                              state.selectedPayment == 'saved_card' &&
+                                  state.selectedSavedCard == card;
+
+                          return UserCardWidget(
+                            card: card,
+                            isSelected: isSelected,
+                            onTap: () {
+                              context
+                                  .read<PaymentSelectionCubit>()
+                                  .selectSavedCard(card);
+                            },
+                          );
+                        },
+                      ),
+                      32.h,
+                    ],
+
+                    // ---------------- Other Payment Methods ----------------
                     Text(
-                      'Saved Cards',
+                      'Other Payment Methods',
                       style: context.ts.titleLarge?.copyWith(
                         fontWeight: FontWeight.bold,
                       ),
                     ),
                     16.h,
-                    ListView.builder(
-                      shrinkWrap: true,
-                      physics: const NeverScrollableScrollPhysics(),
-                      itemCount: state.savedCards.length,
-                      itemBuilder: (context, index) {
-                        final card = state.savedCards[index];
-                        final isSelected =
-                            state.selectedPayment == 'saved_card' &&
-                                state.selectedSavedCard == card;
-
-                        return UserCardWidget(
-                          card: card,
-                          isSelected: isSelected,
-                          onTap: () {
-                            context
-                                .read<PaymentSelectionCubit>()
-                                .selectSavedCard(card);
-                          },
-                        );
-                      },
+                    PaymentOptionCard(
+                      title: 'My Wallet',
+                      subtitle: 'Use your wallet balance',
+                      description: 'Fast and secure payment',
+                      value: 'wallet',
+                      icon: Icons.account_balance_wallet,
+                      totalCost: widget.order.totalCost,
+                      onAddMoney: () => _showAddMoneyDialog(context),
+                    ),
+                    16.h,
+                    PaymentOptionCard(
+                      title: 'Cash on Delivery',
+                      subtitle: 'Pay when you receive your order',
+                      description: 'No upfront payment required',
+                      value: 'cod',
+                      icon: Icons.money,
+                      totalCost: widget.order.totalCost,
+                    ),
+                    16.h,
+                    PaymentOptionCard(
+                      title: 'Stripe',
+                      subtitle: 'Secure online payment',
+                      description: 'Enter card details safely',
+                      value: 'stripe',
+                      icon: Icons.credit_card,
+                      totalCost: widget.order.totalCost,
                     ),
                     32.h,
+
+                    // ---------------- Continue Button ----------------
+                    SizedBox(
+                      width: double.infinity,
+                      height: 56,
+                      child: MainButton(
+                        label: state.isLoading
+                            ? 'Processing...'
+                            : 'Continue to Payment',
+                        onPress:
+                            !state.isLoading && state.selectedPayment.isNotEmpty
+                                ? () => _proceedToPayment(
+                                    context,
+                                    state.selectedPayment,
+                                    state.selectedSavedCard)
+                                : null,
+                        color: context.cs.success,
+                        textColor: context.cs.surface,
+                      ),
+                    ),
+                    16.h,
+
+                    // ---------------- Payment Info Banner ----------------
+                    const PaymentInfoBanner(),
                   ],
-
-                  // ---------------- Other Payment Methods ----------------
-                  Text(
-                    'Other Payment Methods',
-                    style: context.ts.titleLarge?.copyWith(
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                  16.h,
-                  PaymentOptionCard(
-                    title: 'My Wallet',
-                    subtitle: 'Use your wallet balance',
-                    description: 'Fast and secure payment',
-                    value: 'wallet',
-                    icon: Icons.account_balance_wallet,
-                    totalCost: widget.order.totalCost,
-                    onAddMoney: () => _showAddMoneyDialog(context),
-                  ),
-                  16.h,
-                  PaymentOptionCard(
-                    title: 'Cash on Delivery',
-                    subtitle: 'Pay when you receive your order',
-                    description: 'No upfront payment required',
-                    value: 'cod',
-                    icon: Icons.money,
-                    totalCost: widget.order.totalCost,
-                  ),
-                  16.h,
-                  PaymentOptionCard(
-                    title: 'Stripe',
-                    subtitle: 'Secure online payment',
-                    description: 'Enter card details safely',
-                    value: 'stripe',
-                    icon: Icons.credit_card,
-                    totalCost: widget.order.totalCost,
-                  ),
-                  32.h,
-
-                  // ---------------- Continue Button ----------------
-                  SizedBox(
-                    width: double.infinity,
-                    height: 56,
-                    child: MainButton(
-                      label: state.isLoading
-                          ? 'Processing...'
-                          : 'Continue to Payment',
-                      onPress: !state.isLoading &&
-                              state.selectedPayment.isNotEmpty
-                          ? () => _proceedToPayment(context,
-                              state.selectedPayment, state.selectedSavedCard)
-                          : null,
-                      color: context.cs.success,
-                      textColor: context.cs.surface,
-                    ),
-                  ),
-                  16.h,
-
-                  // ---------------- Payment Info Banner ----------------
-                  const PaymentInfoBanner(),
-                ],
+                ),
               ),
             );
           },

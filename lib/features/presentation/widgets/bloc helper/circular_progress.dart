@@ -1,26 +1,18 @@
 import 'package:flutter/material.dart';
-
+import 'package:rizqmart/core/theme/app_spacing.dart';
 
 class CustomCircularProgressIndicator extends StatelessWidget {
   const CustomCircularProgressIndicator({super.key});
+
   @override
   Widget build(BuildContext context) {
-    return Center(
-      child: ShaderMask(
-        shaderCallback: (Rect bounds) {
-          return const LinearGradient(
-            colors: [Colors.purple, Colors.blue, Colors.cyan],
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-          ).createShader(bounds);
-        },
-        child: const SizedBox(
-          width: 50,
-          height: 50,
-          child: CircularProgressIndicator(
-            strokeWidth: 6,
-            valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
-          ),
+    return const Center(
+      child: SizedBox(
+        width: AppSpacing.xxl,
+        height: AppSpacing.xxl,
+        child: CircularProgressIndicator(
+          strokeWidth: 3,
+          semanticsLabel: 'Loading',
         ),
       ),
     );

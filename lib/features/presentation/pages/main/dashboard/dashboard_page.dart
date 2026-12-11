@@ -34,7 +34,6 @@ class DashboardPage extends StatefulWidget {
 }
 
 class _DashboardPageState extends State<DashboardPage> {
-
   // ---------------- Variables ----------------
   final TextEditingController searchController = TextEditingController();
 
@@ -65,8 +64,6 @@ class _DashboardPageState extends State<DashboardPage> {
     await Future.delayed(const Duration(milliseconds: 1000));
   }
 
-
-
   // ---------------- Dispose ----------------
   @override
   void dispose() {
@@ -85,121 +82,130 @@ class _DashboardPageState extends State<DashboardPage> {
       // Apply responsive layout constraints for different screen sizes
       child: Builder(
         builder: (context) => ResponsiveWrapper(
-        child: Scaffold(
-          backgroundColor: context.cs.surface,
-          // Stack allows the dropdown overlay to appear above the main scrollable content
-          body: Stack(
-            children: [
-              Column(
-                children: [
-                  // Top bar containing greeting, notifications icons, and the search input field
-                  TopBarItems(
-                    searchController: searchController,
-                    onSearch: (query) {
-                      context.read<DashboardSearchCubit>().search(query);
-                    },
-                  ),
-                  // The main view area reacting to the DashBloc state to either load or show products 
-                  Expanded(
-                    child: BlocConsumer<DashBloc, DashState>(
-                      listener: (context, state) {
-                        if (state is FailureLoadingProductState) {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            ErrorMessageSnackBar.build(state),
-                          );
-                        }
-                      },
-                      buildWhen: (_, current) =>
-                          current is DashInitialState ||
-                          current is LoadingProductState ||
-                          current is LoadedProductState ||
-                          current is FailureLoadingProductState,
-                      builder: (context, dashState) {
-                        if (dashState is DashInitialState ||
-                            dashState is LoadingProductState) {
-                          return const Center(child: CustomCircularProgressIndicator());
-                        }
-
-                        if (dashState is FailureLoadingProductState) {
-                          return Center(
-                            child: Column(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                Icon(Icons.error_outline, size: 48, color: context.cs.error),
-                                const SizedBox(height: 16),
-                                Text(dashState.error),
-                                TextButton(
-                                  onPressed: () {
-                                    context.read<DashBloc>().add(const LoadingProductsEvent());
-                                  },
-                                  child: const Text('Retry'),
-                                ),
-                              ],
-                            ),
-                          );
-                        }
-
-                        if (dashState is LoadedProductState) {
-                          final products = dashState.products;
-                          context.read<SearchCubit>().setItems(products);
-
-                          return BlocBuilder<SearchCubit, SearchState>(
-                            builder: (context, searchState) {
-                              final isSearching =
-                                  searchState is SearchReasultState &&
-                                      searchController.text.isNotEmpty;
-
-                              final searchItems = searchState is SearchReasultState
-                                  ? searchState.filteredItems
-                                      .whereType<ProductEntities>()
-                                      .toList()
-                                  : <ProductEntities>[];
-
-                              final displayProducts =
-                                  isSearching ? searchItems : products;
-
-                              if (isSearching && displayProducts.isEmpty) {
-                                return EmptyProductState(
-                                  isSearching: isSearching,
-                                  searchText: searchController.text,
-                                  onPress: () {
-                                    context.read<SearchCubit>().clearSearch();
-                                    searchController.clear();
-                                  },
-                                );
-                              }
-
-                              // Main dashboard content
-                              return RefreshIndicator(
-                                onRefresh: _refreshDashboard,
-                                child: SingleChildScrollView(
-                                  physics: const AlwaysScrollableScrollPhysics(),
-                                  child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
-                                    children: [
-                                      const CookTonightDashboardCard(),
-                                      const ExclusiveOffersSection(),
-                                      AllProductsSection(products: displayProducts),
-                                    ],
-                                  ),
-                                ),
-                              );
-                            },
-                          );
-                        }
-
-                        return const SizedBox();
+          child: Scaffold(
+            backgroundColor: context.cs.surface,
+            // Stack allows the dropdown overlay to appear above the main scrollable content
+            body: Stack(
+              children: [
+                Column(
+                  children: [
+                    // Top bar containing greeting, notifications icons, and the search input field
+                    TopBarItems(
+                      searchController: searchController,
+                      onSearch: (query) {
+                        context.read<DashboardSearchCubit>().search(query);
                       },
                     ),
-                  ),
-                ],
-              ),
-              SearchDropdownOverlay(searchController: searchController),
-            ],
+                    // The main view area reacting to the DashBloc state to either load or show products
+                    Expanded(
+                      child: BlocConsumer<DashBloc, DashState>(
+                        listener: (context, state) {
+                          if (state is FailureLoadingProductState) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              ErrorMessageSnackBar.build(state,
+                                  context: context),
+                            );
+                          }
+                        },
+                        buildWhen: (_, current) =>
+                            current is DashInitialState ||
+                            current is LoadingProductState ||
+                            current is LoadedProductState ||
+                            current is FailureLoadingProductState,
+                        builder: (context, dashState) {
+                          if (dashState is DashInitialState ||
+                              dashState is LoadingProductState) {
+                            return const Center(
+                                child: CustomCircularProgressIndicator());
+                          }
+
+                          if (dashState is FailureLoadingProductState) {
+                            return Center(
+                              child: Column(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Icon(Icons.error_outline,
+                                      size: 48, color: context.cs.error),
+                                  const SizedBox(height: 16),
+                                  Text(dashState.error),
+                                  TextButton(
+                                    onPressed: () {
+                                      context
+                                          .read<DashBloc>()
+                                          .add(const LoadingProductsEvent());
+                                    },
+                                    child: const Text('Retry'),
+                                  ),
+                                ],
+                              ),
+                            );
+                          }
+
+                          if (dashState is LoadedProductState) {
+                            final products = dashState.products;
+                            context.read<SearchCubit>().setItems(products);
+
+                            return BlocBuilder<SearchCubit, SearchState>(
+                              builder: (context, searchState) {
+                                final isSearching =
+                                    searchState is SearchReasultState &&
+                                        searchController.text.isNotEmpty;
+
+                                final searchItems =
+                                    searchState is SearchReasultState
+                                        ? searchState.filteredItems
+                                            .whereType<ProductEntities>()
+                                            .toList()
+                                        : <ProductEntities>[];
+
+                                final displayProducts =
+                                    isSearching ? searchItems : products;
+
+                                if (isSearching && displayProducts.isEmpty) {
+                                  return EmptyProductState(
+                                    isSearching: isSearching,
+                                    searchText: searchController.text,
+                                    onPress: () {
+                                      context.read<SearchCubit>().clearSearch();
+                                      searchController.clear();
+                                    },
+                                  );
+                                }
+
+                                // Main dashboard content
+                                return RefreshIndicator(
+                                  onRefresh: _refreshDashboard,
+                                  child: SingleChildScrollView(
+                                    physics:
+                                        const AlwaysScrollableScrollPhysics(),
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        const CookTonightDashboardCard(),
+                                        const ExclusiveOffersSection(),
+                                        AllProductsSection(
+                                            products: displayProducts),
+                                      ],
+                                    ),
+                                  ),
+                                );
+                              },
+                            );
+                          }
+
+                          return const SizedBox();
+                        },
+                      ),
+                    ),
+                  ],
+                ),
+                SearchDropdownOverlay(searchController: searchController),
+              ],
+            ),
           ),
         ),
       ),
-    ),
-  );
-}
+    );
+  }
 }
