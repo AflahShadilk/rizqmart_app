@@ -5,7 +5,7 @@
 **Repository:** https://github.com/AflahShadilk/rizqmart_app  
 **Scope:** Flutter customer application — UI, UX, navigation and related integration changes.  
 **Baseline:** previously inspected `main` branch file tree and navigation sources. Confirm the actual working branch and file paths before modifying code.  
-**Current status:** M01–M03 are MERGED into the UI integration branch. M04 is VERIFIED for the agreed phone-free/offline scope, with clean analysis and all 133 tests passing; review/integration pending. Android, live-service and release certification remain outstanding.
+**Current status:** M01–M03 are MERGED into the UI integration branch. M04 is VERIFIED (re-verified 2026-12-11 on Linux, 133 tests) and awaits the owner's merge approval for PR #5. M05 is VERIFIED for an interim flat-category scope on a branch stacked on M04; its category-hierarchy criterion is BLOCKED on data/admin approval. Android, live-service and release certification remain outstanding.
 **AI backend:** Existing Gemini/Cook Tonight functionality must remain intact. New AI features belong to a separate implementation phase, unless an explicitly approved module requires them.
 
 ---
@@ -218,8 +218,8 @@ Allowed statuses: `NOT_STARTED`, `IN_PROGRESS`, `BLOCKED`, `IMPLEMENTED_UNVERIFI
 | M01 | Design foundation | `ui/m01-design-foundation` | MERGED | [PR #2](https://github.com/AflahShadilk/rizqmart_app/pull/2), merge 68e26f3; integration analysis clean and 33 tests pass. Android deferred by owner. |
 | M02 | Main and nested navigation | `ui/m02-navigation` | MERGED | [PR #3](https://github.com/AflahShadilk/rizqmart_app/pull/3), merge fdab69c; integration analysis clean and all 75 tests pass. Android deferred by owner. |
 | M03 | Splash, onboarding, authentication | `ui/m03-auth` | MERGED | [PR #4](https://github.com/AflahShadilk/rizqmart_app/pull/4), merge 05b469f; integration analysis clean and all 106 tests pass. Android/live-service checks unrun. |
-| M04 | Home dashboard and notifications | `ui/m04-home` | VERIFIED | Clean analysis, all 133 tests pass, offline browser inspection; review reference below. Android/live-service checks unrun. |
-| M05 | Explore, category hierarchy, search & filters | `ui/m05-discovery` | NOT_STARTED | NOT_RUN |
+| M04 | Home dashboard and notifications | `ui/m04-home` | VERIFIED | [PR #5](https://github.com/AflahShadilk/rizqmart_app/pull/5) open; re-verified on Linux 2026-12-11 (clean analysis, 133 tests). Merge awaits owner approval. Android/live-service checks unrun. |
+| M05 | Explore, category hierarchy, search & filters | `ui/m05-discovery` | VERIFIED (interim flat scope) | Clean analysis, all 154 tests pass (21 new). Hierarchy/subcategory chips BLOCKED: no subcategory data in Firestore. Stacked on M04; review pending. Android/live-service/browser checks unrun. |
 | M06 | Product details, reviews, wishlist | `ui/m06-product` | NOT_STARTED | NOT_RUN |
 | M07 | Cart, checkout, coupon, address | `ui/m07-checkout` | NOT_STARTED | NOT_RUN |
 | M08 | Payment, saved cards and wallet | `ui/m08-payment-wallet` | NOT_STARTED | NOT_RUN |
@@ -228,8 +228,8 @@ Allowed statuses: `NOT_STARTED`, `IN_PROGRESS`, `BLOCKED`, `IMPLEMENTED_UNVERIFI
 | M11 | Rizq AI interface and existing Cook Tonight | `ui/m11-rizq-ai` | NOT_STARTED | NOT_RUN |
 | M12 | Integration, regression and release readiness | `ui/m12-release-qa` | NOT_STARTED | NOT_RUN |
 
-**Next module:** M05 — Explore and discovery, after M04 review/integration. Inspect category/admin schema before planning hierarchy changes.
-**Active module:** M04 verified; awaiting review/integration into the UI integration branch.
+**Next module:** M06 — Product details, reviews and wishlist, after M04 and M05 are merged into the integration branch.
+**Active module:** M05 verified for the interim flat-category scope; awaiting M04 merge approval, then M05 review/integration. Category hierarchy needs an owner decision on schema/admin changes.
 **Integration branch:** `feature/rizqmart-v2-ui`, M03 merge 05b469f144b129fc427d95956e25357a2d511bc0 plus this verification record.
 **Known blockers:** M01 source gate blockers are resolved. Android emulator startup requires a hypervisor driver; the Android debug build failed from insufficient disk space. Android runtime, authenticated service integration and release checks remain outstanding; Chrome validation does not certify Android.
 
@@ -953,6 +953,85 @@ Initial widget failures exposed scrolling/layout assumptions, tooltip finder typ
 - Opened and attached [draft PR #5](https://github.com/AflahShadilk/rizqmart_app/pull/5), targeting feature/rizqmart-v2-ui at `8a73d0a7f2a3107335188057de7e2d1c3a529d5d`. Review pending; M04 remains VERIFIED, not MERGED.
 - Final source gate: no analyzer issues, all 133 tests pass, all 38 Dart files format clean, whitespace clean. Browser/Android/live-service scope and limitations are recorded above. The follow-up commit changes only this review reference.
 - main and origin/main remain `b57ebe1c197ce36a1b632f699959b618274c810b`. Next: authorised M04 review/integration and integration verification, then M05 schema/discovery audit from the clean integration branch.
+
+---
+
+### 2026-12-11 21:25 IST — M04 re-verification and M05 Explore/discovery
+
+**Status:** M04 VERIFIED, merge pending owner approval. M05 VERIFIED for the interim flat-category scope; hierarchy criterion BLOCKED.
+**Branch / base:** `ui/m05-discovery`, created from `ui/m04-home` at `d808842c67777b8dfa276bed2ee7363e8951a72d` (stacked) because the M04 merge into the integration branch was not authorised in this session. Rebase or retarget is not needed once PR #5 merges: the M05 PR targets `feature/rizqmart-v2-ui` and will then show only M05 commits.
+**Environment:** cloud Linux container, Flutter 3.38.0 / Dart 3.10.0 (same versions as earlier Windows runs). The gitignored `.env` asset is absent in a fresh clone, so an empty placeholder `.env` was created locally (not committed) to let `flutter test` build the asset bundle.
+
+**M04 re-verification (PR #5 head d808842)**
+
+- flutter pub get PASS; flutter analyze PASS (no issues); flutter test PASS (all 133).
+- Merging PR #5 into `feature/rizqmart-v2-ui` was blocked by the session's automated safety check; the owner was asked to approve the merge. No merge was performed and main is unchanged.
+
+**M05 schema gate (inspected, no data/domain/schema changes)**
+
+- `categories` documents: id plus `name`/`categoryName` and an image under several legacy keys (`logoUrl`, `image`, `categoryImage`, ...). No parent or subcategory field.
+- `products` documents: flat `category` string matched by name, `brand`, `discount` (product level), `variantDetails[]` with `unitName`, `unitType`, `mrp`, `quantity`, `imageUrls`; optional `rating`/`reviewCount`. No subcategory, product type, created date or sales count.
+- Queries: `getAllProducts` streams the whole `products` collection; no paging, so client-side filtering covers the full catalog. No new Firestore index is needed.
+- Hierarchy (Main -> Subcategory -> Product type) therefore cannot be built from real data. Subcategory and product-type chips are omitted rather than faked. Enabling them needs an additive `parentId`/`subcategory` field, admin CRUD in rizqmart_admin and an owner-approved migration plan.
+
+**Completed scope (interim flat categories)**
+
+- Explore landing: sticky title and search, responsive category grid built from the categories collection plus any product-only (legacy) category, real per-category product counts and images with fallback. Search is debounced (300 ms), matches name/brand/category, shows inline result cards with a count and a distinct no-results state. The fragile overlay dropdown with a hardcoded offset was removed.
+- Category browser (existing `productByCategory` route and argument contract unchanged): left sidebar (88 dp phone, 112 dp at 600+) with image, label, selected indicator and selected semantics; it scrolls independently and switching category does not push a route. Below 360 dp or above 1.3x text it becomes a horizontal category chip bar.
+- Sticky result header: product count, sort menu (Featured, price low/high, biggest discount, top rated using only reviewed ratings), filter button with active-count badge, removable active-filter chips and Clear all.
+- Filter sheet built only from loaded fields: in stock only, on offer only (real discount), brand and pack size (only shown when more than one option). Category change resets brand/pack size but keeps stock/offer/sort/search. Empty category ("No products in X yet") is distinct from zero filtered results ("No matching products" with Clear filters and search).
+- One card per product; the pack-size filter selects the matching variant, which is passed to the shared card, cart button and details route. Search within the category is debounced and combines with filters. State is held by the page's `FilterCubit`, so returning from details keeps category, filters, sort and search.
+- Shared `ProductCard` now accepts any `ShowProductEntities` and an optional `variantIndex` (default 0, so Home/See All callers are unchanged). Its validated price/stock/image parsing moved to `VariantValues` and is reused by discovery sorting/filtering.
+- `ExploreBloc`: the three load handlers share one path that turns stream errors into a retryable failure state and ignores results from superseded requests. Events, states and DI registration unchanged.
+- Cart/wishlist errors are shown on the active category route. No data, domain repository, Firestore, admin, native, dependency or routing changes.
+
+**Changed files**
+
+| File | Change |
+|---|---|
+| `lib/features/domain/utils/product/variant_values.dart` | New validated variant price/MRP/discount/stock/image/unit values. |
+| `lib/features/presentation/pages/main/dashboard/product_card.dart` | Accepts ShowProductEntities and variantIndex; uses VariantValues. |
+| `lib/features/presentation/bloc/main/explore/explore_bloc.dart` | Shared load path, error handling, stale-request guard. |
+| `lib/features/presentation/cubits/productbycategory/catalog_filter.dart` | New category options, filter/sort/search over the loaded catalog. |
+| `lib/features/presentation/cubits/productbycategory/filter_cubit.dart`, `filter_state.dart` | Category selection, stock/offer filters, sort and query; compatible `applyFilter`. |
+| `lib/features/presentation/cubits/productbycategory/filteritem/filter_cubit.dart`, `filter_state.dart` | Draft stock/offer toggles in the sheet. |
+| `lib/features/presentation/pages/main/explore/explore_page.dart` | Landing redesign, debounced inline search, recovery states. |
+| `lib/features/presentation/pages/main/explore/product_by_category_page.dart` | Sidebar/chip browser, sticky filter bar, empty/no-match states. |
+| `lib/features/presentation/pages/main/explore/filter_bottom_sheet.dart` | Themed sheet with real-field filters. |
+| `lib/features/presentation/pages/main/explore/widgets/explore_category_grid.dart` | Responsive tiles with counts and semantics. |
+| `lib/features/presentation/pages/main/explore/widgets/filtered_product_grid.dart` | Lazy natural-height rows of shared product cards. |
+| `lib/features/presentation/pages/main/explore/widgets/category_sidebar.dart` | New sidebar and narrow-screen chip bar. |
+| `lib/features/presentation/pages/main/explore/widgets/discovery_filter_bar.dart` | New count/sort/filter/active-chip header. |
+| `lib/features/presentation/pages/main/explore/widgets/explore_search_dropdown.dart` | Deleted; replaced by inline results. |
+| `test/helpers/explore_test_app.dart` | Offline explore repository, fixtures and harness reusing Home cart/wishlist fixtures. |
+| `test/explore_filter_test.dart` | Seven filter/sort/cubit/bloc unit tests. |
+| `test/explore_discovery_test.dart` | 14 widget scenarios. |
+| `PROJECT_MEMORY.md` | Status, evidence and handover. |
+
+**Verification — 2026-12-11, Linux container / Flutter 3.38.0 / Dart 3.10.0**
+
+| Check | Actual result |
+|---|---|
+| Pre-edit baseline (M04 head) | PASS: pub get, analysis clean, all 133 tests. |
+| Formatting | PASS: `dart format --output=none --set-exit-if-changed` on all 18 changed/added Dart files, zero changes. |
+| flutter analyze --no-pub | PASS: no issues (3.5 s). |
+| flutter test --no-pub | PASS: all 154 tests (133 existing plus 21 new), no skips. |
+| Widget scenarios | PASS: landing counts incl. empty and legacy categories and route argument; debounced landing search, results and clear; landing failure/retry; sidebar selection semantics, in-place switching without routes, sort retained across categories, empty category; filter sheet apply, badge, chip removal, no-match and clear; pack-size variant passed to details and state kept after back; debounced in-category search across category change; confirmed cart add; 320 px at 200% text in light/dark (chip bar, scroll, sheet) and landing; 360 px sidebar scroll; 900 px wide sidebar and multi-column grid. |
+| git diff --check | PASS. |
+| Browser / Android / live Firestore | NOT_RUN: no device or safe test project in this session; owner previously deferred Android. |
+
+Initial test failures were test-side (lazy rows off screen, an extra matching chip, an uninitialised fixture cart, a menu tap warning) plus one real layout bug: the filter sheet header squeezed its title at 320 px / 200% text, fixed by letting the header wrap.
+
+**Known limits**
+
+- On phones narrower than about 420 dp the sidebar leaves room for one product column, because the shared quantity control needs about 148 dp per card with 48 dp touch targets. A compact shared quantity control could allow two columns; it belongs with the shared card work in M06.
+- Popularity and newest sorts are omitted (no sales or created-date fields). Hierarchy chips are omitted (no data).
+
+**Next action**
+
+1. Owner: approve merging PR #5 (M04) into `feature/rizqmart-v2-ui`; then review/merge the M05 PR into the same branch and re-run the integration gate. Never main.
+2. Owner decision for the hierarchy: approve an additive subcategory schema plus admin work, or accept the flat-category scope for this UI programme.
+3. Then start M06 from the updated integration branch.
 
 ---
 
