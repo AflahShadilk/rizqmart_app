@@ -1,30 +1,16 @@
 import 'package:flutter/material.dart';
-import 'package:rizqmart/core/theme/context_theme.dart';
-import 'package:rizqmart/features/presentation/widgets/page_reusable_widgets/responsive_wrapper.dart';
+import 'package:rizqmart/features/presentation/widgets/common/app_state_view.dart';
 
-// ---------------- Not Found Page ----------------
-
-/// A fallback page displayed when a requested route or product is not found.
 class NotFoundPage extends StatelessWidget {
-  
-  // ---------------- Constructor ----------------
-
   const NotFoundPage({super.key});
-
-  // ---------------- Build Method ----------------
 
   @override
   Widget build(BuildContext context) {
-    return ResponsiveWrapper(
-      child: Scaffold(
-        body: Center(
-          child: Text(
-            "404 - Page Not Found!",
-            style: context.ts.titleMedium?.copyWith(
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-        ),
+    return const Scaffold(
+      body: AppStateView(
+        icon: Icons.search_off_outlined,
+        title: '404 - Page Not Found!',
+        message: 'The page or product you requested is unavailable.',
       ),
     );
   }

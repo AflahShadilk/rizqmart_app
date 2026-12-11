@@ -53,7 +53,7 @@ class SettingsAppearanceSection extends StatelessWidget {
           onChanged: (value) {
             context.read<ThemeCubit>().toggleTheme();
           },
-          activeColor: context.cs.primary,
+          activeThumbColor: context.cs.primary,
           inactiveThumbColor: Colors.grey,
         );
       },

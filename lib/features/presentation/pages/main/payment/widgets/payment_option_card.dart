@@ -57,10 +57,13 @@ class PaymentOptionCard extends StatelessWidget {
                 InkWell(
                   onTap: () {
                     if (!isInsufficient) {
-                      context.read<PaymentSelectionCubit>().selectPayment(value);
+                      context
+                          .read<PaymentSelectionCubit>()
+                          .selectPayment(value);
                     } else {
                       ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(content: Text('Insufficient wallet balance')),
+                        const SnackBar(
+                            content: Text('Insufficient wallet balance')),
                       );
                     }
                   },
@@ -68,7 +71,9 @@ class PaymentOptionCard extends StatelessWidget {
                   child: Container(
                     decoration: BoxDecoration(
                       border: Border.all(
-                        color: isSelected ? context.cs.primary : context.cs.outlineVariant,
+                        color: isSelected
+                            ? context.cs.primary
+                            : context.cs.outlineVariant,
                         width: isSelected ? 2 : 1.5,
                       ),
                       borderRadius: BorderRadius.circular(12),
@@ -86,7 +91,8 @@ class PaymentOptionCard extends StatelessWidget {
                           decoration: BoxDecoration(
                             color: isSelected
                                 ? context.cs.primary.withValues(alpha: 0.15)
-                                : context.cs.outlineVariant.withValues(alpha: 0.1),
+                                : context.cs.outlineVariant
+                                    .withValues(alpha: 0.1),
                             borderRadius: BorderRadius.circular(12),
                           ),
                           child: Icon(
@@ -107,7 +113,8 @@ class PaymentOptionCard extends StatelessWidget {
                                 style: context.ts.bodyLarge?.copyWith(
                                   fontWeight: FontWeight.bold,
                                   color: isInsufficient
-                                      ? context.cs.onSurface.withValues(alpha: 0.4)
+                                      ? context.cs.onSurface
+                                          .withValues(alpha: 0.4)
                                       : null,
                                 ),
                               ),
@@ -115,7 +122,9 @@ class PaymentOptionCard extends StatelessWidget {
                               Text(
                                 'Balance: ₹${balance.toStringAsFixed(2)}',
                                 style: context.ts.bodySmall?.copyWith(
-                                  color: isInsufficient ? context.cs.error : context.cs.primary,
+                                  color: isInsufficient
+                                      ? context.cs.error
+                                      : context.cs.primary,
                                   fontWeight: FontWeight.bold,
                                 ),
                               ),
@@ -124,7 +133,8 @@ class PaymentOptionCard extends StatelessWidget {
                                 description,
                                 style: context.ts.labelSmall?.copyWith(
                                   color: (isInsufficient
-                                          ? context.cs.onSurface.withValues(alpha: 0.4)
+                                          ? context.cs.onSurface
+                                              .withValues(alpha: 0.4)
                                           : context.cs.primary)
                                       .withValues(alpha: 0.7),
                                 ),
@@ -132,16 +142,7 @@ class PaymentOptionCard extends StatelessWidget {
                             ],
                           ),
                         ),
-                        if (!isInsufficient)
-                          Radio<String>(
-                            value: value,
-                            groupValue: state.selectedPayment,
-                            onChanged: (val) {
-                              if (val != null) {
-                                context.read<PaymentSelectionCubit>().selectPayment(val);
-                              }
-                            },
-                          ),
+                        if (!isInsufficient) Radio<String>(value: value),
                       ],
                     ),
                   ),
@@ -186,7 +187,8 @@ class PaymentOptionCard extends StatelessWidget {
           child: Container(
             decoration: BoxDecoration(
               border: Border.all(
-                color: isSelected ? context.cs.primary : context.cs.outlineVariant,
+                color:
+                    isSelected ? context.cs.primary : context.cs.outlineVariant,
                 width: isSelected ? 2 : 1.5,
               ),
               borderRadius: BorderRadius.circular(12),
@@ -238,15 +240,7 @@ class PaymentOptionCard extends StatelessWidget {
                     ],
                   ),
                 ),
-                Radio<String>(
-                  value: value,
-                  groupValue: state.selectedPayment,
-                  onChanged: (val) {
-                    if (val != null) {
-                      context.read<PaymentSelectionCubit>().selectPayment(val);
-                    }
-                  },
-                ),
+                Radio<String>(value: value),
               ],
             ),
           ),

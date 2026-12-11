@@ -1,20 +1,12 @@
 import 'package:flutter/material.dart';
-import 'package:rizqmart/core/theme/context_theme.dart';
+import 'package:rizqmart/features/presentation/widgets/buttons/reusable_main_button.dart';
 
-// ---------------- Custom Elevated Button ----------------
-
-/// A reusable generic elevated button. It replaces the old elevatedButton() top-level function.
 class CustomElevatedButton extends StatelessWidget {
-  
-  // ---------------- Variables / Parameters ----------------
-
   final double fontSize;
   final VoidCallback? onPress;
   final Color color;
   final EdgeInsetsGeometry? padding;
   final String content;
-
-  // ---------------- Constructor ----------------
 
   const CustomElevatedButton({
     super.key,
@@ -25,28 +17,21 @@ class CustomElevatedButton extends StatelessWidget {
     required this.content,
   });
 
-  // ---------------- Build Method ----------------
-
   @override
   Widget build(BuildContext context) {
-    return ElevatedButton(
-      onPressed: onPress,
-      style: ElevatedButton.styleFrom(
-        backgroundColor: color,
-        padding: padding ?? const EdgeInsets.symmetric(horizontal: 100, vertical: 14),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(12),
-        ),
-        elevation: 6,
-      ),
-      child: Text(
-        content,
-        style: context.ts.bodyLarge?.copyWith(
-          fontSize: fontSize * 0.85,
-          fontWeight: FontWeight.w600,
-          color: Colors.white,
+    final theme = Theme.of(context);
+    return Theme(
+      data: theme.copyWith(
+        elevatedButtonTheme: ElevatedButtonThemeData(
+          style: theme.elevatedButtonTheme.style?.copyWith(
+            padding: padding == null ? null : WidgetStatePropertyAll(padding),
+            textStyle: WidgetStatePropertyAll(
+              theme.textTheme.labelLarge?.copyWith(fontSize: fontSize * 0.85),
+            ),
+          ),
         ),
       ),
+      child: MainButton(label: content, onPress: onPress, color: color),
     );
   }
-}
+}
