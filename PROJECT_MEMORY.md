@@ -5,7 +5,7 @@
 **Repository:** https://github.com/AflahShadilk/rizqmart_app  
 **Scope:** Flutter customer application — UI, UX, navigation and related integration changes.  
 **Baseline:** previously inspected `main` branch file tree and navigation sources. Confirm the actual working branch and file paths before modifying code.  
-**Current status:** M01–M05 are MERGED into the UI integration branch (M05 for the interim flat-category scope; hierarchy BLOCKED on data/admin approval). M06 is VERIFIED in its module PR. Android, live-service and release certification remain outstanding.
+**Current status:** M01–M06 are MERGED into the UI integration branch (M05 for the interim flat-category scope; hierarchy BLOCKED on data/admin approval). M07 is IN_PROGRESS. Android, live-service and release certification remain outstanding.
 **AI backend:** Existing Gemini/Cook Tonight functionality must remain intact. New AI features belong to a separate implementation phase, unless an explicitly approved module requires them.
 
 ---
@@ -220,17 +220,17 @@ Allowed statuses: `NOT_STARTED`, `IN_PROGRESS`, `BLOCKED`, `IMPLEMENTED_UNVERIFI
 | M03 | Splash, onboarding, authentication | `ui/m03-auth` | MERGED | [PR #4](https://github.com/AflahShadilk/rizqmart_app/pull/4), merge 05b469f; integration analysis clean and all 106 tests pass. Android/live-service checks unrun. |
 | M04 | Home dashboard and notifications | `ui/m04-home` | MERGED | [PR #5](https://github.com/AflahShadilk/rizqmart_app/pull/5), merge e7f976c (owner approved 2026-12-11); integration analysis clean and all 133 tests pass. Android/live-service checks unrun. |
 | M05 | Explore, category hierarchy, search & filters | `ui/m05-discovery` | MERGED (interim flat scope) | [PR #6](https://github.com/AflahShadilk/rizqmart_app/pull/6), merge 89c217b; integration analysis clean and all 154 tests pass. Hierarchy/subcategory chips BLOCKED: no subcategory data. Android/live-service checks unrun. |
-| M06 | Product details, reviews, wishlist | `ui/m06-product` | VERIFIED | Clean analysis, all 168 tests pass (14 new). Module PR open; merges under the owner's standing approval. Android/live-service checks unrun. |
-| M07 | Cart, checkout, coupon, address | `ui/m07-checkout` | NOT_STARTED | NOT_RUN |
+| M06 | Product details, reviews, wishlist | `ui/m06-product` | MERGED | [PR #7](https://github.com/AflahShadilk/rizqmart_app/pull/7), merge c96a266; integration analysis clean and all 168 tests pass. Android/live-service checks unrun. |
+| M07 | Cart, checkout, coupon, address | `ui/m07-checkout` | IN_PROGRESS | NOT_RUN |
 | M08 | Payment, saved cards and wallet | `ui/m08-payment-wallet` | NOT_STARTED | NOT_RUN |
 | M09 | Orders, tracking and support chat | `ui/m09-orders` | NOT_STARTED | NOT_RUN |
 | M10 | Account, settings, help and about | `ui/m10-account` | NOT_STARTED | NOT_RUN |
 | M11 | Rizq AI interface and existing Cook Tonight | `ui/m11-rizq-ai` | NOT_STARTED | NOT_RUN |
 | M12 | Integration, regression and release readiness | `ui/m12-release-qa` | NOT_STARTED | NOT_RUN |
 
-**Next module:** M07 — Cart, checkout, coupon, address, from the integration branch after M06 merges.
-**Active module:** M06 verified; merge into the integration branch next.
-**Integration branch:** `feature/rizqmart-v2-ui`, M05 merge 89c217b830e46e5365c89ec42b3bcff23b17eaa6.
+**Next module:** M08 — Payment, saved cards and wallet, after M07 merges.
+**Active module:** M07 — Cart, checkout, coupon, address (`ui/m07-checkout`, from integration c96a266).
+**Integration branch:** `feature/rizqmart-v2-ui`, M06 merge c96a26600d25fe310d1d5800ed542aa75fcc5c93.
 **Owner merge policy (2026-12-11):** merge each verified module PR into the integration branch without asking, then continue with the next module. Never merge into main.
 **Known blockers:** M01 source gate blockers are resolved. Android emulator startup requires a hypervisor driver; the Android debug build failed from insufficient disk space. Android runtime, authenticated service integration and release checks remain outstanding; Chrome validation does not certify Android.
 
@@ -1090,6 +1090,14 @@ Initial test failures were test-side (lazy rows off screen, an extra matching ch
 | Not run | Multi-image gallery swipe with real network images (widget tests cannot load network images, so fixtures have none); browser, Android, live Firestore. |
 
 **Next action:** merge the M06 PR into the integration branch, verify, then start M07 (cart, checkout, coupons, addresses).
+
+---
+
+### 2026-12-11 22:20 IST — M06 integration
+
+- PR #7 merged into feature/rizqmart-v2-ui under the owner's standing approval: `c96a26600d25fe310d1d5800ed542aa75fcc5c93`.
+- Integration gate (Linux, Flutter 3.38.0): analysis PASS (no issues), all 168 tests PASS. main unchanged at `b57ebe1`.
+- Next: M07 on `ui/m07-checkout` from this commit.
 
 ---
 
