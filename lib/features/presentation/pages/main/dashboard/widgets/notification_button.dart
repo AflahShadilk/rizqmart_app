@@ -1,94 +1,52 @@
-
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:rizqmart/core/theme/context_theme.dart';
 import 'package:rizqmart/features/presentation/bloc/notification/notification_bloc.dart';
 import 'package:rizqmart/features/presentation/bloc/notification/notification_state.dart';
-import 'package:rizqmart/features/presentation/pages/main/dashboard/widgets/notification_dropdown.dart';
+import 'package:rizqmart/features/presentation/widgets/common/page_responsive.dart';
+import 'notification_dropdown.dart';
 
-/// A circular button showing a notification bell icon and an unread badge, which toggles a dropdown on tap.
-class NotificationButton extends StatefulWidget {
+class NotificationButton extends StatelessWidget {
   const NotificationButton({super.key});
 
-  @override
-  State<NotificationButton> createState() => _NotificationButtonState();
-}
-
-class _NotificationButtonState extends State<NotificationButton> {
-  final OverlayPortalController _overlayController = OverlayPortalController();
-
-  @override
-  Widget build(BuildContext context) {
-    return OverlayPortal(
-      controller: _overlayController,
-      overlayChildBuilder: (context) {
-        return Positioned(
-          top: 130, 
-          right: 70, 
-          child: Material(
-            elevation: 8,
-            borderRadius: const BorderRadius.all(Radius.circular(12)),
-            child: NotificationDropdown(
-              onClose: () => _overlayController.hide(),
-            ),
-          ),
-        );
-      },
-      child: GestureDetector(
-        onTap: () {
-          _overlayController.toggle();
-        },
-        child: Container(
-          width: 40,
-          height: 40,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            color: context.cs.surfaceContainerHighest,
-          ),
-          child: Stack(
-            alignment: Alignment.center,
-            clipBehavior: Clip.none,
-            children: [
-              Icon(
-                Icons.notifications_none_rounded,
-                color: context.cs.primary,
-                size: 24,
-              ),
-              BlocBuilder<NotificationBloc, NotificationState>(
-                builder: (context, state) {
-                  if (state is NotificationLoadedState && state.unreadCount > 0) {
-                    return Positioned(
-                      top: 4,
-                      right: 6,
-                      child: Container(
-                        padding: const EdgeInsets.all(4),
-                        decoration: BoxDecoration(
-                          color: context.cs.error,
-                          shape: BoxShape.circle,
-                        ),
-                        constraints: const BoxConstraints(
-                          minWidth: 8,
-                          minHeight: 8,
-                        ),
-                        child: Text(
-                           state.unreadCount > 9 ? '9+' : state.unreadCount.toString(),
-                           style: TextStyle(
-                             color: context.cs.onError,
-                             fontSize: 8,
-                             fontWeight: FontWeight.bold,
-                           ),
-                           textAlign: TextAlign.center,
-                        ),
-                      ),
-                    );
-                  }
-                  return const SizedBox.shrink();
-                },
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
+  void _show(BuildContext context) {
+    FocusScope.of(context).unfocus();
+    final bloc = context.read<NotificationBloc>();
+    Widget preview(BuildContext modalContext) => BlocProvider.value(
+        value: bloc,
+        child:
+            NotificationDropdown(onClose: () => Navigator.pop(modalContext)));
+    if (Responsive.isMobile(context)) {
+      showModalBottomSheet<void>(
+          context: context,
+          isScrollControlled: true,
+          useSafeArea: true,
+          builder: (modalContext) => FractionallySizedBox(
+              heightFactor: 0.85, child: preview(modalContext)));
+    } else {
+      showDialog<void>(
+          context: context,
+          builder: (modalContext) => Dialog(
+              alignment: Alignment.topRight,
+              child: SizedBox(
+                  width: 420,
+                  height: math.min(MediaQuery.sizeOf(context).height * .8, 600),
+                  child: preview(modalContext))));
+    }
   }
+
+  @override
+  Widget build(BuildContext context) =>
+      BlocBuilder<NotificationBloc, NotificationState>(
+          builder: (context, state) {
+        final count = state is NotificationLoadedState ? state.unreadCount : 0;
+        return IconButton(
+            tooltip: 'Notifications, $count unread',
+            onPressed: () => _show(context),
+            icon: ExcludeSemantics(
+                child: Badge(
+                    isLabelVisible: count > 0,
+                    label: Text(count > 99 ? '99+' : '$count'),
+                    child: const Icon(Icons.notifications_none_outlined))));
+      });
 }

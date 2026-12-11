@@ -25,19 +25,23 @@ class MarkAllAsReadEvent extends NotificationEvent {
   const MarkAllAsReadEvent(this.userId);
 }
 
-
-
 class NotificationsUpdatedEvent extends NotificationEvent {
   final List<NotificationModel> notifications;
-  const NotificationsUpdatedEvent(this.notifications);
+  final int? generation;
+  const NotificationsUpdatedEvent(this.notifications, {this.generation});
 }
 
 class NotificationErrorEvent extends NotificationEvent {
   final String message;
-  const NotificationErrorEvent(this.message);
+  final int? generation;
+  const NotificationErrorEvent(this.message, {this.generation});
 }
 
 class ClearAllNotificationsEvent extends NotificationEvent {
   final String userId;
   const ClearAllNotificationsEvent(this.userId);
+}
+
+class ResetNotificationsEvent extends NotificationEvent {
+  const ResetNotificationsEvent();
 }

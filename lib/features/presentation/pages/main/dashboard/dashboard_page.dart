@@ -1,211 +1,248 @@
+import 'dart:async';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:firebase_auth/firebase_auth.dart';
-import 'package:rizqmart/features/presentation/cubits/dashboard/search/dash_board_search_cubit.dart';
-import 'package:rizqmart/features/presentation/bloc/notification/notification_bloc.dart';
-import 'package:rizqmart/features/presentation/bloc/notification/notification_event.dart';
-import 'package:rizqmart/core/theme/context_theme.dart';
+import 'package:rizqmart/core/theme/app_spacing.dart';
+import 'package:rizqmart/features/domain/entities/main/product_entities.dart';
 import 'package:rizqmart/features/presentation/bloc/main/address/address_bloc.dart';
 import 'package:rizqmart/features/presentation/bloc/main/address/address_event.dart';
-import 'package:rizqmart/features/domain/entities/main/product_entities.dart';
+import 'package:rizqmart/features/presentation/bloc/main/cart/cart_bloc.dart';
+import 'package:rizqmart/features/presentation/bloc/main/cart/cart_state.dart';
 import 'package:rizqmart/features/presentation/bloc/main/dashboard/dash_bloc.dart';
 import 'package:rizqmart/features/presentation/bloc/main/dashboard/dash_event.dart';
 import 'package:rizqmart/features/presentation/bloc/main/dashboard/dash_state.dart';
+import 'package:rizqmart/features/presentation/bloc/main/wishlist/wish_list_bloc.dart';
+import 'package:rizqmart/features/presentation/bloc/main/wishlist/wish_list_event.dart';
+import 'package:rizqmart/features/presentation/bloc/main/wishlist/wish_list_state.dart';
+import 'package:rizqmart/features/presentation/bloc/notification/notification_bloc.dart';
+import 'package:rizqmart/features/presentation/bloc/notification/notification_event.dart';
+import 'package:rizqmart/features/presentation/cubits/coupon/coupon_cubit.dart';
+import 'package:rizqmart/features/presentation/cubits/dashboard/search/dash_board_search_cubit.dart';
+import 'package:rizqmart/features/presentation/cubits/navigation/navigation_cubit.dart';
 import 'package:rizqmart/features/presentation/cubits/search_bar/search_cubit.dart';
 import 'package:rizqmart/features/presentation/cubits/search_bar/search_state.dart';
-import 'package:rizqmart/features/presentation/widgets/search_helper/empty_product_state.dart';
-import 'package:rizqmart/features/presentation/pages/main/dashboard/topbar_items.dart';
-import 'package:rizqmart/features/presentation/widgets/bloc%20helper/circular_progress.dart';
-import 'package:rizqmart/features/presentation/widgets/bloc%20helper/scaffold_error.dart';
+import 'package:rizqmart/features/presentation/widgets/common/app_state_view.dart';
+import 'package:rizqmart/features/presentation/widgets/page_reusable_widgets/offer_banner_widget.dart';
 import 'package:rizqmart/features/presentation/widgets/page_reusable_widgets/responsive_wrapper.dart';
-import 'package:rizqmart/features/presentation/pages/main/dashboard/widgets/search_dropdown_overlay.dart';
-import 'package:rizqmart/features/presentation/pages/main/dashboard/widgets/exclusive_offers_section.dart';
-import 'package:rizqmart/features/presentation/pages/main/dashboard/widgets/all_products_section.dart';
-import 'package:rizqmart/features/presentation/pages/main/dashboard/widgets/cook_tonight_dashboard_card.dart';
+import 'topbar_items.dart';
+import 'widgets/all_products_section.dart';
+import 'widgets/cook_tonight_dashboard_card.dart';
+import 'widgets/exclusive_offers_section.dart';
+import 'widgets/home_categories.dart';
 
-// ---------------- Controllers & Classes ----------------
-
-/// The primary home screen widget of the app showcasing products, offers, and a search interface.
-class DashboardPage extends StatefulWidget {
-  const DashboardPage({super.key});
-
+class DashboardPage extends StatelessWidget {
+  final FirebaseAuth? auth;
+  const DashboardPage({super.key, this.auth});
   @override
-  State<DashboardPage> createState() => _DashboardPageState();
+  Widget build(BuildContext context) => BlocProvider(
+      create: (context) =>
+          DashboardSearchCubit(searchCubit: context.read<SearchCubit>()),
+      child: _DashboardView(auth: auth));
 }
 
-class _DashboardPageState extends State<DashboardPage> {
-  // ---------------- Variables ----------------
-  final TextEditingController searchController = TextEditingController();
+class _DashboardView extends StatefulWidget {
+  final FirebaseAuth? auth;
+  const _DashboardView({this.auth});
+  @override
+  State<_DashboardView> createState() => _DashboardViewState();
+}
 
-  // ---------------- Init State ----------------
+class _DashboardViewState extends State<_DashboardView> {
+  final _searchController = TextEditingController();
+  final _scrollController = ScrollController();
+  List<ProductEntities>? _products;
+  Completer<void>? _refreshCompleter;
+  late final DashBloc _dashboard;
+  late final WishListBloc _wishlist;
+  late final NotificationBloc _notifications;
+  late final FirebaseAuth _auth;
+
   @override
   void initState() {
     super.initState();
-    context.read<DashBloc>().add(const LoadingProductsEvent());
-    context.read<AddressBloc>().add(GetCurrentLocationEvent());
-
-    final user = FirebaseAuth.instance.currentUser;
+    _auth = widget.auth ?? FirebaseAuth.instance;
+    _dashboard = context.read<DashBloc>();
+    _wishlist = context.read<WishListBloc>();
+    _notifications = context.read<NotificationBloc>();
+    if (_dashboard.state is LoadedProductState) {
+      _setCatalog((_dashboard.state as LoadedProductState).products);
+    }
+    _dashboard.add(const LoadingProductsEvent());
+    final user = _auth.currentUser;
     if (user != null) {
-      context.read<NotificationBloc>().add(LoadNotificationsEvent(user.uid));
+      context.read<AddressBloc>().add(LoadAddressesEvent(userId: user.uid));
+      _wishlist.add(GetAllWishListEvent());
+      _notifications.add(LoadNotificationsEvent(user.uid));
+    } else {
+      _wishlist.add(ResetWishListEvent());
+      _notifications.add(const ResetNotificationsEvent());
     }
   }
 
-  // ---------------- Dashboard Refresh Logic ----------------
-  Future<void> _refreshDashboard() async {
-    context.read<DashBloc>().add(const LoadingProductsEvent());
-    context.read<AddressBloc>().add(GetCurrentLocationEvent());
-
-    final user = FirebaseAuth.instance.currentUser;
-    if (user != null) {
-      context.read<NotificationBloc>().add(LoadNotificationsEvent(user.uid));
-    }
-
-    // Delay added to ensure the RefreshIndicator shows the spinner smoothly
-    await Future.delayed(const Duration(milliseconds: 1000));
+  void _setCatalog(List<ProductEntities> products) {
+    _products = products;
+    context.read<SearchCubit>().setItems(products);
+    context.read<DashboardSearchCubit>().search(_searchController.text);
   }
 
-  // ---------------- Dispose ----------------
+  void _showError(String message) {
+    if (context.read<NavigationCubit>().state == NavigationCubit.home &&
+        (ModalRoute.of(context)?.isCurrent ?? false)) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(message)));
+    }
+  }
+
+  Future<void> _refresh() async {
+    if (_refreshCompleter != null) return _refreshCompleter!.future;
+    final completer = Completer<void>();
+    _refreshCompleter = completer;
+    _dashboard.add(const LoadingProductsEvent());
+    unawaited(context.read<AvailableCouponCubit>().loadCoupons());
+    final user = _auth.currentUser;
+    if (user != null) _notifications.add(LoadNotificationsEvent(user.uid));
+    try {
+      await completer.future.timeout(const Duration(seconds: 15));
+    } on TimeoutException {
+      if (mounted) {
+        _showError('Refresh is taking longer than expected. Please try again.');
+      }
+    } finally {
+      if (_refreshCompleter == completer) _refreshCompleter = null;
+    }
+  }
+
   @override
   void dispose() {
-    searchController.dispose();
+    if (_refreshCompleter != null && !_refreshCompleter!.isCompleted) {
+      _refreshCompleter!.complete();
+    }
+    if (!_dashboard.isClosed) _dashboard.add(const ResetDashboardEvent());
+    if (!_wishlist.isClosed) _wishlist.add(ResetWishListEvent());
+    if (!_notifications.isClosed) {
+      _notifications.add(const ResetNotificationsEvent());
+    }
+    _searchController.dispose();
+    _scrollController.dispose();
     super.dispose();
   }
 
-  // ---------------- Build Method ----------------
-  @override
-  Widget build(BuildContext context) {
-    // Provide a localized SearchCubit instance for the Dashboard to manage its search state
-    return BlocProvider(
-      create: (ctx) => DashboardSearchCubit(
-        searchCubit: ctx.read<SearchCubit>(),
-      ),
-      // Apply responsive layout constraints for different screen sizes
-      child: Builder(
-        builder: (context) => ResponsiveWrapper(
-          child: Scaffold(
-            backgroundColor: context.cs.surface,
-            // Stack allows the dropdown overlay to appear above the main scrollable content
-            body: Stack(
-              children: [
-                Column(
-                  children: [
-                    // Top bar containing greeting, notifications icons, and the search input field
-                    TopBarItems(
-                      searchController: searchController,
-                      onSearch: (query) {
-                        context.read<DashboardSearchCubit>().search(query);
-                      },
-                    ),
-                    // The main view area reacting to the DashBloc state to either load or show products
-                    Expanded(
-                      child: BlocConsumer<DashBloc, DashState>(
-                        listener: (context, state) {
-                          if (state is FailureLoadingProductState) {
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              ErrorMessageSnackBar.build(state,
-                                  context: context),
-                            );
-                          }
-                        },
-                        buildWhen: (_, current) =>
-                            current is DashInitialState ||
-                            current is LoadingProductState ||
-                            current is LoadedProductState ||
-                            current is FailureLoadingProductState,
-                        builder: (context, dashState) {
-                          if (dashState is DashInitialState ||
-                              dashState is LoadingProductState) {
-                            return const Center(
-                                child: CustomCircularProgressIndicator());
-                          }
-
-                          if (dashState is FailureLoadingProductState) {
-                            return Center(
-                              child: Column(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children: [
-                                  Icon(Icons.error_outline,
-                                      size: 48, color: context.cs.error),
-                                  const SizedBox(height: 16),
-                                  Text(dashState.error),
-                                  TextButton(
-                                    onPressed: () {
-                                      context
-                                          .read<DashBloc>()
-                                          .add(const LoadingProductsEvent());
-                                    },
-                                    child: const Text('Retry'),
-                                  ),
-                                ],
-                              ),
-                            );
-                          }
-
-                          if (dashState is LoadedProductState) {
-                            final products = dashState.products;
-                            context.read<SearchCubit>().setItems(products);
-
-                            return BlocBuilder<SearchCubit, SearchState>(
-                              builder: (context, searchState) {
-                                final isSearching =
-                                    searchState is SearchReasultState &&
-                                        searchController.text.isNotEmpty;
-
-                                final searchItems =
-                                    searchState is SearchReasultState
-                                        ? searchState.filteredItems
-                                            .whereType<ProductEntities>()
-                                            .toList()
-                                        : <ProductEntities>[];
-
-                                final displayProducts =
-                                    isSearching ? searchItems : products;
-
-                                if (isSearching && displayProducts.isEmpty) {
-                                  return EmptyProductState(
-                                    isSearching: isSearching,
-                                    searchText: searchController.text,
-                                    onPress: () {
-                                      context.read<SearchCubit>().clearSearch();
-                                      searchController.clear();
-                                    },
-                                  );
-                                }
-
-                                // Main dashboard content
-                                return RefreshIndicator(
-                                  onRefresh: _refreshDashboard,
-                                  child: SingleChildScrollView(
-                                    physics:
-                                        const AlwaysScrollableScrollPhysics(),
-                                    child: Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      children: [
-                                        const CookTonightDashboardCard(),
-                                        const ExclusiveOffersSection(),
-                                        AllProductsSection(
-                                            products: displayProducts),
-                                      ],
-                                    ),
-                                  ),
-                                );
-                              },
-                            );
-                          }
-
-                          return const SizedBox();
-                        },
-                      ),
-                    ),
-                  ],
-                ),
-                SearchDropdownOverlay(searchController: searchController),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
+  Widget _content(DashState state) {
+    if (_products == null) {
+      if (state is FailureLoadingProductState) {
+        return AppStateView(
+            icon: Icons.cloud_off_outlined,
+            title: 'Unable to load groceries',
+            message: 'Please check your connection and try again.',
+            isError: true,
+            actionLabel: 'Retry products',
+            onAction: () => _dashboard.add(const LoadingProductsEvent()));
+      }
+      return const Padding(
+          padding: EdgeInsets.all(48),
+          child: Center(
+              child: CircularProgressIndicator(
+                  semanticsLabel: 'Loading groceries')));
+    }
+    return BlocBuilder<SearchCubit, SearchState>(builder: (context, search) {
+      final searching = _searchController.text.trim().isNotEmpty;
+      final products = searching && search is SearchReasultState
+          ? search.filteredItems.whereType<ProductEntities>().toList()
+          : _products!;
+      return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        if (state is FailureLoadingProductState) ...[
+          Text('Unable to refresh. Showing the last loaded products.',
+              style: TextStyle(color: Theme.of(context).colorScheme.error)),
+          Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton(
+                  onPressed: () => _dashboard.add(const LoadingProductsEvent()),
+                  child: const Text('Retry products'))),
+        ],
+        if (!searching) ...[
+          const OfferBannerWidget(),
+          const SizedBox(height: 24),
+          HomeCategories(products: _products!),
+          const SizedBox(height: 24),
+          const CookTonightDashboardCard(),
+          const SizedBox(height: 24),
+          ExclusiveOffersSection(products: _products!),
+          const SizedBox(height: 24),
+        ],
+        if (products.isEmpty)
+          AppStateView(
+              icon: Icons.shopping_basket_outlined,
+              title: searching ? 'No matching products' : 'No products yet',
+              message: searching
+                  ? 'Try another product, brand or category.'
+                  : 'Please check back soon.',
+              actionLabel: searching ? 'Clear search' : 'Refresh products',
+              onAction: () {
+                if (searching) {
+                  _searchController.clear();
+                  context.read<DashboardSearchCubit>().clearSearch();
+                } else {
+                  _dashboard.add(const LoadingProductsEvent());
+                }
+              })
+        else
+          AllProductsSection(
+              products: products, auth: _auth, isSearching: searching),
+      ]);
+    });
   }
+
+  @override
+  Widget build(BuildContext context) => ResponsiveWrapper(
+          child: MultiBlocListener(
+        listeners: [
+          BlocListener<DashBloc, DashState>(listener: (context, state) {
+            if (state is LoadedProductState) _setCatalog(state.products);
+            if (state is LoadedProductState ||
+                state is FailureLoadingProductState) {
+              if (_refreshCompleter != null &&
+                  !_refreshCompleter!.isCompleted) {
+                _refreshCompleter!.complete();
+              }
+            }
+          }),
+          BlocListener<CartBloc, CartState>(listener: (context, state) {
+            if (state is CartErrorState) _showError(state.message);
+          }),
+          BlocListener<WishListBloc, WishListState>(listener: (context, state) {
+            if (state is FailureWishListState) _showError(state.message);
+          }),
+        ],
+        child: Scaffold(
+            body: BlocBuilder<DashBloc, DashState>(
+          builder: (context, state) => RefreshIndicator(
+              onRefresh: _refresh,
+              child: CustomScrollView(
+                key: const PageStorageKey('home-scroll'),
+                controller: _scrollController,
+                physics: const AlwaysScrollableScrollPhysics(),
+                slivers: [
+                  SliverToBoxAdapter(
+                      child: Center(
+                          child: ConstrainedBox(
+                              constraints: const BoxConstraints(maxWidth: 1200),
+                              child: TopBarItems(
+                                  searchController: _searchController,
+                                  auth: _auth,
+                                  onSearch: (query) => context
+                                      .read<DashboardSearchCubit>()
+                                      .search(query))))),
+                  SliverToBoxAdapter(
+                      child: Center(
+                          child: ConstrainedBox(
+                              constraints: const BoxConstraints(maxWidth: 1200),
+                              child: Padding(
+                                  padding: AppSpacing.pagePadding(
+                                      MediaQuery.sizeOf(context).width),
+                                  child: _content(state))))),
+                  const SliverToBoxAdapter(child: SizedBox(height: 24)),
+                ],
+              )),
+        )),
+      ));
 }

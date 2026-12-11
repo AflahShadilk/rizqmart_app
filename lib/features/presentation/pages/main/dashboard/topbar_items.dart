@@ -1,175 +1,191 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:rizqmart/core/theme/context_theme.dart';
+import 'package:rizqmart/features/domain/entities/main/address_entities.dart';
+import 'package:rizqmart/features/presentation/bloc/main/address/address_bloc.dart';
+import 'package:rizqmart/features/presentation/bloc/main/address/address_event.dart';
+import 'package:rizqmart/features/presentation/bloc/main/address/address_state.dart';
+import 'package:rizqmart/features/presentation/cubits/navigation/navigation_cubit.dart';
 import 'package:rizqmart/features/presentation/routes/app_routes.dart';
 import 'package:rizqmart/features/presentation/routes/app_navigation.dart';
-import 'package:rizqmart/features/presentation/cubits/navigation/navigation_cubit.dart';
-import 'package:rizqmart/features/presentation/bloc/main/address/address_bloc.dart';
-import 'package:rizqmart/features/presentation/bloc/main/address/address_state.dart';
-import 'package:rizqmart/features/presentation/bloc/main/address/address_event.dart';
-import 'package:rizqmart/features/presentation/widgets/page_reusable_widgets/image_relate/reusable_image_container.dart';
 import 'package:rizqmart/features/presentation/widgets/search_helper/search_bar.dart';
-import 'package:rizqmart/features/presentation/pages/main/dashboard/widgets/notification_button.dart';
+import 'widgets/notification_button.dart';
 
-class TopBarItems extends StatelessWidget {
+class TopBarItems extends StatefulWidget {
   final TextEditingController searchController;
-  final Function(String) onSearch;
+  final ValueChanged<String> onSearch;
+  final FirebaseAuth? auth;
   const TopBarItems(
-      {super.key, required this.searchController, required this.onSearch});
-
+      {super.key,
+      required this.searchController,
+      required this.onSearch,
+      this.auth});
   @override
-  Widget build(BuildContext context) {
-    final loggedIn = FirebaseAuth.instance.currentUser != null;
-    return Material(
-      color: context.cs.surface,
-      child: SafeArea(
-        bottom: false,
-        child: Column(children: [
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-            child: Row(children: [
-              const SizedBox(
-                  width: 32,
-                  child: Image(
-                      image: AssetImage('assets/icons_and_images/carrot.png'))),
-              const SizedBox(width: 8),
-              Expanded(
-                  child: InkWell(
-                onTap: () =>
-                    context.read<AddressBloc>().add(GetCurrentLocationEvent()),
-                child: BlocBuilder<AddressBloc, AddressState>(
-                    builder: (context, state) {
-                  final location = state is LocationLoadedState
-                      ? state.addressName ?? 'Your Location'
-                      : state is LocationLoadingState
-                          ? 'Locating...'
-                          : 'Your Location';
-                  return SizedBox(
-                      height: 48,
-                      child: Row(children: [
-                        Icon(Icons.location_on_outlined,
-                            color: context.cs.primary),
-                        const SizedBox(width: 4),
-                        Flexible(
-                            child: Text(location,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: context.ts.bodyMedium)),
-                      ]));
-                }),
-              )),
-              IconButton(
-                tooltip: 'Wishlist',
-                icon: const Icon(Icons.favorite_border_outlined),
-                onPressed: () =>
-                    Navigator.pushNamed(context, AppRoutes.wishList),
-              ),
-              const NotificationButton(),
-              loggedIn ? const ProfileButton() : const LoginButton(),
-            ]),
-          ),
-          Padding(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-              child: SearchField(
-                  controller: searchController, onChanged: onSearch)),
-        ]),
-      ),
-    );
-  }
+  State<TopBarItems> createState() => _TopBarItemsState();
 }
 
-// ---------------- User Action Widgets ----------------
+class _TopBarItemsState extends State<TopBarItems> {
+  AddressEntities? _address;
+  String? _location;
+  FirebaseAuth get _auth => widget.auth ?? FirebaseAuth.instance;
+  void _readAddresses(AddressState state) {
+    if (state is AddressesLoadedState) {
+      _address ??=
+          state.addresses.where((address) => address.isDefault).firstOrNull;
+    }
+    if (state is LocationLoadedState) _location = state.addressName;
+  }
 
-/// Builds a circular user profile button displaying the avatar or a placeholder icon.
+  @override
+  void initState() {
+    super.initState();
+    _readAddresses(context.read<AddressBloc>().state);
+  }
+
+  Future<void> _chooseAddress() async {
+    final user = _auth.currentUser;
+    if (user == null) {
+      AppNavigation.showSignIn(context);
+      return;
+    }
+    final action = await showModalBottomSheet<String>(
+        context: context,
+        useSafeArea: true,
+        builder: (sheetContext) => SingleChildScrollView(
+                child: Column(mainAxisSize: MainAxisSize.min, children: [
+              Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Text('Delivery location',
+                      style: Theme.of(context).textTheme.titleLarge)),
+              ListTile(
+                  leading: const Icon(Icons.location_on_outlined),
+                  title: const Text('Choose a saved address'),
+                  onTap: () => Navigator.pop(sheetContext, 'saved')),
+              ListTile(
+                  leading: const Icon(Icons.my_location_outlined),
+                  title: const Text('Use current location'),
+                  subtitle: const Text('Location permission may be requested.'),
+                  onTap: () => Navigator.pop(sheetContext, 'location')),
+              TextButton(
+                  onPressed: () => Navigator.pop(sheetContext),
+                  child: const Text('Cancel')),
+            ])));
+    if (!mounted) return;
+    if (action == 'saved') {
+      final address = await Navigator.pushNamed(
+          context, AppRoutes.selectAddress,
+          arguments: user.uid);
+      if (mounted && address is AddressEntities) {
+        setState(() {
+          _address = address;
+          _location = null;
+        });
+      }
+    } else if (action == 'location') {
+      context.read<AddressBloc>().add(GetCurrentLocationEvent());
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) =>
+      BlocConsumer<AddressBloc, AddressState>(listener: (context, state) {
+        if (state is AddressesLoadedState || state is LocationLoadedState) {
+          setState(() => _readAddresses(state));
+        }
+        if (state is AddressErrorState &&
+            context.read<NavigationCubit>().state == NavigationCubit.home &&
+            (ModalRoute.of(context)?.isCurrent ?? false)) {
+          ScaffoldMessenger.of(context)
+              .showSnackBar(SnackBar(content: Text(state.message)));
+        }
+      }, builder: (context, state) {
+        final theme = Theme.of(context);
+        final text = _location ??
+            (_address == null
+                ? 'Choose a delivery location'
+                : '${_address!.label} · ${_address!.address1}, ${_address!.city} ${_address!.pincode}');
+        return SafeArea(
+            bottom: false,
+            child: Padding(
+              padding: const EdgeInsets.all(12),
+              child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Row(children: [
+                      Expanded(
+                          child: Text('Rizq Mart',
+                              style: theme.textTheme.titleLarge
+                                  ?.copyWith(fontWeight: FontWeight.w700))),
+                      IconButton(
+                          tooltip: 'Wishlist',
+                          onPressed: () {
+                            if (_auth.currentUser == null) {
+                              AppNavigation.showSignIn(context);
+                              return;
+                            }
+                            Navigator.pushNamed(context, AppRoutes.wishList);
+                          },
+                          icon: const Icon(Icons.favorite_border_outlined)),
+                      const NotificationButton(),
+                      _auth.currentUser == null
+                          ? const LoginButton()
+                          : ProfileButton(auth: _auth),
+                    ]),
+                    const SizedBox(height: 4),
+                    Tooltip(
+                        message: text,
+                        child: InkWell(
+                            onTap: _chooseAddress,
+                            borderRadius: BorderRadius.circular(12),
+                            child: Padding(
+                                padding:
+                                    const EdgeInsets.symmetric(vertical: 12),
+                                child: Row(children: [
+                                  const Icon(Icons.location_on_outlined),
+                                  const SizedBox(width: 8),
+                                  Expanded(
+                                      child: Column(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
+                                          children: [
+                                        Text('Delivery location',
+                                            style: theme.textTheme.labelSmall),
+                                        Text(
+                                            state is LocationLoadingState
+                                                ? 'Finding your location…'
+                                                : text,
+                                            maxLines: 2,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: theme.textTheme.bodyMedium),
+                                      ])),
+                                  const Icon(Icons.expand_more),
+                                ])))),
+                    const SizedBox(height: 8),
+                    SearchField(
+                        controller: widget.searchController,
+                        onChanged: widget.onSearch,
+                        hint: 'Search groceries, brands or categories',
+                        padding: EdgeInsets.zero),
+                  ]),
+            ));
+      });
+}
+
 class ProfileButton extends StatelessWidget {
-  const ProfileButton({super.key});
-
+  final FirebaseAuth? auth;
+  const ProfileButton({super.key, this.auth});
   @override
-  Widget build(BuildContext context) {
-    final currentUser = FirebaseAuth.instance.currentUser;
-    final photoUrl = currentUser?.photoURL ?? '';
-
-    return GestureDetector(
-      onTap: () {
-        AppNavigation.openTab(context, NavigationCubit.account);
-      },
-      child: Container(
-        width: 48,
-        height: 48,
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          border: Border.all(
-            color: context.cs.secondary,
-            width: 2,
-          ),
-          boxShadow: [
-            BoxShadow(
-              color: context.cs.secondary.withValues(alpha: 0.3),
-              blurRadius: 8,
-              offset: const Offset(0, 2),
-            ),
-          ],
-        ),
-        child: ClipOval(
-          child: photoUrl.isNotEmpty
-              ? ProductImage(
-                  imageUrl: photoUrl,
-                  width: 48,
-                  height: 48,
-                  borderRadius: BorderRadius.circular(50),
-                )
-              : Container(
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    gradient: LinearGradient(
-                      colors: [
-                        context.cs.secondary,
-                        context.cs.secondary.withValues(alpha: 0.7),
-                      ],
-                    ),
-                  ),
-                  child: Center(
-                    child: Icon(
-                      Icons.person,
-                      color: context.cs.onSecondary,
-                      size: 20,
-                    ),
-                  ),
-                ),
-        ),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => IconButton(
+      tooltip: 'Account',
+      onPressed: () => AppNavigation.openTab(context, NavigationCubit.account),
+      icon: const Icon(Icons.person_outline));
 }
 
-/// Builds a quick login button for guest users to sign in.
 class LoginButton extends StatelessWidget {
   const LoginButton({super.key});
-
   @override
-  Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: () {
-        AppNavigation.showSignIn(context);
-      },
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(8),
-          border: Border.all(
-            color: context.cs.primary,
-            width: 1.5,
-          ),
-        ),
-        child: Text(
-          'Login',
-          style: context.ts.labelMedium?.copyWith(
-            color: context.cs.primary,
-            fontWeight: FontWeight.w600,
-          ),
-        ),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => IconButton(
+      tooltip: 'Sign in',
+      onPressed: () => AppNavigation.showSignIn(context),
+      icon: const Icon(Icons.login));
 }
