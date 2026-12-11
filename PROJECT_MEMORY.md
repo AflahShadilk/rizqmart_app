@@ -216,7 +216,7 @@ Allowed statuses: `NOT_STARTED`, `IN_PROGRESS`, `BLOCKED`, `IMPLEMENTED_UNVERIFI
 | ID | Module | Branch | Status | Verification / reference |
 |---|---|---|---|---|
 | M01 | Design foundation | `ui/m01-design-foundation` | MERGED | [PR #2](https://github.com/AflahShadilk/rizqmart_app/pull/2), merge 68e26f3; integration analysis clean and 33 tests pass. Android deferred by owner. |
-| M02 | Main and nested navigation | `ui/m02-navigation` | VERIFIED | Clean analysis, 75 tests (42 new), offline Chrome desktop/320px and large-text checks pass; awaiting PR review. Android deferred by owner. |
+| M02 | Main and nested navigation | `ui/m02-navigation` | VERIFIED | [Draft PR #3](https://github.com/AflahShadilk/rizqmart_app/pull/3), ef0b27a; clean analysis, 75 tests (42 new), offline Chrome desktop/320px and large-text checks pass. Android deferred by owner. |
 | M03 | Splash, onboarding, authentication | `ui/m03-auth` | NOT_STARTED | NOT_RUN |
 | M04 | Home dashboard and notifications | `ui/m04-home` | NOT_STARTED | NOT_RUN |
 | M05 | Explore, category hierarchy, search & filters | `ui/m05-discovery` | NOT_STARTED | NOT_RUN |
@@ -747,6 +747,16 @@ The first browser origin showed cached M01 service-worker content; checks used a
 1. Review the M02 PR targeting feature/rizqmart-v2-ui. Do not mark MERGED until review/integration and integration checks complete. Do not merge into main.
 2. After M02 integration, start M03 from the clean updated integration branch. Preserve these route/auth stack contracts while improving auth UI and first-run flows.
 3. Deferred Android/live-service/release checks remain required before release; the owner's phone-free development exception does not certify them.
+
+---
+
+### 2026-12-11 15:57 IST — M02 review reference
+
+- Implementation and verification memory committed as `ef0b27ab58a16322258ec6a0376dd00fa9d952d4` and pushed to `origin/ui/m02-navigation`.
+- Opened [draft PR #3](https://github.com/AflahShadilk/rizqmart_app/pull/3), head ui/m02-navigation, base feature/rizqmart-v2-ui at `23edca82977164d54b0536797e2a923b0e764441`. Attached the PR to this chat. Review remains pending; M02 is not merged.
+- Final tests passed all 75; formatting checked all 30 changed Dart files and whitespace is clean. Temporary loopback preview servers stopped; viewport reset and preview tab closed.
+- main and origin/main remain `b57ebe1c197ce36a1b632f699959b618274c810b`. Android/live-service/release gates remain deferred/unrun as recorded above.
+- Next: review and integrate M02 only into the UI integration branch, verify that integration, then start M03. No M03 implementation in this branch.
 
 ---
 
