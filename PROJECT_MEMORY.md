@@ -947,6 +947,15 @@ Initial widget failures exposed scrolling/layout assumptions, tooltip finder typ
 
 ---
 
+### 2026-12-11 18:48 IST — M04 review reference
+
+- Implementation and verification memory committed as `30f19990c3288e4c4ca050fee19e457fab0ec24e`, pushed to origin/ui/m04-home.
+- Opened and attached [draft PR #5](https://github.com/AflahShadilk/rizqmart_app/pull/5), targeting feature/rizqmart-v2-ui at `8a73d0a7f2a3107335188057de7e2d1c3a529d5d`. Review pending; M04 remains VERIFIED, not MERGED.
+- Final source gate: no analyzer issues, all 133 tests pass, all 38 Dart files format clean, whitespace clean. Browser/Android/live-service scope and limitations are recorded above. The follow-up commit changes only this review reference.
+- main and origin/main remain `b57ebe1c197ce36a1b632f699959b618274c810b`. Next: authorised M04 review/integration and integration verification, then M05 schema/discovery audit from the clean integration branch.
+
+---
+
 ## 9. Short prompt for starting or resuming a module
 
 Copy the following into Claude/Codex/Cursor with the repository open:
