@@ -1,102 +1,80 @@
-import 'package:rizqmart/features/presentation/routes/app_navigation.dart';
-import 'package:rizqmart/features/presentation/cubits/navigation/navigation_cubit.dart';
 import 'package:flutter/material.dart';
 import 'package:lottie/lottie.dart';
-import 'package:rizqmart/features/presentation/routes/app_routes.dart';
+import 'package:rizqmart/core/theme/app_spacing.dart';
 import 'package:rizqmart/core/theme/context_theme.dart';
-import 'package:rizqmart/features/presentation/widgets/buttons/reusable_main_button.dart';
-import 'package:rizqmart/features/presentation/widgets/extensions/sized_box.dart';
-import 'package:rizqmart/features/presentation/widgets/common/reusable_text.dart';
 import 'package:rizqmart/features/domain/entities/main/cart_entities.dart';
-import 'package:rizqmart/features/presentation/widgets/page_reusable_widgets/responsive_wrapper.dart';
+import 'package:rizqmart/features/presentation/cubits/navigation/navigation_cubit.dart';
+import 'package:rizqmart/features/presentation/routes/app_navigation.dart';
+import 'package:rizqmart/features/presentation/routes/app_routes.dart';
+import 'package:rizqmart/features/presentation/widgets/buttons/reusable_main_button.dart';
 
-// ---------------- Success Page ----------------
-
-/// A success confirmation screen shown immediately after an order is successfully placed.
+/// Confirmation shown after an order is saved.
 class SuccessPage extends StatelessWidget {
-  // ---------------- Variables ----------------
   final List<CartEntities> items;
 
-  // ---------------- Constructor ----------------
   const SuccessPage({super.key, this.items = const []});
 
-  // ---------------- Build Method ----------------
+  void _viewOrders(BuildContext context) {
+    final navigator = Navigator.of(context, rootNavigator: true);
+    AppNavigation.openTab(context, NavigationCubit.account);
+    navigator.pushNamed(AppRoutes.orders);
+  }
+
   @override
   Widget build(BuildContext context) {
-    return ResponsiveWrapper(
+    final units = items.fold<int>(0, (sum, item) => sum + item.count);
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) AppNavigation.openTab(context, NavigationCubit.home);
+      },
       child: Scaffold(
-        backgroundColor: context.cs.surface,
         body: SafeArea(
-          child: SingleChildScrollView(
-            child: Padding(
-              padding: const EdgeInsets.all(20),
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  100.h,
-
-                  // ---------------- Success Animation ----------------
-                  Center(
-                    child: Lottie.asset(
-                      'assets/lottie/Success.json',
-                      width: 250,
-                      height: 250,
-                      fit: BoxFit.contain,
+          child: Center(
+            child: SingleChildScrollView(
+              padding: context.pagePadding,
+              child: ConstrainedBox(
+                constraints:
+                    const BoxConstraints(maxWidth: AppSpacing.contentMaxWidth),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    ExcludeSemantics(
+                      child: Lottie.asset('assets/lottie/Success.json',
+                          height: 200, repeat: false),
                     ),
-                  ),
-                  30.h,
-
-                  // ---------------- Success Title ----------------
-                  Center(
-                    child: ReusableText(
-                      texts: 'Your Order has been\n          Accepted',
-                      titleSize: context.ts.headlineSmall?.copyWith(
-                        fontWeight: FontWeight.bold,
-                      ),
+                    const SizedBox(height: AppSpacing.xl),
+                    Semantics(
+                      header: true,
+                      liveRegion: true,
+                      child: Text('Order placed',
+                          textAlign: TextAlign.center,
+                          style: context.ts.headlineSmall
+                              ?.copyWith(fontWeight: FontWeight.w700)),
                     ),
-                  ),
-                  16.h,
-
-                  // ---------------- Success Description ----------------
-                  Center(
-                    child: ReusableText(
-                      texts:
-                          'Your items has been placed and is on\n        its way to being processed',
-                      titleSize: context.ts.bodyMedium?.copyWith(
-                        color: context.cs.onSurface.withValues(alpha: 0.6),
-                      ),
+                    const SizedBox(height: AppSpacing.sm),
+                    Text(
+                      units == 0
+                          ? 'You can follow its status in My orders.'
+                          : 'We received your order of '
+                              '${units == 1 ? '1 item' : '$units items'}. '
+                              'You can follow its status in My orders.',
+                      textAlign: TextAlign.center,
+                      style: context.ts.bodyLarge
+                          ?.copyWith(color: context.cs.onSurfaceVariant),
                     ),
-                  ),
-
-                  // ---------------- Action Buttons ----------------
-                  SizedBox(
-                    width: double.infinity,
-                    height: 56,
-                    child: MainButton(
-                      label: 'Track Order',
-                      onPress: () {
-                        AppNavigation.openTab(context, NavigationCubit.account);
-                        Navigator.pushNamed(context, AppRoutes.orders);
-                      },
-                      color: context.cs.primary,
-                      textColor: context.cs.surface,
+                    const SizedBox(height: AppSpacing.xxl),
+                    MainButton(
+                        label: 'View my orders',
+                        onPress: () => _viewOrders(context)),
+                    const SizedBox(height: AppSpacing.sm),
+                    TextButton(
+                      onPressed: () =>
+                          AppNavigation.openTab(context, NavigationCubit.home),
+                      child: const Text('Continue shopping'),
                     ),
-                  ),
-                  25.h,
-                  Center(
-                    child: TextButton(
-                      onPressed: () {
-                        AppNavigation.openTab(context, NavigationCubit.home);
-                      },
-                      child: Text(
-                        'Back to Home',
-                        style: context.ts.bodyMedium
-                            ?.copyWith(fontWeight: FontWeight.bold),
-                      ),
-                    ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
           ),

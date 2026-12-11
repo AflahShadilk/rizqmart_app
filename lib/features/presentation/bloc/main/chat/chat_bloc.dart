@@ -12,12 +12,20 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
   final CreateChatRoomUseCase createChatRoomUseCase;
   final GetMessagesUseCase getMessagesUseCase;
   final SendMessageUseCase sendMessageUseCase;
+  final Future<String?> Function() _deviceToken;
+
+  /// The app shares one ChatBloc, so only the most recently opened chat may
+  /// keep emitting messages.
+  String? _activeChatId;
+  int _sendFailures = 0;
 
   ChatBloc({
     required this.createChatRoomUseCase,
     required this.getMessagesUseCase,
     required this.sendMessageUseCase,
-  }) : super(ChatInitialState()) {
+    Future<String?> Function()? deviceToken,
+  })  : _deviceToken = deviceToken ?? NotificationService().getDeviceToken,
+        super(ChatInitialState()) {
     on<CreateChatRoomEvent>(_onCreateChatRoom);
     on<LoadMessagesEvent>(_onLoadMessages);
     on<SendMessageEvent>(_onSendMessage);
@@ -27,8 +35,9 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
     CreateChatRoomEvent event,
     Emitter<ChatState> emit,
   ) async {
+    _activeChatId = null;
     emit(ChatLoadingState());
-    final token = await NotificationService().getDeviceToken();
+    final token = await _deviceToken();
 
     final result = await createChatRoomUseCase(
       orderId: event.orderId,
@@ -43,7 +52,7 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
     result.fold(
       (failure) => emit(ChatErrorState(failure.message)),
       (chatId) {
-        emit(ChatInitiatedState(chatId)); 
+        emit(ChatInitiatedState(chatId));
         add(LoadMessagesEvent(chatId));
       },
     );
@@ -53,8 +62,10 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
     LoadMessagesEvent event,
     Emitter<ChatState> emit,
   ) async {
+    _activeChatId = event.chatId;
     await emit.forEach(
-      getMessagesUseCase(event.chatId),
+      getMessagesUseCase(event.chatId)
+          .takeWhile((_) => _activeChatId == event.chatId),
       onData: (result) {
         return result.fold(
           (failure) => ChatErrorState(failure.message),
@@ -77,9 +88,18 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
     );
 
     result.fold(
-      (failure) => emit(ChatErrorState('Failed to send message: ${failure.message}')),
+      (failure) {
+        final current = state;
+        // Keep the conversation on screen; the page restores the text.
+        emit(ChatMessagesLoadedState(
+          current is ChatMessagesLoadedState ? current.messages : const [],
+          sendError: 'Message not sent. Check your connection and try again.',
+          failedText: event.text,
+          failureCount: ++_sendFailures,
+        ));
+      },
       (_) {
-        // Message sent successfully, no state change needed as stream handles updates.
+        // The message stream delivers the sent message.
       },
     );
   }

@@ -1,8 +1,13 @@
-/// Base abstract class describing the asynchronous state of canceling an order.
+/// Progress of cancelling one order from its details page.
 abstract class OrderCancelState {}
 
 class OrderCancelInitial extends OrderCancelState {}
 
-class OrderCancelConfirming extends OrderCancelState {}
+class OrderCancelInProgress extends OrderCancelState {}
 
 class OrderCancelSuccess extends OrderCancelState {}
+
+class OrderCancelFailure extends OrderCancelState {
+  final String message;
+  OrderCancelFailure(this.message);
+}

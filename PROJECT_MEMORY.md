@@ -222,15 +222,16 @@ Allowed statuses: `NOT_STARTED`, `IN_PROGRESS`, `BLOCKED`, `IMPLEMENTED_UNVERIFI
 | M05 | Explore, category hierarchy, search & filters | `ui/m05-discovery` | MERGED (interim flat scope) | [PR #6](https://github.com/AflahShadilk/rizqmart_app/pull/6), merge 89c217b; integration analysis clean and all 154 tests pass. Hierarchy/subcategory chips BLOCKED: no subcategory data. Android/live-service checks unrun. |
 | M06 | Product details, reviews, wishlist | `ui/m06-product` | MERGED | [PR #7](https://github.com/AflahShadilk/rizqmart_app/pull/7), merge c96a266; integration analysis clean and all 168 tests pass. Android/live-service checks unrun. |
 | M07 | Cart, checkout, coupon, address | `ui/m07-checkout` | MERGED | [PR #8](https://github.com/AflahShadilk/rizqmart_app/pull/8), merge 1b85cb6; integration analysis clean and all 190 tests pass. Donation BLOCKED (no existing feature). Android/live-service checks unrun. |
-| M08 | Payment, saved cards and wallet | `ui/m08-payment-wallet` | VERIFIED | Branch analysis clean and all 210 tests pass; PR into integration pending merge. Wallet top-up hidden (owner decision); wallet ledger and Stripe/order atomicity need backend work. Live Stripe/Android unrun. |
-| M09 | Orders, tracking and support chat | `ui/m09-orders` | NOT_STARTED | NOT_RUN |
+| M08 | Payment, saved cards and wallet | `ui/m08-payment-wallet` | MERGED | [PR #9](https://github.com/AflahShadilk/rizqmart_app/pull/9), merge 1b183bc; integration analysis clean and all 210 tests pass. Wallet top-up hidden (owner decision); wallet ledger and Stripe/order atomicity need backend work. Live Stripe/Android unrun. |
+| M09 | Orders, tracking and support chat | `ui/m09-orders` | VERIFIED | Branch analysis clean and all 230 tests pass; PR into integration pending merge. Cancellation double-refund fixed; no fabricated delivery partner. Live Firestore/Android unrun. |
 | M10 | Account, settings, help and about | `ui/m10-account` | NOT_STARTED | NOT_RUN |
 | M11 | Rizq AI interface and existing Cook Tonight | `ui/m11-rizq-ai` | NOT_STARTED | NOT_RUN |
 | M12 | Integration, regression and release readiness | `ui/m12-release-qa` | NOT_STARTED | NOT_RUN |
 
-**Next module:** M09 — Orders, tracking and support chat, after M08 merges.
-**Active module:** M08 — Payment, saved cards and wallet (`ui/m08-payment-wallet`, from integration 1b85cb6).
-**Integration branch:** `feature/rizqmart-v2-ui`, M07 merge 1b85cb6d1db0950a1113f30068802bd9220a699a.
+**Next module:** M10 — Account, settings, help and about, after M09 merges.
+**Active module:** M09 — Orders, tracking and support chat (`ui/m09-orders`, from integration 1b183bc).
+**Integration branch:** `feature/rizqmart-v2-ui`, M08 merge 1b183bc.
+**Owner pace (2026-12-11 22:25 IST):** "do not wait, continue one after one" — run the remaining modules back to back.
 **Owner merge policy (2026-12-11):** merge each verified module PR into the integration branch without asking, then continue with the next module. Never merge into main.
 **Known blockers:** M01 source gate blockers are resolved. Android emulator startup requires a hypervisor driver; the Android debug build failed from insufficient disk space. Android runtime, authenticated service integration and release checks remain outstanding; Chrome validation does not certify Android.
 
@@ -1205,6 +1206,72 @@ Initial test failures were test-side (lazy rows off screen, an extra matching ch
 | Not run | Real Stripe test-mode payments, saved-card creation with `CardField`, Android, browser, live Firestore. |
 
 **Next action:** open the M08 PR into `feature/rizqmart-v2-ui`, merge under the owner's standing approval, verify, then start M09.
+
+---
+
+### 2026-12-11 22:25 IST — M08 integration
+
+- PR #9 merged into feature/rizqmart-v2-ui under the owner's standing approval: `1b183bc`.
+- Integration gate (Linux, Flutter 3.38.0): analysis PASS, all 210 tests PASS. main unchanged at `b57ebe1`.
+
+---
+
+### 2026-12-11 23:00 IST — M09 orders, delivery tracking and support chat
+
+**Branch:** `ui/m09-orders` from integration 1b183bc.
+
+**Defects found and fixed**
+- **Cancelling refunded twice and refunded COD.** The cancel use case credited the wallet first, then the Firestore transaction also added the total to a legacy `users.walletBalance` for every payment method; a repeated or rejected cancel had already credited the wallet. Now: eligibility is checked first, the order is cancelled in a transaction that rejects any status other than pending/confirmed/processing, and only then is a completed prepaid payment (`paymentStatus: success`) credited to the `wallets` ledger once. The legacy `users.walletBalance` increment is removed (nothing in the app reads it; admin app not audited).
+- Cancel showed success and closed the page before the result arrived; it now waits for the result for that order, shows the reason on failure and keeps the page.
+- Out-for-delivery orders could be cancelled from the app; now only pending/confirmed/processing.
+- Delivery partner was invented (random name from a fixed list, fake "4.8 ★" rating). Removed; the order has no partner data, so the page shows the saved delivery address, method and notes instead.
+- Item prices showed MRP instead of the price paid; order and invoice now use the stored `priceAtPurchase` (parsed onto the order line).
+- Bill showed "Discount" (offers + coupon) and the coupon again, so rows did not add up to the total; now Items, Delivery, Coupon, Total and "You saved".
+- Invoice used today's date instead of the order date and swallowed errors; fixed and an error message is shown.
+- Order id `substring(0, 8)` crashed on short ids; status label crashed on an empty status.
+- Chat: a failed send replaced the whole conversation with an error page (now a message, conversation kept, text restored); auto-scroll jumped to the oldest message (reversed list); the shared ChatBloc kept emitting the previously opened chat's messages into a newly opened chat (old streams now stop).
+
+**Completed**
+- Order history with Active / Completed / Cancelled tabs and counts from real statuses (refunded and failed under Cancelled; unknown statuses stay under Active with their own label), redesigned cards (date, status, item names, units, payment method, total), empty/error/retry states and pull to refresh without losing the list.
+- Order details: header (number, status, placed time, payment method and status), vertical delivery timeline built only from the stored status (Order placed, Processing, Shipped, Out for delivery, Delivered; awaiting payment, cancelled, refunded and failed explained instead of steps), delivery, products with paid prices and review on delivered orders, bill, actions (retry payment for failed Stripe payments, invoice, chat with support, email support, cancel only when eligible with refund-specific confirmation).
+- Success page: "Order placed" with item count, View my orders / Continue shopping, back returns Home.
+- Chat: "Today"/"Yesterday"/date dividers, local times, labelled bubbles, send disabled for empty text, closed-chat banner for cancelled orders pointing to email support, sign-in and load-error/retry states.
+- Removed unused `error_order.dart`, order status/tracking/delivery-partner cubits.
+
+**Not done / follow-up**
+- Reorder: not implemented (no existing support; would need catalog revalidation). Not exposed.
+- Chat opened from a notification has no order status, so a cancelled order's chat is not closed on that path.
+- `support@rizqmart.com` is the existing support address (also in Help and the invoice); not verified as a real mailbox. M10 to confirm.
+- Status timestamps are not stored, so the timeline shows no per-step times.
+- ChatBloc.close() never completes while a message listener started from a nested event is open (pre-existing; the app keeps one ChatBloc for its lifetime). Tests close it without waiting.
+
+**Changed files**
+
+| File | Change |
+|---|---|
+| `lib/features/domain/utils/order/order_progress.dart` (new) | Status labels/groups/steps, cancellable statuses, refund rule, payment labels, short id, paid unit price. |
+| `lib/features/domain/usecase/main/order/cancel_order_usecase.dart`, `lib/features/data/data_source/main/order_data_source.dart` | Eligibility, cancel-then-refund, transaction status check, legacy balance write removed. |
+| `lib/features/domain/entities/main/cart_entities.dart`, `lib/features/data/model/main/order_firestore_model.dart` | Optional `priceAtPurchase` read from order lines. |
+| `lib/features/presentation/bloc/main/order/`, `cubits/order/orders/`, `cubits/order/order cancel/` | Cancel result states per order, list kept during refresh, awaitable refresh. |
+| `lib/features/presentation/cubits/order/invoice/invoice_cubit.dart`, `support/support_cubit.dart` | Paid prices, order date, coupon-only deduction; email launch errors handled. |
+| `lib/features/presentation/pages/main/order/` (pages and widgets) | Redesign described above; new `order_section.dart`, `order_delivery_section.dart`. |
+| `lib/features/presentation/bloc/main/chat/`, `cubits/chat/chat_page_init_cubit.dart`, `pages/main/chat/` | Send failure state, stale stream stop, injectable token/user, redesign. |
+| Deleted | `error_order.dart`, `order_delivery_boy_section.dart`, `cubits/delivery/`, `cubits/order/order status/`, `cubits/order/order Tracking/`. |
+| `test/order_support_test.dart`, `test/helpers/order_test_app.dart` | 20 offline scenarios. |
+
+**Verification**
+
+| Check | Actual result |
+|---|---|
+| Baseline (integration 1b183bc) | PASS: analysis clean, 210 tests. |
+| Formatting | PASS: all changed/added Dart files, zero changes. |
+| flutter analyze | PASS: no issues. |
+| flutter test | PASS: all 230 (210 + 20). |
+| Scenarios | PASS: status mapping and cancellable rules; refund only for paid prepaid orders; shipped order cancel rejected with no write; COD cancel without refund; paid cancel refunds once and a repeat credits nothing; failed cancel never credits; failed refund reported; tabs and counts; empty tab/history, load error and retry; card opens details; details show real address/payment/paid price/bill and no partner or rating; delivered order offers review; unpaid order explains state and offers retry payment; cancel confirm/keep, success with refund message, failure keeps order; chat day dividers/times/send; failed send keeps messages and restores text; cancelled order chat closed; signed-out chat; old chat stream stops; orders list and details at 320 px and 200% text light/dark. |
+| git diff --check | PASS. |
+| Not run | Live Firestore cancellation and refund, real chat with the admin app, invoice printing on a device, email app launch, Android, browser. |
+
+**Next action:** open the M09 PR into `feature/rizqmart-v2-ui`, merge under the owner's standing approval, verify, then start M10.
 
 ---
 

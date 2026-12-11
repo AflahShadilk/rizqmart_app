@@ -3,9 +3,11 @@ import 'package:rizqmart/core/error/failures.dart';
 import 'package:rizqmart/features/domain/entities/main/wallet_transaction_entity.dart';
 import 'package:rizqmart/features/domain/repositories/main/order_repository.dart';
 import 'package:rizqmart/features/domain/repositories/main/wallet_repository.dart';
+import 'package:rizqmart/features/domain/utils/order/order_progress.dart';
 
-
-/// Use case for cancelling an active order and automatically handling necessary wallet refunds.
+/// Cancels an eligible order, then refunds a completed prepaid payment to the
+/// wallet. The order is cancelled first so a repeated or rejected request can
+/// never credit the wallet twice.
 class CancelOrderUsecase {
   final OrderRepository repository;
   final WalletRepository walletRepository;
@@ -15,28 +17,32 @@ class CancelOrderUsecase {
   Future<Either<Failure, void>> call(String orderId) async {
     final orderResult = await repository.getOrderById(orderId);
 
-    return await orderResult.fold(
+    return orderResult.fold(
       (failure) async => Left(failure),
       (order) async {
-        if (order.paymentMethod.toLowerCase() == 'stripe' || 
-            order.paymentMethod.toLowerCase() == 'wallet' ||
-            order.paymentMethod.toLowerCase() == 'saved_card') {
-          
-          final creditResult = await walletRepository.creditWallet(
-            userId: order.userId,
-            amount: order.totalCost,
-            description: 'Refund for Order #${order.orderId}',
-            referenceId: orderId,
-            type: TransactionType.refund,
-          );
-
-          return await creditResult.fold(
-            (failure) async => Left(failure),
-            (_) async => await repository.cancelOrder(orderId),
-          );
+        if (!OrderProgress.of(order.status).canCancel) {
+          return const Left(
+              ServerFailure('This order can no longer be cancelled.'));
         }
 
-        return await repository.cancelOrder(orderId);
+        final cancelResult = await repository.cancelOrder(orderId);
+        if (cancelResult.isLeft() || !refundsToWallet(order)) {
+          return cancelResult;
+        }
+
+        final creditResult = await walletRepository.creditWallet(
+          userId: order.userId,
+          amount: order.totalCost,
+          description: 'Refund for Order #${order.orderId}',
+          referenceId: orderId,
+          type: TransactionType.refund,
+        );
+        return creditResult.fold(
+          (_) => Left(ServerFailure(
+              'Order cancelled, but the wallet refund could not be added. '
+              'Contact support with order #${shortOrderId(orderId)}.')),
+          (_) => const Right(null),
+        );
       },
     );
   }

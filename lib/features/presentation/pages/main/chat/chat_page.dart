@@ -1,22 +1,20 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:rizqmart/core/theme/app_colors.dart';
+import 'package:rizqmart/core/theme/app_spacing.dart';
 import 'package:rizqmart/core/theme/context_theme.dart';
+import 'package:rizqmart/features/domain/utils/order/order_progress.dart';
 import 'package:rizqmart/features/presentation/bloc/main/chat/chat_bloc.dart';
 import 'package:rizqmart/features/presentation/bloc/main/chat/chat_state.dart';
-import 'package:rizqmart/features/presentation/cubits/chat/chat_send_cubit.dart';
 import 'package:rizqmart/features/presentation/cubits/chat/chat_page_init_cubit.dart';
+import 'package:rizqmart/features/presentation/cubits/chat/chat_send_cubit.dart';
 import 'package:rizqmart/features/presentation/pages/main/chat/widgets/chat_bubble.dart';
 import 'package:rizqmart/features/presentation/pages/main/chat/widgets/chat_cancelled_banner.dart';
 import 'package:rizqmart/features/presentation/pages/main/chat/widgets/chat_date_divider.dart';
 import 'package:rizqmart/features/presentation/pages/main/chat/widgets/chat_input_section.dart';
-import 'package:rizqmart/features/presentation/widgets/page_reusable_widgets/responsive_wrapper.dart';
+import 'package:rizqmart/features/presentation/widgets/common/app_state_view.dart';
 
-/// Main chat screen displaying messages between user and delivery partner/seller.
+/// Order support chat between the customer and the RizqMart team.
 class ChatPage extends StatefulWidget {
-
-  // ---------------- Variables ----------------
-
   final String orderId;
   final String orderDisplayId;
   final String deliveryPartnerName;
@@ -25,6 +23,9 @@ class ChatPage extends StatefulWidget {
   final String? productImage;
   final String? sellerId;
   final String orderStatus;
+
+  /// Signed-in user lookup; defaults to Firebase Auth.
+  final String? Function()? currentUserId;
 
   const ChatPage({
     super.key,
@@ -36,30 +37,30 @@ class ChatPage extends StatefulWidget {
     this.productImage,
     this.sellerId,
     this.orderStatus = 'active',
+    this.currentUserId,
   });
 
   @override
   State<ChatPage> createState() => _ChatPageState();
 }
 
-/// Manages chat dependencies, scroll controller, and message inputs.
 class _ChatPageState extends State<ChatPage> {
-
-  // ---------------- Controllers ----------------
-
-  final TextEditingController _messageController = TextEditingController();
-  final ScrollController _scrollController = ScrollController();
+  final _messageController = TextEditingController();
+  final _scrollController = ScrollController();
   late final ChatSendCubit _chatSendCubit;
   late final ChatPageInitCubit _chatPageInitCubit;
-
-  // ---------------- Init State ----------------
 
   @override
   void initState() {
     super.initState();
-    _chatSendCubit = ChatSendCubit(chatBloc: context.read<ChatBloc>());
-    _chatPageInitCubit = ChatPageInitCubit(chatBloc: context.read<ChatBloc>());
+    final chatBloc = context.read<ChatBloc>();
+    _chatSendCubit = ChatSendCubit(chatBloc: chatBloc);
+    _chatPageInitCubit = ChatPageInitCubit(
+        chatBloc: chatBloc, currentUserId: widget.currentUserId);
+    _openChat();
+  }
 
+  void _openChat() {
     _chatPageInitCubit.initChat(
       orderId: widget.orderId,
       sellerId: widget.sellerId,
@@ -68,8 +69,6 @@ class _ChatPageState extends State<ChatPage> {
       productImage: widget.productImage,
     );
   }
-
-  // ---------------- Dispose ----------------
 
   @override
   void dispose() {
@@ -80,22 +79,15 @@ class _ChatPageState extends State<ChatPage> {
     super.dispose();
   }
 
-  // ---------------- Helper Methods ----------------
-
-  /// Animates the scroll view to the latest message at the bottom.
-  void _scrollToBottom() {
-    if (_scrollController.hasClients) {
-      _scrollController.animateTo(
-        _scrollController.position.maxScrollExtent,
-        duration: const Duration(milliseconds: 300),
-        curve: Curves.easeOut,
-      );
+  /// The list is reversed, so offset 0 is the newest message.
+  void _scrollToLatest() {
+    if (_scrollController.hasClients && _scrollController.offset > 0) {
+      _scrollController.animateTo(0,
+          duration: const Duration(milliseconds: 250), curve: Curves.easeOut);
     }
   }
 
-  /// Sends the current text using [ChatSendCubit].
   void _sendMessage(String currentUserId) {
-    if (currentUserId.isEmpty) return;
     final sent = _chatSendCubit.sendMessage(
       text: _messageController.text,
       chatId: widget.orderId,
@@ -105,121 +97,146 @@ class _ChatPageState extends State<ChatPage> {
     if (sent) _messageController.clear();
   }
 
-  // ---------------- Build Method ----------------
+  void _onChatState(BuildContext context, ChatState state) {
+    if (state is! ChatMessagesLoadedState) return;
+    if (state.sendError != null) {
+      if (_messageController.text.trim().isEmpty) {
+        _messageController.text = state.failedText ?? '';
+      }
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(state.sendError!),
+        backgroundColor: context.cs.error,
+      ));
+      return;
+    }
+    WidgetsBinding.instance.addPostFrameCallback((_) => _scrollToLatest());
+  }
 
   @override
   Widget build(BuildContext context) {
-    return ResponsiveWrapper(child: Scaffold(
-      backgroundColor: context.cs.surface,
-      // ---------------- App Bar ----------------
+    final closed = OrderProgress.of(widget.orderStatus).chatClosed;
+    return Scaffold(
       appBar: AppBar(
         title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(widget.deliveryPartnerName, style: context.ts.titleMedium?.copyWith(fontWeight: FontWeight.bold)),
-            Text('Order #${widget.orderDisplayId}', style: context.ts.bodySmall),
+            Text(widget.deliveryPartnerName),
+            Text('Order #${widget.orderDisplayId}',
+                style: context.ts.bodySmall
+                    ?.copyWith(color: context.cs.onSurfaceVariant)),
           ],
         ),
-        backgroundColor: context.cs.surface,
-        elevation: 1,
-        shadowColor: context.cs.shadow.withValues(alpha: 0.1),
       ),
-      // ---------------- Chat Body ----------------
-      body: BlocConsumer<ChatBloc, ChatState>(
-        listener: (context, state) {
-          if (state is ChatMessagesLoadedState) {
-            WidgetsBinding.instance.addPostFrameCallback((_) => _scrollToBottom());
+      body: BlocBuilder<ChatPageInitCubit, ChatPageInitState>(
+        bloc: _chatPageInitCubit,
+        builder: (context, initState) {
+          if (initState.isError) {
+            return const AppStateView(
+              icon: Icons.lock_outline,
+              title: 'Sign in to chat',
+              message: 'Support chat is available after you sign in.',
+            );
           }
-        },
-        builder: (context, state) {
-          // ---------------- Loading State ----------------
-          if (state is ChatLoadingState || state is ChatInitialState) {
-            return const Center(child: CircularProgressIndicator());
-          }
-
-          // ---------------- Error State ----------------
-          if (state is ChatErrorState) {
-            return Center(child: Text(state.message));
-          }
-
-          return BlocProvider.value(
-            value: _chatPageInitCubit,
-            child: BlocBuilder<ChatPageInitCubit, ChatPageInitState>(
-              builder: (context, initState) {
-                if (initState.isError || initState.currentUserId.isEmpty) {
-                  return Center(
-                    child: Text('Please log in to chat',
-                        style: context.ts.bodyMedium?.copyWith(color: AppColors.chatErrorText)),
-                  );
-                }
-
-                final currentUserId = initState.currentUserId;
-
-                return Column(
-                  children: [
-                    // ---------------- Messages List ----------------
-                    Expanded(
-                      child: BlocBuilder<ChatBloc, ChatState>(
-                        builder: (context, state) {
-                          if (state is ChatMessagesLoadedState) {
-                            if (state.messages.isEmpty) {
-                              return Center(
-                                child: Text(
-                                  'Start conversation with ${widget.deliveryPartnerName}',
-                                  style: context.ts.bodyMedium?.copyWith(color: context.cs.onSurfaceVariant),
-                                ),
-                              );
-                            }
-                            return ListView.builder(
-                              controller: _scrollController,
-                              itemCount: state.messages.length,
-                              padding: const EdgeInsets.symmetric(vertical: 16),
-                              reverse: true,
-                              itemBuilder: (context, index) {
-                                final message = state.messages[index];
-                                final bool isMe = message.senderId == currentUserId;
-
-                                // Date header logic
-                                bool showDateHeader = false;
-                                if (index == state.messages.length - 1) {
-                                  showDateHeader = true;
-                                } else {
-                                  final prevMessage = state.messages[index + 1];
-                                  final messageDate = DateTime(message.timestamp.year, message.timestamp.month, message.timestamp.day);
-                                  final prevMessageDate = DateTime(prevMessage.timestamp.year, prevMessage.timestamp.month, prevMessage.timestamp.day);
-                                  if (messageDate != prevMessageDate) {
-                                    showDateHeader = true;
-                                  }
-                                }
-
-                                return Column(
-                                  children: [
-                                    if (showDateHeader) ChatDateDivider(timestamp: message.timestamp),
-                                    ChatBubble(message: message, isMe: isMe),
-                                  ],
-                                );
-                              },
-                            );
-                          }
-                          return const Center(child: CircularProgressIndicator());
-                        },
-                      ),
-                    ),
-                    // ---------------- Input / Cancelled Section ----------------
-                    if (widget.orderStatus.toLowerCase() == 'cancelled')
-                      const ChatCancelledBanner()
-                    else
-                      ChatInputSection(
-                        messageController: _messageController,
-                        onSend: () => _sendMessage(currentUserId),
-                      ),
-                  ],
+          return BlocConsumer<ChatBloc, ChatState>(
+            listener: _onChatState,
+            builder: (context, state) {
+              if (state is ChatErrorState) {
+                return AppStateView(
+                  icon: Icons.cloud_off_outlined,
+                  title: 'Chat could not load',
+                  message: state.message,
+                  actionLabel: 'Retry',
+                  onAction: _openChat,
+                  isError: true,
                 );
-              },
-            ),
+              }
+              if (state is! ChatMessagesLoadedState) {
+                return const Center(child: CircularProgressIndicator());
+              }
+              return Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(
+                      maxWidth: AppSpacing.contentMaxWidth),
+                  child: Column(
+                    children: [
+                      Expanded(
+                        child: _MessageList(
+                          state: state,
+                          currentUserId: initState.currentUserId,
+                          controller: _scrollController,
+                          emptyText: closed
+                              ? 'No messages for this order.'
+                              : 'Ask us anything about this order.',
+                        ),
+                      ),
+                      if (closed)
+                        const ChatCancelledBanner()
+                      else
+                        ChatInputSection(
+                          messageController: _messageController,
+                          onSend: () => _sendMessage(initState.currentUserId),
+                        ),
+                    ],
+                  ),
+                ),
+              );
+            },
           );
         },
       ),
-    ));
+    );
+  }
+}
+
+class _MessageList extends StatelessWidget {
+  final ChatMessagesLoadedState state;
+  final String currentUserId;
+  final ScrollController controller;
+  final String emptyText;
+
+  const _MessageList(
+      {required this.state,
+      required this.currentUserId,
+      required this.controller,
+      required this.emptyText});
+
+  static bool _sameDay(DateTime a, DateTime b) =>
+      a.year == b.year && a.month == b.month && a.day == b.day;
+
+  @override
+  Widget build(BuildContext context) {
+    final messages = state.messages;
+    if (messages.isEmpty) {
+      return Center(
+        child: Padding(
+          padding: context.pagePadding,
+          child: Text(emptyText,
+              textAlign: TextAlign.center,
+              style: context.ts.bodyMedium
+                  ?.copyWith(color: context.cs.onSurfaceVariant)),
+        ),
+      );
+    }
+    // Messages arrive newest first; the reversed list shows newest at the
+    // bottom, and a date divider sits above the first message of each day.
+    return ListView.builder(
+      controller: controller,
+      reverse: true,
+      padding: const EdgeInsets.symmetric(vertical: AppSpacing.lg),
+      itemCount: messages.length,
+      itemBuilder: (context, index) {
+        final message = messages[index];
+        final older = index + 1 < messages.length ? messages[index + 1] : null;
+        final local = message.timestamp.toLocal();
+        return Column(
+          children: [
+            if (older == null || !_sameDay(local, older.timestamp.toLocal()))
+              ChatDateDivider(timestamp: local),
+            ChatBubble(
+                message: message, isMe: message.senderId == currentUserId),
+          ],
+        );
+      },
+    );
   }
 }

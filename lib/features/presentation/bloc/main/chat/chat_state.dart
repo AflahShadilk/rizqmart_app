@@ -25,10 +25,18 @@ class ChatInitiatedState extends ChatState {
 class ChatMessagesLoadedState extends ChatState {
   final List<MessageEntity> messages;
 
-  const ChatMessagesLoadedState(this.messages);
+  /// Set when the last send failed; [failedText] is the unsent message.
+  final String? sendError;
+  final String? failedText;
+
+  /// Distinguishes repeated failures so each one is reported.
+  final int failureCount;
+
+  const ChatMessagesLoadedState(this.messages,
+      {this.sendError, this.failedText, this.failureCount = 0});
 
   @override
-  List<Object?> get props => [messages];
+  List<Object?> get props => [messages, sendError, failedText, failureCount];
 }
 
 class ChatErrorState extends ChatState {

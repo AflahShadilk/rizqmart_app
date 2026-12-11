@@ -1,30 +1,33 @@
 import 'package:flutter/material.dart';
-import 'package:rizqmart/core/theme/app_colors.dart';
+import 'package:rizqmart/core/theme/app_spacing.dart';
 import 'package:rizqmart/core/theme/context_theme.dart';
-import 'package:rizqmart/features/presentation/widgets/extensions/sized_box.dart';
 
-/// An overlay banner shown when the order is cancelled, preventing further chat.
+/// Replaces the message box when the order's chat is closed.
 class ChatCancelledBanner extends StatelessWidget {
   const ChatCancelledBanner({super.key});
 
-  // ---------------- Build Method ----------------
-
   @override
   Widget build(BuildContext context) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(16),
-      color: AppColors.chatErrorBackground,
-      child: Column(
-        children: [
-          Icon(Icons.block, color: AppColors.chatErrorIcon),
-          8.h,
-          Text(
-            'This chat is closed because the order was cancelled.',
-            style: context.ts.bodyMedium?.copyWith(color: AppColors.chatErrorText),
-            textAlign: TextAlign.center,
-          ),
-        ],
+    return SafeArea(
+      top: false,
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.all(AppSpacing.lg),
+        color: context.cs.errorContainer,
+        child: Row(
+          children: [
+            Icon(Icons.lock_outline, color: context.cs.onErrorContainer),
+            const SizedBox(width: AppSpacing.md),
+            Expanded(
+              child: Text(
+                'This chat is closed because the order was cancelled. '
+                'Use Email support for further help.',
+                style: context.ts.bodyMedium
+                    ?.copyWith(color: context.cs.onErrorContainer),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

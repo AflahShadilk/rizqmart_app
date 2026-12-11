@@ -13,7 +13,7 @@ class SupportCubit extends Cubit<SupportState> {
       path: 'support@rizqmart.com',
       query: 'subject=Help with Order #$orderId',
     );
-    final launched = await launchUrl(emailUri);
+    final launched = await launchUrl(emailUri).catchError((_) => false);
     if (launched) {
       emit(SupportLaunchSuccess());
     } else {
