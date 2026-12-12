@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:rizqmart/features/data/model/main/notification_model.dart';
 import 'package:rizqmart/core/error/failures.dart';
 import 'package:rizqmart/features/domain/entities/main/product_entities.dart';
 import 'package:rizqmart/features/presentation/bloc/main/address/address_event.dart';
@@ -340,6 +341,38 @@ void main() {
     await homeTap(tester, find.text('Clear all'));
     expect(fixtures.notificationRepository.items, isEmpty);
     expect(find.text('No notifications'), findsOneWidget);
+  });
+
+  homeTestWidgets('notifications group by day and swipe marks one read',
+      (tester) async {
+    fixtures.notificationRepository.items = [
+      NotificationModel(
+          id: 'fresh',
+          title: 'Fresh update',
+          body: 'Arrived today.',
+          timestamp: DateTime.now(),
+          isRead: false,
+          type: 'general'),
+      homeNotification(id: 'old', read: true),
+    ];
+    final key = GlobalKey<NavigatorState>();
+    await tester.pumpWidget(HomeTestApp(fixtures: fixtures, navigatorKey: key));
+    await tester.pumpAndSettle();
+    key.currentState!.pushNamed(AppRoutes.notifications);
+    await tester.pumpAndSettle();
+    expect(find.text('Today'), findsOneWidget);
+    expect(find.text('Earlier'), findsOneWidget);
+    final semantics = tester.ensureSemantics();
+    expect(
+        find.bySemanticsLabel(RegExp('Unread, Fresh update')), findsOneWidget);
+    semantics.dispose();
+    await tester.drag(find.text('Fresh update'), const Offset(500, 0));
+    await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+    await tester.pumpAndSettle();
+    expect(
+        (fixtures.notifications.state as NotificationLoadedState).unreadCount,
+        0);
+    expect(find.text('Fresh update'), findsOneWidget);
   });
 
   homeTestWidgets('notification failure keeps updates readable and can retry',

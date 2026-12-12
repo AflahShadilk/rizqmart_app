@@ -52,7 +52,7 @@ class NotificationItem extends StatelessWidget {
     return Material(
         color: notification.isRead
             ? theme.colorScheme.surface
-            : theme.colorScheme.primaryContainer.withValues(alpha: 0.35),
+            : theme.colorScheme.primaryContainer.withValues(alpha: 0.25),
         child: InkWell(
           onTap: () => _open(context),
           child: Padding(
@@ -66,11 +66,10 @@ class NotificationItem extends StatelessWidget {
                   child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                    if (!notification.isRead)
-                      Text('Unread',
-                          style: theme.textTheme.labelSmall
-                              ?.copyWith(color: theme.colorScheme.primary)),
                     Text(notification.title,
+                        semanticsLabel: notification.isRead
+                            ? null
+                            : 'Unread, ${notification.title}',
                         maxLines: compact ? 2 : null,
                         overflow: compact ? TextOverflow.ellipsis : null,
                         style: theme.textTheme.titleSmall?.copyWith(
@@ -87,6 +86,18 @@ class NotificationItem extends StatelessWidget {
                         style: theme.textTheme.labelSmall?.copyWith(
                             color: theme.colorScheme.onSurfaceVariant)),
                   ])),
+              if (!notification.isRead)
+                Padding(
+                  padding: const EdgeInsets.only(left: 8, top: 6),
+                  child: ExcludeSemantics(
+                    child: Container(
+                        width: 10,
+                        height: 10,
+                        decoration: BoxDecoration(
+                            color: theme.colorScheme.primary,
+                            shape: BoxShape.circle)),
+                  ),
+                ),
             ]),
           ),
         ));
