@@ -13,7 +13,7 @@ import 'package:rizqmart/features/presentation/bloc/main/dashboard/dash_event.da
 import 'package:rizqmart/features/presentation/bloc/main/dashboard/dash_state.dart';
 import 'package:rizqmart/features/presentation/pages/main/cart/widget/cart_empty_state.dart';
 import 'package:rizqmart/features/presentation/pages/main/cart/widget/cart_item_card.dart';
-import 'package:rizqmart/features/presentation/pages/main/cart/widget/cart_summary_button.dart';
+import 'package:rizqmart/features/presentation/pages/main/cart/widget/cart_summary.dart';
 import 'package:rizqmart/features/presentation/routes/app_navigation.dart';
 import 'package:rizqmart/features/presentation/routes/app_routes.dart';
 import 'package:rizqmart/features/presentation/widgets/common/app_state_view.dart';
@@ -30,6 +30,10 @@ class CartPage extends StatefulWidget {
 
 class _CartPageState extends State<CartPage> {
   FirebaseAuth get _auth => widget.auth ?? FirebaseAuth.instance;
+
+  /// Rows hidden right away when removed, so a swiped row never comes back
+  /// while the cart confirms. Cleared when the removal fails.
+  final Set<String> _removing = {};
 
   @override
   void initState() {
@@ -50,24 +54,66 @@ class _CartPageState extends State<CartPage> {
       ..showSnackBar(SnackBar(content: Text(message)));
   }
 
+  void _remove(CartLine line) {
+    final cart = context.read<CartBloc>();
+    setState(() => _removing.add(line.cartItemId));
+    cart.add(RemoveFromCartEvent(line.cartItemId));
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(
+        content: Text('Removed ${line.item.name}'),
+        action: SnackBarAction(
+          label: 'Undo',
+          onPressed: () {
+            if (mounted) setState(() => _removing.remove(line.cartItemId));
+            cart.add(AddToCartEvent(productId: line.item.id, item: line.item));
+          },
+        ),
+      ));
+  }
+
+  void _onCartChanged(CartState state) {
+    if (state is CartErrorState && _removing.isNotEmpty) {
+      setState(_removing.clear);
+    } else if (state is CartLoadedState) {
+      final present = {
+        for (final item in state.items)
+          '${item.id}_variant_${item.variantIndex}'
+      };
+      _removing.removeWhere((id) => !present.contains(id));
+    } else if (state is CartEmptyState) {
+      _removing.clear();
+    }
+  }
+
   Widget _items(List<CartEntities> items) {
     return BlocBuilder<DashBloc, DashState>(builder: (context, catalog) {
       final lines = cartLines(
-          items, catalog is LoadedProductState ? catalog.products : null);
+              items, catalog is LoadedProductState ? catalog.products : null)
+          .where((line) => !_removing.contains(line.cartItemId))
+          .toList();
+      if (lines.isEmpty) return const CartEmptyView();
+      final bill = CartBill.of(lines);
       return Column(
         children: [
           Expanded(
             child: ListView.separated(
               padding: context.pagePadding,
-              itemCount: lines.length,
+              // Builds a screen ahead so photos load before they show.
+              cacheExtent: 800,
+              itemCount: lines.length + 1,
               separatorBuilder: (_, __) =>
                   const SizedBox(height: AppSpacing.md),
-              itemBuilder: (_, index) => CartItemCard(
-                  key: ValueKey(lines[index].cartItemId), line: lines[index]),
+              itemBuilder: (_, index) => index == lines.length
+                  ? CartBillCard(bill: bill)
+                  : CartItemCard(
+                      key: ValueKey(lines[index].cartItemId),
+                      line: lines[index],
+                      onRemove: () => _remove(lines[index])),
             ),
           ),
           CartSummaryBar(
-            lines: lines,
+            bill: bill,
             onCheckout: () => Navigator.pushNamed(context, AppRoutes.checkout),
           ),
         ],
@@ -112,6 +158,7 @@ class _CartPageState extends State<CartPage> {
         ),
         body: BlocConsumer<CartBloc, CartState>(
           listener: (context, state) {
+            _onCartChanged(state);
             if (state is CartErrorState) _showError(state.message);
           },
           // A failed action re-emits the last items right after the error, so

@@ -9,6 +9,7 @@ import 'package:rizqmart/features/presentation/bloc/main/cart/cart_bloc.dart';
 import 'package:rizqmart/features/presentation/bloc/main/cart/cart_event.dart';
 import 'package:rizqmart/features/presentation/bloc/main/cart/cart_state.dart';
 import 'package:rizqmart/features/presentation/routes/app_navigation.dart';
+import 'package:rizqmart/features/presentation/widgets/buttons/quantity_stepper.dart';
 
 /// The app's one add-to-cart control. With [showQuantity] it is an "Add"
 /// pill that turns into a green `– n +` stepper once the item is in the
@@ -159,7 +160,7 @@ class _AddToCartButtonState extends State<AddToCartButton> {
             final max = !widget.enabled || stock == null
                 ? 0
                 : (stock < CartLine.cartLimit ? stock : CartLine.cartLimit);
-            child = _Stepper(
+            child = QuantityStepper(
                 key: const ValueKey('stepper'),
                 height: height,
                 count: item.count,
@@ -220,65 +221,3 @@ class _AddToCartButtonState extends State<AddToCartButton> {
 }
 
 /// Green pill stepper showing the cart quantity.
-class _Stepper extends StatelessWidget {
-  final double height;
-  final int count;
-  final bool canIncrease;
-  final bool enabled;
-  final VoidCallback onIncrement;
-  final VoidCallback onDecrement;
-
-  const _Stepper(
-      {super.key,
-      required this.height,
-      required this.count,
-      required this.canIncrease,
-      required this.enabled,
-      required this.onIncrement,
-      required this.onDecrement});
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final iconStyle = IconButton.styleFrom(
-        foregroundColor: scheme.onPrimary,
-        disabledForegroundColor: scheme.onPrimary.withValues(alpha: 0.4));
-    return Container(
-      height: height,
-      decoration:
-          ShapeDecoration(color: scheme.primary, shape: const StadiumBorder()),
-      child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-        IconButton(
-            style: iconStyle,
-            tooltip: count <= 1 ? 'Remove from cart' : 'Decrease quantity',
-            onPressed: enabled ? onDecrement : null,
-            icon: Icon(count <= 1 ? Icons.delete_outline : Icons.remove_rounded,
-                size: 20)),
-        Flexible(
-          child: Semantics(
-              liveRegion: true,
-              label: 'Quantity $count',
-              child: ExcludeSemantics(
-                  child: AnimatedSwitcher(
-                duration: MediaQuery.disableAnimationsOf(context)
-                    ? Duration.zero
-                    : const Duration(milliseconds: 200),
-                transitionBuilder: (child, animation) =>
-                    ScaleTransition(scale: animation, child: child),
-                child: Text('$count',
-                    key: ValueKey(count),
-                    style: Theme.of(context)
-                        .textTheme
-                        .titleMedium
-                        ?.copyWith(color: scheme.onPrimary)),
-              ))),
-        ),
-        IconButton(
-            style: iconStyle,
-            tooltip: 'Increase quantity',
-            onPressed: canIncrease ? onIncrement : null,
-            icon: const Icon(Icons.add_rounded, size: 20)),
-      ]),
-    );
-  }
-}

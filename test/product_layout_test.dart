@@ -2,7 +2,10 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rizqmart/core/theme/app_theme.dart';
+import 'package:rizqmart/features/domain/entities/main/product_entities.dart';
 import 'package:rizqmart/features/presentation/cubits/product_layout/product_layout_cubit.dart';
+import 'package:rizqmart/features/presentation/cubits/productbycategory/filter_state.dart';
+import 'package:rizqmart/features/presentation/pages/main/dashboard/widgets/product_sort_row.dart';
 import 'package:rizqmart/features/presentation/pages/main/dashboard/product_card.dart';
 import 'package:rizqmart/features/presentation/routes/app_routes.dart';
 import 'package:rizqmart/features/presentation/widgets/page_reusable_widgets/image_relate/reusable_image_container.dart';
@@ -44,6 +47,38 @@ void main() {
     });
   });
 
+  group('sortProducts', () {
+    const unpriced = ProductEntities(
+        id: 'none',
+        name: 'No price',
+        category: 'Pantry',
+        brand: '',
+        variantDetails: [{}]);
+    const rated = ProductEntities(
+        id: 'rated',
+        name: 'Rated',
+        category: 'Pantry',
+        brand: '',
+        rating: 4.5,
+        reviewCount: 3,
+        variantDetails: [
+          {'mrp': 120, 'quantity': 4}
+        ]);
+    const products = [homeProduct, unpriced, fruitProduct, rated];
+    List<String> ids(ProductSort sort) =>
+        [for (final p in sortProducts(products, sort)) p.id];
+
+    test('orders by real price, discount and rating; no price goes last', () {
+      expect(ids(ProductSort.featured), ['rice', 'none', 'apple', 'rated']);
+      expect(
+          ids(ProductSort.priceLowToHigh), ['apple', 'rice', 'rated', 'none']);
+      expect(
+          ids(ProductSort.priceHighToLow), ['rated', 'rice', 'apple', 'none']);
+      expect(ids(ProductSort.discount).first, 'rice');
+      expect(ids(ProductSort.rating).first, 'rated');
+    });
+  });
+
   group('Home product views', () {
     late HomeFixtures fixtures;
     setUp(() => fixtures = HomeFixtures());
@@ -73,6 +108,16 @@ void main() {
       expect(find.byType(ProductListTile), findsNWidgets(2));
       await tapAndSettle(tester, find.byTooltip('Grid view'));
       expect(find.byType(ProductCard), findsNWidgets(2));
+      List<String> order() => [
+            for (final card
+                in tester.widgetList<ProductCard>(find.byType(ProductCard)))
+              card.product.id
+          ];
+      expect(order(), ['rice', 'apple']);
+      await tapAndSettle(tester, find.text('Price: low to high'));
+      expect(order(), ['apple', 'rice']);
+      await tapAndSettle(tester, find.text('Featured'));
+      expect(order(), ['rice', 'apple']);
       expect(tester.takeException(), isNull);
     });
 

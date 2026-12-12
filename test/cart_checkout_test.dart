@@ -183,7 +183,12 @@ void main() {
       expect(find.text('Offline rice'), findsOneWidget);
       expect(find.text('1 kg'), findsOneWidget);
       expect(find.text('₹90.00'), findsOneWidget);
-      expect(find.text('₹180.00'), findsNWidgets(2));
+      // Line total, price summary total and the sticky bar.
+      expect(find.text('₹180.00'), findsNWidgets(3));
+      expect(find.text('Price summary'), findsOneWidget);
+      expect(find.text('₹200.00'), findsOneWidget);
+      expect(find.text('−₹20.00'), findsOneWidget);
+      expect(find.text('Free'), findsOneWidget);
       expect(find.text('You save ₹20.00'), findsOneWidget);
       await tester.tap(find.text('Checkout'));
       await checkoutSettle(tester);
@@ -212,12 +217,45 @@ void main() {
 
       await tester.tap(find.byTooltip('Remove Offline apples'));
       await checkoutSettle(tester);
-      await tester.tap(find.widgetWithText(TextButton, 'Remove'));
-      await checkoutSettle(tester);
       expect(fixtures.home.cartRepository.actions,
           contains('remove:apple_variant_0'));
       expect(find.text('Offline apples'), findsNothing);
+      expect(find.text('Removed Offline apples'), findsOneWidget);
       expect(tester.widget<FilledButton>(checkout).onPressed, isNotNull);
+    });
+
+    testWidgets('swipe removes a row and undo puts it back', (tester) async {
+      tester.view.physicalSize = const Size(800, 2400);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      fixtures.start([cartItem(homeProduct, 1), cartItem(fruitProduct, 1)]);
+      await tester.pumpWidget(CheckoutTestApp(fixtures: fixtures));
+      await checkoutSettle(tester);
+      await tester.drag(find.text('Offline rice'), const Offset(-600, 0));
+      await checkoutSettle(tester);
+      expect(fixtures.home.cartRepository.actions,
+          contains('remove:rice_variant_0'));
+      expect(find.text('Offline rice'), findsNothing);
+      await tester.tap(find.text('Undo'));
+      await checkoutSettle(tester);
+      expect(fixtures.home.cartRepository.actions, contains('add:rice'));
+      expect(find.text('Offline rice'), findsOneWidget);
+
+      await tester.tap(find.byTooltip('Remove Offline rice'));
+      await checkoutSettle(tester);
+      expect(find.text('Offline rice'), findsNothing);
+      expect(find.text('Offline apples'), findsOneWidget);
+    });
+
+    testWidgets('a failed removal brings the row back', (tester) async {
+      fixtures.start([cartItem(homeProduct, 1)]);
+      await tester.pumpWidget(CheckoutTestApp(fixtures: fixtures));
+      await checkoutSettle(tester);
+      fixtures.home.cartRepository.failWrites = true;
+      await tester.tap(find.byTooltip('Remove Offline rice'));
+      await checkoutSettle(tester);
+      expect(find.textContaining('Offline cart update failed'), findsOneWidget);
+      expect(find.text('Offline rice'), findsOneWidget);
     });
 
     testWidgets('failed updates keep the cart visible with a message',

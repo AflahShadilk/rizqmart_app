@@ -5,36 +5,18 @@ import 'package:rizqmart/core/theme/context_theme.dart';
 import 'package:rizqmart/features/domain/utils/cart/cart_line.dart';
 import 'package:rizqmart/features/presentation/bloc/main/cart/cart_bloc.dart';
 import 'package:rizqmart/features/presentation/bloc/main/cart/cart_event.dart';
-import 'package:rizqmart/features/presentation/pages/main/cart/widget/cart_quantity_counter.dart';
 import 'package:rizqmart/features/presentation/routes/app_routes.dart';
+import 'package:rizqmart/features/presentation/widgets/buttons/quantity_stepper.dart';
+import 'package:rizqmart/features/presentation/widgets/common/status_chip.dart';
 import 'package:rizqmart/features/presentation/widgets/page_reusable_widgets/image_relate/reusable_image_container.dart';
 
-/// Compact cart row: image, name, unit, price, quantity, remove and any
-/// stock problem that blocks checkout.
+/// Cart row: photo, name, pack, price, any stock problem, line total and a
+/// stepper. Swipe left, or press minus at a quantity of 1, to remove it.
 class CartItemCard extends StatelessWidget {
   final CartLine line;
+  final VoidCallback onRemove;
 
-  const CartItemCard({super.key, required this.line});
-
-  Future<void> _confirmRemove(BuildContext context) async {
-    final cart = context.read<CartBloc>();
-    final remove = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('Remove item?'),
-        content: Text('Remove ${line.item.name} from your cart?'),
-        actions: [
-          TextButton(
-              onPressed: () => Navigator.pop(dialogContext, false),
-              child: const Text('Cancel')),
-          TextButton(
-              onPressed: () => Navigator.pop(dialogContext, true),
-              child: Text('Remove', style: TextStyle(color: context.cs.error))),
-        ],
-      ),
-    );
-    if (remove ?? false) cart.add(RemoveFromCartEvent(line.cartItemId));
-  }
+  const CartItemCard({super.key, required this.line, required this.onRemove});
 
   void _openProduct(BuildContext context) {
     if (line.problem == CartLineProblem.unavailable) return;
@@ -51,80 +33,121 @@ class CartItemCard extends StatelessWidget {
     final problem = line.problem;
     final canChangeQuantity =
         problem == null || problem == CartLineProblem.exceedsStock;
-    final lineTotal = line.lineTotal;
+    // Rows with a problem are left out of the bill, so no line total.
+    final lineTotal = problem == null ? line.lineTotal : null;
+    final radius = BorderRadius.circular(AppSpacing.cardRadius);
+    final removeLabel = 'Remove ${item.name}';
 
-    return Card(
-      margin: EdgeInsets.zero,
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: () => _openProduct(context),
-        child: Padding(
-          padding: const EdgeInsets.all(AppSpacing.md),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              ProductImage(
-                imageUrl: values.image,
-                height: 72,
-                width: 72,
-                fallbackName: item.name,
-              ),
-              const SizedBox(width: AppSpacing.md),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Expanded(
-                          child: Text(item.name,
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                              style: context.ts.titleSmall
-                                  ?.copyWith(fontWeight: FontWeight.w600)),
-                        ),
-                        IconButton(
-                          tooltip: 'Remove ${item.name}',
-                          visualDensity: VisualDensity.compact,
-                          onPressed: () => _confirmRemove(context),
-                          icon: const Icon(Icons.delete_outline),
-                        ),
-                      ],
-                    ),
-                    if (values.unit.isNotEmpty)
-                      Text(values.unit,
-                          style: context.ts.bodySmall
-                              ?.copyWith(color: context.cs.onSurfaceVariant)),
-                    const SizedBox(height: AppSpacing.xs),
-                    _Price(line: line),
-                    if (problem != null) ...[
-                      const SizedBox(height: AppSpacing.xs),
-                      _Problem(line: line),
-                    ],
-                    const SizedBox(height: AppSpacing.sm),
-                    Wrap(
-                      alignment: WrapAlignment.spaceBetween,
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      spacing: AppSpacing.sm,
-                      runSpacing: AppSpacing.xs,
-                      children: [
-                        CartQuantityCounter(
-                          cartItemId: line.cartItemId,
-                          count: item.count,
-                          maxCount: line.maxQuantity,
-                          enabled: canChangeQuantity,
-                        ),
-                        if (lineTotal != null)
-                          Text(rupees(lineTotal),
-                              style: context.ts.titleMedium
-                                  ?.copyWith(fontWeight: FontWeight.bold)),
-                      ],
-                    ),
-                  ],
+    return Dismissible(
+      key: ValueKey('dismiss-${line.cartItemId}'),
+      direction: DismissDirection.endToStart,
+      onDismissed: (_) => onRemove(),
+      background: DecoratedBox(
+        decoration: BoxDecoration(
+            color: context.cs.errorContainer, borderRadius: radius),
+        child: Align(
+          alignment: Alignment.centerRight,
+          child: Padding(
+            padding: const EdgeInsets.only(right: AppSpacing.xl),
+            child: Row(mainAxisSize: MainAxisSize.min, children: [
+              Icon(Icons.delete_outline, color: context.cs.onErrorContainer),
+              const SizedBox(width: AppSpacing.sm),
+              Text('Remove',
+                  style: context.ts.labelLarge
+                      ?.copyWith(color: context.cs.onErrorContainer)),
+            ]),
+          ),
+        ),
+      ),
+      child: Card(
+        margin: EdgeInsets.zero,
+        elevation: 0,
+        clipBehavior: Clip.antiAlias,
+        shape: RoundedRectangleBorder(
+            borderRadius: radius,
+            side: BorderSide(color: context.cs.outlineVariant)),
+        child: InkWell(
+          onTap: () => _openProduct(context),
+          child: Padding(
+            padding: const EdgeInsets.all(AppSpacing.md),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                ProductImage(
+                  imageUrl: values.image,
+                  height: 80,
+                  width: 80,
+                  fallbackName: item.name,
                 ),
-              ),
-            ],
+                const SizedBox(width: AppSpacing.md),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(item.name,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: context.ts.titleSmall
+                              ?.copyWith(fontWeight: FontWeight.w600)),
+                      if (values.unit.isNotEmpty)
+                        Text(values.unit,
+                            style: context.ts.bodySmall
+                                ?.copyWith(color: context.cs.onSurfaceVariant)),
+                      const SizedBox(height: AppSpacing.xs),
+                      _Price(line: line),
+                      if (problem != null) ...[
+                        const SizedBox(height: AppSpacing.sm),
+                        _Problem(line: line),
+                      ],
+                      const SizedBox(height: AppSpacing.sm),
+                      SizedBox(
+                          width: double.infinity,
+                          child: Wrap(
+                            alignment: WrapAlignment.spaceBetween,
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            spacing: AppSpacing.sm,
+                            runSpacing: AppSpacing.sm,
+                            children: [
+                              if (lineTotal != null)
+                                Text(rupees(lineTotal),
+                                    style: context.ts.titleMedium?.copyWith(
+                                        fontWeight: FontWeight.bold)),
+                              if (canChangeQuantity)
+                                SizedBox(
+                                  width: 120,
+                                  child: QuantityStepper(
+                                    height: 40,
+                                    count: item.count,
+                                    canIncrease: item.count < line.maxQuantity,
+                                    enabled: true,
+                                    removeTooltip: removeLabel,
+                                    onIncrement: () => context
+                                        .read<CartBloc>()
+                                        .add(IncrementQuantityEvent(
+                                            line.cartItemId)),
+                                    onDecrement: item.count <= 1
+                                        ? onRemove
+                                        : () => context.read<CartBloc>().add(
+                                            DecrementQuantityEvent(
+                                                line.cartItemId)),
+                                  ),
+                                )
+                              else
+                                Tooltip(
+                                  message: removeLabel,
+                                  child: OutlinedButton.icon(
+                                    onPressed: onRemove,
+                                    icon: const Icon(Icons.delete_outline),
+                                    label: const Text('Remove'),
+                                  ),
+                                ),
+                            ],
+                          )),
+                    ],
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -175,18 +198,10 @@ class _Problem extends StatelessWidget {
       crossAxisAlignment: WrapCrossAlignment.center,
       spacing: AppSpacing.sm,
       children: [
-        Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(Icons.error_outline, size: 16, color: context.cs.error),
-            const SizedBox(width: AppSpacing.xs),
-            Flexible(
-              child: Text(line.problemMessage!,
-                  style:
-                      context.ts.bodySmall?.copyWith(color: context.cs.error)),
-            ),
-          ],
-        ),
+        StatusChip(
+            label: line.problemMessage!,
+            tone: StatusTone.error,
+            icon: Icons.error_outline),
         if (canReduce)
           TextButton(
             onPressed: () => context.read<CartBloc>().add(

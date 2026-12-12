@@ -7,6 +7,7 @@ import 'package:rizqmart/features/domain/entities/main/wish_list_entities.dart';
 import 'package:rizqmart/features/domain/utils/product/variant_values.dart';
 import 'package:rizqmart/features/presentation/bloc/main/wishlist/wish_list_bloc.dart';
 import 'package:rizqmart/features/presentation/bloc/main/wishlist/wish_list_event.dart';
+import 'package:rizqmart/features/presentation/cubits/product_layout/product_layout_cubit.dart';
 import 'package:rizqmart/features/presentation/pages/main/dashboard/product_card.dart';
 import 'package:rizqmart/features/presentation/widgets/page_reusable_widgets/image_relate/reusable_image_container.dart';
 
@@ -25,7 +26,7 @@ class WishlistProductGrid extends StatelessWidget {
     this.auth,
   });
 
-  Widget _card(WishListEntities item) {
+  Widget _card(WishListEntities item, ProductLayout layout) {
     final productId = item.id.split('_variant_').first;
     final product = catalog.where((p) => p.id == productId).firstOrNull;
     if (product == null ||
@@ -33,41 +34,53 @@ class WishlistProductGrid extends StatelessWidget {
         item.variantIndex >= product.variantDetails.length) {
       return _UnavailableItem(item: item);
     }
-    return ProductCard(
-        key: ValueKey(item.id),
-        product: product,
-        variantIndex: item.variantIndex,
-        auth: auth);
+    return RepaintBoundary(
+        child: layout == ProductLayout.list
+            ? ProductListTile(
+                key: ValueKey('list-${item.id}'),
+                product: product,
+                variantIndex: item.variantIndex,
+                auth: auth)
+            : ProductCard(
+                key: ValueKey(item.id),
+                product: product,
+                variantIndex: item.variantIndex,
+                auth: auth));
   }
 
   @override
-  Widget build(BuildContext context) =>
-      LayoutBuilder(builder: (context, constraints) {
-        final scale =
-            (MediaQuery.textScalerOf(context).scale(14) / 14).clamp(1.0, 2.5);
-        final width = constraints.maxWidth - AppSpacing.lg * 2;
-        final columns =
-            ((width + AppSpacing.md) / (160 * scale + AppSpacing.md))
-                .floor()
-                .clamp(1, 5);
-        final rows = (items.length / columns).ceil();
-        return ListView.separated(
-          padding: const EdgeInsets.all(AppSpacing.lg),
-          itemCount: rows,
-          separatorBuilder: (_, __) => const SizedBox(height: AppSpacing.md),
-          itemBuilder: (context, row) => Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: List.generate(columns * 2 - 1, (slot) {
-              if (slot.isOdd) return const SizedBox(width: AppSpacing.md);
-              final index = row * columns + slot ~/ 2;
-              return Expanded(
-                  child: index < items.length
-                      ? _card(items[index])
-                      : const SizedBox.shrink());
-            }),
-          ),
-        );
-      });
+  Widget build(BuildContext context) {
+    final layout = context.watch<ProductLayoutCubit>().state;
+    return LayoutBuilder(builder: (context, constraints) {
+      final scale =
+          (MediaQuery.textScalerOf(context).scale(14) / 14).clamp(1.0, 2.5);
+      final width = constraints.maxWidth - AppSpacing.lg * 2;
+      final minWidth = layout == ProductLayout.list ? 340.0 : 160.0;
+      final columns =
+          ((width + AppSpacing.md) / (minWidth * scale + AppSpacing.md))
+              .floor()
+              .clamp(1, 5);
+      final rows = (items.length / columns).ceil();
+      return ListView.separated(
+        // Builds a screen ahead so images start loading before they show.
+        cacheExtent: 800,
+        padding: const EdgeInsets.all(AppSpacing.lg),
+        itemCount: rows,
+        separatorBuilder: (_, __) => const SizedBox(height: AppSpacing.md),
+        itemBuilder: (context, row) => Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: List.generate(columns * 2 - 1, (slot) {
+            if (slot.isOdd) return const SizedBox(width: AppSpacing.md);
+            final index = row * columns + slot ~/ 2;
+            return Expanded(
+                child: index < items.length
+                    ? _card(items[index], layout)
+                    : const SizedBox.shrink());
+          }),
+        ),
+      );
+    });
+  }
 }
 
 class _UnavailableItem extends StatelessWidget {
