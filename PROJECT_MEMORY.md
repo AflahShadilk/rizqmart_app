@@ -127,7 +127,7 @@ The feel is calm, fresh and confident, like a premium neighbourhood grocer: plen
 | Colour | Deep green `#194D37` for primary actions and selected states only. Gold `#F5B942` only for genuine offers and the Rizq AI accent. Everything else is neutral surfaces and text. Never more than one filled primary button per screen area. |
 | Backgrounds | Page background is the soft off-white (`#F6F8F4` light / `#101713` dark); content sits on white (or dark surface) cards. No gradients on content areas; one subtle gradient is allowed only on the Rizq AI hero and the Home welcome banner. |
 | Cards | Radius 16, 1 px `outlineVariant` border, elevation 0. Shadows only on things that float (bottom bars, sheets, FAB): one soft shadow, blur 16, opacity ≤ 8%. |
-| Typography | Manrope throughout. Page titles `headlineSmall` w700; section titles `titleLarge` w700; card titles `titleSmall` w600; prices `titleMedium` w700 with tabular figures; secondary text `bodySmall` in `onSurfaceVariant`. Maximum three text sizes per card. Check that `assets/fonts/Manrope.ttf` is the variable font; if it is a single static weight, add real 500/600/700 files, because faux bold looks cheap. |
+| Typography | Manrope throughout. Page titles `headlineSmall` w700; section titles `titleLarge` w700; card titles `titleSmall` w600; prices `titleMedium` w700 with tabular figures; secondary text `bodySmall` in `onSurfaceVariant`. Maximum three text sizes per card. Since M15 the app bundles static Manrope files (Regular 400, Medium 500, SemiBold 600, Bold 700, ExtraBold 800). The old `Manrope.ttf` was a variable font, which Flutter drew at one thin weight, so every "bold" title looked thin. |
 | Spacing | 4/8/12/16/24/32 only. Page padding 16 (phones), 24 (tablets). 24 between sections, 12 between cards, 8 inside dense rows. |
 | Icons | Material Symbols "rounded" style everywhere, outlined when inactive and filled when selected, one size per context (20 in cards, 24 in bars). |
 | Imagery | Real product photos on a light neutral tile, `BoxFit.cover`, square in grids, 96 px square in lists, 4:3 or square gallery on details. Initials fallback for missing photos (never a broken icon). |
@@ -235,7 +235,8 @@ States: skeleton on first load; pull to refresh keeps old content; empty and off
 |---|---|---|
 | M13 | Home grid/list toggle, new product card and list row, image decoding and placeholder fix, lazy-list preloading | Done 2026-12-12 (this branch). |
 | M14 | Shared components (`AddToCartControl`, `StickyPurchaseBar`, `SectionHeader`, `PriceText`, `StatusChip`, skeletons, `AppBottomSheet`), product details redesign, Home to slivers with the full lazy catalogue, toggle on Explore/category/wishlist, See all sort row | Highest visible impact; the owner asked for the details Add to cart first. |
-| M15 | Remaining M14 items (SectionHeader, PriceText, StatusChip, skeletons, AppBottomSheet, wishlist grid/list, See all sort row), then cart, checkout, payment, wallet, saved cards restyle | No business-logic changes. |
+| M15 | Wishlist grid/list, See all sort row, `StatusChip`, shared `QuantityStepper`, cart redesign, real font weights | Done 2026-12-12. |
+| M15B | `SectionHeader`, `PriceText`, skeletons, `AppBottomSheet`, Home collapsing search and category photo strip, then checkout, payment, wallet, saved cards restyle | No business-logic changes. |
 | M16 | Orders, order details, chat, notifications restyle | |
 | M17 | Auth, onboarding, splash (native splash colour), account, address, settings/help/about, Rizq AI restyle | |
 | M18 | Motion pass (transitions, hero, haptics, reduce-motion), profile-mode performance check on the reference phone, dark-mode and 320 px/200% text audit of every page | Record frame times per page. |
@@ -358,12 +359,14 @@ Allowed statuses: `NOT_STARTED`, `IN_PROGRESS`, `BLOCKED`, `IMPLEMENTED_UNVERIFI
 | M11 | Rizq AI interface and existing Cook Tonight | `ui/m11-rizq-ai` | MERGED | [PR #12](https://github.com/AflahShadilk/rizqmart_app/pull/12), merge 800cb2e; integration analysis clean and all 260 tests pass. Live Gemini call NOT_RUN (no key); future AI tools not built (deferred). |
 | M12 | Integration, regression and release readiness | `ui/m12-release-qa` | BLOCKED | QA fixes verified (analysis clean, 261 tests, full web release compile). Android release build, device testing and owner review NOT_RUN; critical security and Play blockers listed in the M12 handover need owner/backend decisions. |
 | M13 | Home grid/list view, product card, image and scroll smoothness | `ui/m13-home-grid-performance` | MERGED | [PR #14](https://github.com/AflahShadilk/rizqmart_app/pull/14), merge b8a438b; integration analysis clean and all 269 tests pass. Phone profile-mode check NOT_RUN. |
-| M14 | Add to cart control, product details redesign, lazy Home catalogue, list view in Explore | `ui/m14-details-cart-control` | VERIFIED | Analysis clean and all 270 tests pass; PR into integration pending merge. Remaining M14 items moved to M15 (see handover). Phone check NOT_RUN. |
-| M15–M18 | Modern polish of remaining pages (see section 2A.5) | `ui/m15-…` onwards | NOT_STARTED | NOT_RUN |
+| M14 | Add to cart control, product details redesign, lazy Home catalogue, list view in Explore | `ui/m14-details-cart-control` | MERGED | [PR #15](https://github.com/AflahShadilk/rizqmart_app/pull/15), merge 3fa4421; integration analysis clean and all 270 tests pass. Phone check NOT_RUN. |
+| M15 | Wishlist grid/list, All products sort, cart redesign, real bold fonts | `ui/m15-wishlist-sort-cart` | VERIFIED | Analysis clean and all 274 tests pass; PR into integration pending merge. Phone check NOT_RUN. |
+| M15B | Remaining shared components, checkout, payment, wallet and saved cards restyle | `ui/m15b-checkout-payment` | NOT_STARTED | NOT_RUN |
+| M16–M18 | Modern polish of remaining pages (see section 2A.5) | `ui/m16-…` onwards | NOT_STARTED | NOT_RUN |
 
-**Next module:** M15 — remaining shared components (SectionHeader, PriceText, StatusChip, skeletons, AppBottomSheet), wishlist grid/list, See all sort row, then cart/checkout/payment/wallet restyle (section 2A.5). Release blockers from M12 still stand before any main merge.
-**Active module:** M14 — Add to cart control and product details (`ui/m14-details-cart-control`, from integration b8a438b).
-**Integration branch:** `feature/rizqmart-v2-ui`, M13 merge b8a438b.
+**Next module:** M15B — remaining shared components (SectionHeader, PriceText, skeletons, AppBottomSheet), Home collapsing search and category photo strip, then checkout/payment/wallet/saved cards restyle (section 2A.5). Release blockers from M12 still stand before any main merge.
+**Active module:** M15 — wishlist, sort, cart (`ui/m15-wishlist-sort-cart`, from integration 3fa4421).
+**Integration branch:** `feature/rizqmart-v2-ui`, M14 merge 3fa4421.
 **Owner pace (2026-12-11 22:25 IST):** "do not wait, continue one after one" — run the remaining modules back to back.
 **Owner merge policy (2026-12-11):** merge each verified module PR into the integration branch without asking, then continue with the next module. Never merge into main.
 **Known blockers:** M01 source gate blockers are resolved. Android emulator startup requires a hypervisor driver; the Android debug build failed from insufficient disk space. Android runtime, authenticated service integration and release checks remain outstanding; Chrome validation does not certify Android.
@@ -697,7 +700,7 @@ Next action:
 - `lib/features/presentation/widgets/page_reusable_widgets/image_relate/image_not_support_icon.dart` — readable, labelled fallback.
 - `lib/features/presentation/widgets/page_reusable_widgets/image_relate/image_place_holder.dart` — light/dark, reduced-motion placeholder.
 - `lib/features/presentation/widgets/search_helper/empty_product_state.dart` — shared empty/search-reset state.
-- `assets/fonts/Manrope.ttf` — bundled font.
+- `assets/fonts/Manrope.ttf` — bundled font (replaced in M15 by static `Manrope-Regular/Medium/SemiBold/Bold/ExtraBold.ttf`).
 - `assets/fonts/OFL.txt` — font licence.
 - `pubspec.yaml` — font asset declarations only.
 - `test/design_foundation_test.dart` — 21 isolated M01 regression tests.
@@ -1636,6 +1639,36 @@ Initial test failures were test-side (lazy rows off screen, an extra matching ch
 | Not run | Profile-mode scroll timing and look on the phone. |
 
 **Next action:** merge M14 into integration, then start M15.
+
+### 2026-12-12 — M14 integration and M15 wishlist, sorting, cart and fonts
+
+**M14 integration:** PR #15 merged as `3fa4421`; integration analysis clean, 270 tests. main unchanged at `b57ebe1`.
+
+**Branch:** `ui/m15-wishlist-sort-cart` from integration 3fa4421.
+
+**Parallel branch found:** a session on the owner's laptop built its own version of the same request on `claude/project-thread-1w9ow6` (commit 97b8198, based on f8e655c, before M13). It overlaps M13/M14 and is **not merged**. Its one fix not already here, static Manrope font files, is ported in this module (verified as genuine Manrope 4.505, OFL). Ideas kept for later: fade-forward page transitions on Android (M18). It also reported a catalogue data issue: Beetroot shows the apple photo (fix the image link in the admin app). The phone currently runs that branch's build, not integration.
+
+**Completed**
+- Fonts: the bundled `Manrope.ttf` was a variable font that Flutter drew at one weight, so all bold text was thin. Replaced with static Regular/Medium/SemiBold/Bold/ExtraBold files mapped to 400–800 in `pubspec.yaml`.
+- Wishlist: grid/list switch in the app bar (same saved choice as Home), list rows use `ProductListTile` with the saved pack; rows are repaint-isolated and preloaded a screen ahead.
+- All products: sort chips (Featured, Price low to high, Price high to low, Biggest discount, Top rated) using real price, discount and only reviewed ratings; unpriced products go last; ties keep catalogue order (`sortProducts` in `widgets/product_sort_row.dart`).
+- Shared: `StatusChip` (neutral/success/warning/error) and `QuantityStepper` (the green `– n +` pill, now public and used by both the add control and the cart).
+- Cart: rows with an 80 px photo, pack, price with struck MRP, problems as a `StatusChip` (with "Set quantity to N" where it fixes it), line total and the green stepper; minus at 1, or swiping the row left, removes it with an Undo snackbar (re-adds the same item and count); rows that cannot change quantity show a Remove button. Removed rows hide at once and come back if the removal fails. New "Price summary" card (items at MRP, product discount, delivery fee from the checkout rule: free above ₹150 else ₹40, total, coupon note). Rows with a problem are left out of the totals with a note. Sticky bar: "Total ₹X" with savings or "Fix N items" and a 52 px Checkout pill; stacks for large text on narrow phones. `CartQuantityCounter` removed; `cart_summary_button.dart` renamed `cart_summary.dart`.
+
+**Changed files:** `pubspec.yaml`, `assets/fonts/Manrope-*.ttf` (new), `assets/fonts/Manrope.ttf` (removed), `lib/features/presentation/pages/main/wishlist/wish_list_page.dart`, `wishlist/widgets/wishlist_product_grid.dart`, `dashboard/see_all_page.dart`, `dashboard/widgets/product_sort_row.dart` (new), `cart/cart_page.dart`, `cart/widget/cart_item_card.dart`, `cart/widget/cart_summary.dart`, `widgets/buttons/add_to_cart_button.dart`, `widgets/buttons/quantity_stepper.dart` (new), `widgets/common/status_chip.dart` (new); tests `cart_checkout_test.dart` (+2), `product_details_test.dart` (+1), `product_layout_test.dart` (+1 group, sort scenario).
+
+**Verification**
+
+| Check | Actual result |
+|---|---|
+| Baseline (integration 3fa4421) | PASS: analysis clean, 270 tests. |
+| flutter analyze | PASS: no issues. |
+| flutter test | PASS: all 274. |
+| Scenarios | PASS: cart totals, savings, free delivery and price summary; stock problems block checkout and are fixed; remove button and swipe remove with Undo re-adding the item; failed removal brings the row back with the error; wishlist switches to list rows; See all re-orders by price and back; `sortProducts` ordering incl. unpriced last; existing 320 px / 200% text checks for cart (under checkout) in light and dark. |
+| Visual check | Rendered the cart with the new static fonts in a local golden run (not committed); bold weights now render. |
+| Not run | Phone profile-mode scrolling and look. |
+
+**Next action:** merge M15 into integration, then start M15B.
 
 ---
 

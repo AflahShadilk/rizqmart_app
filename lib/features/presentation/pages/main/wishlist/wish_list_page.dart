@@ -1,6 +1,7 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:rizqmart/core/theme/app_spacing.dart';
 import 'package:rizqmart/features/domain/entities/main/wish_list_entities.dart';
 import 'package:rizqmart/features/presentation/bloc/main/cart/cart_bloc.dart';
 import 'package:rizqmart/features/presentation/bloc/main/cart/cart_state.dart';
@@ -13,6 +14,7 @@ import 'package:rizqmart/features/presentation/bloc/main/wishlist/wish_list_stat
 import 'package:rizqmart/features/presentation/pages/main/wishlist/widgets/wishlist_empty_state.dart';
 import 'package:rizqmart/features/presentation/pages/main/wishlist/widgets/wishlist_product_grid.dart';
 import 'package:rizqmart/features/presentation/routes/app_navigation.dart';
+import 'package:rizqmart/features/presentation/widgets/buttons/product_layout_toggle.dart';
 import 'package:rizqmart/features/presentation/widgets/common/app_state_view.dart';
 import 'package:rizqmart/features/presentation/widgets/page_reusable_widgets/responsive_wrapper.dart';
 
@@ -121,6 +123,12 @@ class _FavoritePageState extends State<FavoritePage> {
               title: Text(_items == null || _items!.isEmpty
                   ? 'Wishlist'
                   : 'Wishlist (${_items!.length})'),
+              actions: [
+                if (_items?.isNotEmpty ?? false)
+                  const Padding(
+                      padding: EdgeInsets.only(right: AppSpacing.md),
+                      child: ProductLayoutToggle()),
+              ],
             ),
             body: _body(state),
           ),

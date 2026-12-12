@@ -192,6 +192,19 @@ void main() {
     expect(find.text('No longer available'), findsNothing);
   });
 
+  testWidgets('wishlist switches to the list view', (tester) async {
+    fixtures.home.wishlistRepository.items = [
+      savedItem('rice', 0, variants: homeProduct.variantDetails),
+    ];
+    await pump(tester, ProductTestApp(fixtures: fixtures, wishlist: true));
+    expect(find.byType(ProductCard), findsOneWidget);
+    await tapProduct(tester, find.byTooltip('List view'));
+    expect(find.byType(ProductListTile), findsOneWidget);
+    expect(find.byType(ProductCard), findsNothing);
+    expect(find.text('₹90.00'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('empty wishlist offers a way back to shopping', (tester) async {
     await pump(tester, ProductTestApp(fixtures: fixtures, wishlist: true));
     expect(find.text('Your wishlist is empty'), findsOneWidget);
