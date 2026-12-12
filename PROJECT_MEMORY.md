@@ -240,7 +240,7 @@ States: skeleton on first load; pull to refresh keeps old content; empty and off
 | M16 | Orders, order details, chat, notifications restyle | Done 2026-12-12. |
 | M16B | Home header (collapsing search pill, category photo strip, bottom bar), `SectionHeader`, `PriceText`, skeletons, `AppBottomSheet` | Waiting on the owner's answer about the laptop session's versions of these. |
 | M17 | Auth, onboarding, splash (native splash colour), account, address, settings/help/about, Rizq AI restyle | Done 2026-12-12 for sign-in controls, account, address cards and the Rizq AI hero; onboarding, splash, settings/help/about, add-address form and AI result page left for M18. |
-| M18 | Motion pass (transitions, hero, haptics, reduce-motion), profile-mode performance check on the reference phone, dark-mode and 320 px/200% text audit of every page | Record frame times per page. |
+| M18 | Motion pass (transitions, hero, haptics, reduce-motion), profile-mode performance check on the reference phone, dark-mode and 320 px/200% text audit of every page | Done 2026-12-12 for the pages left from M17, page and tab transitions, reduce-motion and a large-text/dark test of the restyled pages. Still open: card-to-details hero, haptics and the profile-mode frame-time check on the phone. |
 
 Each module follows section 4 (branch from integration, PR, verify, merge under the standing approval) and the shared gate in section 7, plus a profile-mode scroll check on a real phone when one is connected.
 
@@ -365,12 +365,12 @@ Allowed statuses: `NOT_STARTED`, `IN_PROGRESS`, `BLOCKED`, `IMPLEMENTED_UNVERIFI
 | M15B | Checkout, payment method, saved cards and wallet restyle | `ui/m15b-checkout-payment` | MERGED | [PR #17](https://github.com/AflahShadilk/rizqmart_app/pull/17), merge a523099; integration analysis clean and all 278 tests pass. Payment method page has no widget test (needs Firebase/GetIt); phone check NOT_RUN. |
 | M16 | Orders, order details, support chat and notifications restyle | `ui/m16-orders-chat-notifications` | MERGED | PR #18, merge df75c61; integration analysis clean, 280 tests. Phone check NOT_RUN. |
 | M16B | Home header (search pill, category photo strip), bottom bar, SectionHeader, PriceText, skeletons, AppBottomSheet | `ui/m16b-home-header` | NOT_STARTED | Waiting on the owner: whether to stop the laptop session and rebuild its Home header/bottom bar ideas here. |
-| M17 | Sign-in controls, account, address cards, Rizq AI hero | `ui/m17-auth-account-ai` | VERIFIED | Analysis clean and all 283 tests pass; PR into integration pending merge. Phone check NOT_RUN. |
-| M18 | Motion, performance and remaining pages (see section 2A.5) | `ui/m18-…` | NOT_STARTED | NOT_RUN |
+| M17 | Sign-in controls, account, address cards, Rizq AI hero | `ui/m17-auth-account-ai` | MERGED | PR #19, merge c25193b; integration analysis clean, 283 tests. Phone check NOT_RUN. |
+| M18 | Remaining pages, page/tab transitions, reduce-motion, large-text and dark audit | `ui/m18-polish-motion` | VERIFIED | Analysis clean and all 294 tests pass; PR into integration pending merge. Android/iOS build of the native launch colour, phone check and profile-mode frame times NOT_RUN. |
 
-**Next module:** M16B (Home header, bottom bar, remaining shared components) once the owner answers about the laptop session; otherwise M18 (motion, performance, remaining pages). Release blockers from M12 still stand before any main merge.
-**Active module:** M17 — sign-in, account, addresses, Rizq AI (`ui/m17-auth-account-ai`, from integration df75c61).
-**Integration branch:** `feature/rizqmart-v2-ui`, M16 merge df75c61.
+**Next module:** M16B (Home header, bottom bar, remaining shared components) once the owner answers about the laptop session; otherwise the open M18 items (card-to-details hero, haptics, phone frame-time check), then owner review of the whole redesign. Release blockers from M12 still stand before any main merge.
+**Active module:** M18 — remaining pages, motion, large-text audit (`ui/m18-polish-motion`, from integration c25193b).
+**Integration branch:** `feature/rizqmart-v2-ui`, M17 merge c25193b.
 **Owner pace (2026-12-11 22:25 IST):** "do not wait, continue one after one" — run the remaining modules back to back.
 **Owner merge policy (2026-12-11):** merge each verified module PR into the integration branch without asking, then continue with the next module. Never merge into main.
 **Known blockers:** M01 source gate blockers are resolved. Android emulator startup requires a hypervisor driver; the Android debug build failed from insufficient disk space. Android runtime, authenticated service integration and release checks remain outstanding; Chrome validation does not certify Android.
@@ -1758,6 +1758,37 @@ Initial test failures were test-side (lazy rows off screen, an extra matching ch
 | Not run | Phone check. Onboarding, splash, settings/help/about, edit profile, add-address form and the Rizq AI result page were not restyled (moved to M18). |
 
 **Next action:** merge M17 into integration; then M16B if the owner wants the laptop's Home ideas rebuilt here, else M18.
+
+---
+
+### 2026-12-12 — M17 integration and M18 remaining pages and motion
+
+**M17 integration:** PR #19 merged as `c25193b`; integration analysis clean, 283 tests. main unchanged at `b57ebe1`.
+
+**Branch:** `ui/m18-polish-motion` from integration c25193b.
+
+**Completed**
+- Splash: brand green background, logo in a white rounded tile, "Rizq Mart" fades in over 300 ms (none with reduce motion), spinner only if start-up takes over 1.5 s. Routing and retry unchanged; the failure view stays on the normal surface.
+- Native launch colour: Android `launch_background` (both variants) uses `@color/splash_background` (#194D37 = `AppColors.primary500`); the activity now starts on `LaunchTheme` (standard Flutter template; Flutter switches to `NormalTheme` after the first frame); new `values-v31` and `values-night-v31` set `windowSplashScreenBackground` for Android 12+. iOS `LaunchScreen.storyboard` background is the same green. App ID, signing and icons unchanged.
+- Onboarding: each slide has a gradient illustration panel (green to gold, soft circles, icon in a raised circle) and a bolder `headlineSmall` title. Same three slides, text and flow.
+- Settings, Help, About: section titles match the Account page; rows use the shared `TonalIcon` (extracted from `ProfileMenuItem`); FAQ rows are separated, bolder questions and muted answers; About has a gradient hero with the logo tile. No version number (needs `package_info_plus`, owner decision).
+- Edit profile and add/edit address: Save is a sticky bottom bar that stays above the keyboard; fields use the 14 px radius; "Use Current Location" is an outlined button.
+- Rizq AI result page: gradient dish header, "N of M found in store" with a progress bar, bottom bar is the shared `StickyTotalBar`.
+- Motion: new `SharedAxisPageTransitionsBuilder` (`core/theme/app_page_transition.dart`) for Android/Linux/Windows/Fuchsia (fade plus short slide, old page eases left; iOS/macOS keep Cupertino); none when the system asks for reduced motion. Tab switches fade and scale in over 220 ms (`page_container.dart`); tabs stay alive, so scroll is kept.
+
+**Changed files:** Android `AndroidManifest.xml`, `drawable*/launch_background.xml`, `values/colors.xml`, new `values-v31/styles.xml`, `values-night-v31/styles.xml`; iOS `LaunchScreen.storyboard`; `core/theme/app_theme.dart`, new `core/theme/app_page_transition.dart`; `onboarding/splash_screen.dart`, `onboarding/widget/welcome_page_widget.dart`; `profile/help&about&setting/*` (settings, help, about, info_card); `profile/edit_user_details_page.dart`, `profile/widget/edit_save_button.dart`, `profile_menu_item.dart`, `profile_text_field.dart`; `address/add_edit_address_page.dart`, `address/widget/address_picker_button.dart`, `address_text_field.dart`; `cook_tonight/cook_tonight_result_page.dart`; `navbar/widgets/page_container.dart`. New tests `test/motion_test.dart`, `test/large_text_pages_test.dart`.
+
+**Verification**
+
+| Check | Actual result |
+|---|---|
+| Baseline (integration c25193b) | PASS: analysis clean, 283 tests. |
+| flutter analyze | PASS: no issues. |
+| flutter test | PASS: all 294. |
+| Scenarios | PASS: page fades in on push and appears at once with reduce motion; splash spinner only after 1.5 s; onboarding, settings, help and about fit 320 px at 200% text in light and dark; existing auth, account, address, Cook Tonight (incl. 320 px / 200%) flows. Temporary goldens of splash, onboarding (light/dark), settings, help and about (dark) checked by eye, not committed. |
+| Not run | Android/iOS build with the new launch theme (no Android SDK in the container); phone check; profile-mode frame times; card-to-details hero and haptics not built. |
+
+**Next action:** merge M18 into integration. Then M16B if the owner wants the laptop's Home ideas rebuilt here; the owner should build on the phone to confirm the green launch screen and the transitions, and review the whole redesign before PR #1.
 
 ---
 

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:rizqmart/core/theme/app_spacing.dart';
 import 'package:rizqmart/core/theme/context_theme.dart';
 
 /// A specialized text field styled specifically for various inputs within the address form context.
@@ -75,37 +76,38 @@ class _AddressTextFieldState extends State<AddressTextField> {
         ),
         filled: true,
         fillColor: context.cs.surfaceContainerHighest.withValues(alpha: 0.5),
-        contentPadding: const EdgeInsets.symmetric(vertical: 12, horizontal: 14),
+        contentPadding:
+            const EdgeInsets.symmetric(vertical: 12, horizontal: 14),
         border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(10),
+          borderRadius: BorderRadius.circular(AppSpacing.controlRadius),
           borderSide: BorderSide(
             color: context.cs.outlineVariant.withValues(alpha: 0.3),
             width: 1,
           ),
         ),
         enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(10),
+          borderRadius: BorderRadius.circular(AppSpacing.controlRadius),
           borderSide: BorderSide(
             color: context.cs.outlineVariant.withValues(alpha: 0.2),
             width: 1,
           ),
         ),
         focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(10),
+          borderRadius: BorderRadius.circular(AppSpacing.controlRadius),
           borderSide: BorderSide(
             color: context.cs.primary,
             width: 1.5,
           ),
         ),
         errorBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(10),
+          borderRadius: BorderRadius.circular(AppSpacing.controlRadius),
           borderSide: BorderSide(
             color: context.cs.error.withValues(alpha: 0.6),
             width: 1,
           ),
         ),
         focusedErrorBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(10),
+          borderRadius: BorderRadius.circular(AppSpacing.controlRadius),
           borderSide: BorderSide(
             color: context.cs.error,
             width: 1.5,

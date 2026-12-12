@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:rizqmart/core/theme/app_page_transition.dart';
 import 'package:rizqmart/core/theme/app_colors.dart';
 import 'package:rizqmart/core/theme/app_spacing.dart';
 
@@ -50,6 +51,14 @@ abstract final class AppTheme {
     final base = ThemeData(
       useMaterial3: true,
       colorScheme: scheme,
+      pageTransitionsTheme: const PageTransitionsTheme(builders: {
+        TargetPlatform.android: SharedAxisPageTransitionsBuilder(),
+        TargetPlatform.fuchsia: SharedAxisPageTransitionsBuilder(),
+        TargetPlatform.linux: SharedAxisPageTransitionsBuilder(),
+        TargetPlatform.windows: SharedAxisPageTransitionsBuilder(),
+        TargetPlatform.iOS: CupertinoPageTransitionsBuilder(),
+        TargetPlatform.macOS: CupertinoPageTransitionsBuilder(),
+      }),
       fontFamily: 'Manrope',
       textTheme: Typography.material2021().englishLike.apply(
             fontFamily: 'Manrope',

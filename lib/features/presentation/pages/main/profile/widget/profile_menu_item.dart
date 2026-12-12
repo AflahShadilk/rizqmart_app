@@ -22,13 +22,7 @@ class ProfileMenuItem extends StatelessWidget {
     return ListTile(
       onTap: onTap,
       minVerticalPadding: AppSpacing.md,
-      leading: ExcludeSemantics(
-        child: CircleAvatar(
-          radius: 20,
-          backgroundColor: context.cs.primaryContainer.withValues(alpha: 0.7),
-          child: Icon(icon, size: 20, color: context.cs.onPrimaryContainer),
-        ),
-      ),
+      leading: TonalIcon(icon),
       title: Text(title,
           style: context.ts.bodyLarge?.copyWith(fontWeight: FontWeight.w600)),
       subtitle: subtitle == null
@@ -40,6 +34,21 @@ class ProfileMenuItem extends StatelessWidget {
           Icon(Icons.chevron_right_rounded, color: context.cs.onSurfaceVariant),
     );
   }
+}
+
+/// Leading icon in a soft green circle, shared by account and info rows.
+class TonalIcon extends StatelessWidget {
+  final IconData icon;
+  const TonalIcon(this.icon, {super.key});
+
+  @override
+  Widget build(BuildContext context) => ExcludeSemantics(
+        child: CircleAvatar(
+          radius: 20,
+          backgroundColor: context.cs.primaryContainer.withValues(alpha: 0.7),
+          child: Icon(icon, size: 20, color: context.cs.onPrimaryContainer),
+        ),
+      );
 }
 
 /// Titled card holding related account menu rows.

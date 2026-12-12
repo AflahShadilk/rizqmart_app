@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:rizqmart/core/theme/app_spacing.dart';
 import 'package:rizqmart/core/theme/context_theme.dart';
 
 /// A customized text input field tailored for editing user profile information.
@@ -19,7 +20,8 @@ class ProfileTextField extends StatelessWidget {
     required this.enabled,
     this.keyboardType = TextInputType.text,
     this.maxLines = 1,
-    this.validator, required String helperText,
+    this.validator,
+    required String helperText,
   });
 
   @override
@@ -40,43 +42,41 @@ class ProfileTextField extends StatelessWidget {
         filled: true,
         fillColor: enabled
             ? context.cs.surfaceContainerHighest
-            
             : context.cs.surfaceContainerHighest.withValues(alpha: 0.5),
         border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(AppSpacing.controlRadius),
           borderSide: BorderSide.none,
         ),
         enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(AppSpacing.controlRadius),
           borderSide: BorderSide.none,
         ),
         focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(AppSpacing.controlRadius),
           borderSide: BorderSide(
             color: context.cs.primary,
             width: 2,
           ),
         ),
         errorBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(AppSpacing.controlRadius),
           borderSide: BorderSide(
             color: context.cs.error,
             width: 1,
           ),
         ),
         focusedErrorBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(AppSpacing.controlRadius),
           borderSide: BorderSide(
             color: context.cs.error,
             width: 2,
           ),
         ),
         disabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(AppSpacing.controlRadius),
           borderSide: BorderSide.none,
         ),
       ),
     );
   }
 }
-

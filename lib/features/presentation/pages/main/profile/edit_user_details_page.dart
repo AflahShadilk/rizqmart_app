@@ -151,28 +151,43 @@ class _EditUserDetailsPageState extends State<EditUserDetailsPage> {
             if (profile == null) {
               return const Center(child: CircularProgressIndicator());
             }
-            return Stack(
-              children: [
-                _EditDetailsContent(
-                  profile: profile,
-                  nameController: nameController,
-                  phoneController: phoneController,
-                  emailController: emailController,
-                  bioController: bioController,
-                  dateOfBirthCubit: dateOfBirthCubit,
-                  genderCubit: genderCubit,
-                  formKey: formKey,
-                  onSave: state is UserProfileLoadingState ? null : saveProfile,
+            final loading = state is UserProfileLoadingState;
+            // Save sits outside the scroll view so it stays above the keyboard.
+            return Column(children: [
+              Expanded(
+                child: Stack(
+                  children: [
+                    _EditDetailsContent(
+                      profile: profile,
+                      nameController: nameController,
+                      phoneController: phoneController,
+                      emailController: emailController,
+                      bioController: bioController,
+                      dateOfBirthCubit: dateOfBirthCubit,
+                      genderCubit: genderCubit,
+                      formKey: formKey,
+                    ),
+                    if (loading)
+                      const Positioned(
+                        left: 0,
+                        right: 0,
+                        top: 0,
+                        child: LinearProgressIndicator(),
+                      ),
+                  ],
                 ),
-                if (state is UserProfileLoadingState)
-                  const Positioned(
-                    left: 0,
-                    right: 0,
-                    top: 0,
-                    child: LinearProgressIndicator(),
-                  ),
-              ],
-            );
+              ),
+              Material(
+                color: context.cs.surface,
+                elevation: 8,
+                shadowColor: context.cs.shadow.withValues(alpha: 0.3),
+                child: SafeArea(
+                  top: false,
+                  minimum: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+                  child: EditSaveButton(onSave: loading ? null : saveProfile),
+                ),
+              ),
+            ]);
           },
         ),
       ),
@@ -191,7 +206,6 @@ class _EditDetailsContent extends StatelessWidget {
   final DateOfBirthCubit dateOfBirthCubit;
   final GenderCubit genderCubit;
   final GlobalKey<FormState> formKey;
-  final VoidCallback? onSave;
 
   const _EditDetailsContent({
     required this.profile,
@@ -202,7 +216,6 @@ class _EditDetailsContent extends StatelessWidget {
     required this.dateOfBirthCubit,
     required this.genderCubit,
     required this.formKey,
-    required this.onSave,
   });
 
   // ---------------- Build Method ----------------
@@ -232,8 +245,6 @@ class _EditDetailsContent extends StatelessWidget {
               EditAboutYouSection(
                 bioController: bioController,
               ),
-              28.h,
-              EditSaveButton(onSave: onSave),
               16.h,
             ],
           ),
