@@ -29,6 +29,8 @@ class MainButton extends StatelessWidget {
       child: ElevatedButton(
         onPressed: enabled ? onPress : null,
         style: ElevatedButton.styleFrom(
+          // Primary actions are 52 high (section 2A.1).
+          minimumSize: const Size(AppSpacing.touchTarget, 52),
           backgroundColor: color,
           foregroundColor: foreground,
           disabledForegroundColor: scheme.onSurface.withValues(alpha: 0.38),

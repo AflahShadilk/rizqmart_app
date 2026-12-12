@@ -239,7 +239,7 @@ States: skeleton on first load; pull to refresh keeps old content; empty and off
 | M15B | Checkout, payment method, saved cards and wallet restyle; shared `StickyTotalBar` | Done 2026-12-12. |
 | M16 | Orders, order details, chat, notifications restyle | Done 2026-12-12. |
 | M16B | Home header (collapsing search pill, category photo strip, bottom bar), `SectionHeader`, `PriceText`, skeletons, `AppBottomSheet` | Waiting on the owner's answer about the laptop session's versions of these. |
-| M17 | Auth, onboarding, splash (native splash colour), account, address, settings/help/about, Rizq AI restyle | |
+| M17 | Auth, onboarding, splash (native splash colour), account, address, settings/help/about, Rizq AI restyle | Done 2026-12-12 for sign-in controls, account, address cards and the Rizq AI hero; onboarding, splash, settings/help/about, add-address form and AI result page left for M18. |
 | M18 | Motion pass (transitions, hero, haptics, reduce-motion), profile-mode performance check on the reference phone, dark-mode and 320 px/200% text audit of every page | Record frame times per page. |
 
 Each module follows section 4 (branch from integration, PR, verify, merge under the standing approval) and the shared gate in section 7, plus a profile-mode scroll check on a real phone when one is connected.
@@ -363,13 +363,14 @@ Allowed statuses: `NOT_STARTED`, `IN_PROGRESS`, `BLOCKED`, `IMPLEMENTED_UNVERIFI
 | M14 | Add to cart control, product details redesign, lazy Home catalogue, list view in Explore | `ui/m14-details-cart-control` | MERGED | [PR #15](https://github.com/AflahShadilk/rizqmart_app/pull/15), merge 3fa4421; integration analysis clean and all 270 tests pass. Phone check NOT_RUN. |
 | M15 | Wishlist grid/list, All products sort, cart redesign, real bold fonts | `ui/m15-wishlist-sort-cart` | MERGED | [PR #16](https://github.com/AflahShadilk/rizqmart_app/pull/16), merge 62f26f7; integration analysis clean and all 274 tests pass. Phone check NOT_RUN. |
 | M15B | Checkout, payment method, saved cards and wallet restyle | `ui/m15b-checkout-payment` | MERGED | [PR #17](https://github.com/AflahShadilk/rizqmart_app/pull/17), merge a523099; integration analysis clean and all 278 tests pass. Payment method page has no widget test (needs Firebase/GetIt); phone check NOT_RUN. |
-| M16 | Orders, order details, support chat and notifications restyle | `ui/m16-orders-chat-notifications` | VERIFIED | Analysis clean and all 280 tests pass; PR into integration pending merge. Phone check NOT_RUN. |
+| M16 | Orders, order details, support chat and notifications restyle | `ui/m16-orders-chat-notifications` | MERGED | PR #18, merge df75c61; integration analysis clean, 280 tests. Phone check NOT_RUN. |
 | M16B | Home header (search pill, category photo strip), bottom bar, SectionHeader, PriceText, skeletons, AppBottomSheet | `ui/m16b-home-header` | NOT_STARTED | Waiting on the owner: whether to stop the laptop session and rebuild its Home header/bottom bar ideas here. |
-| M17–M18 | Modern polish of remaining pages (see section 2A.5) | `ui/m17-…` onwards | NOT_STARTED | NOT_RUN |
+| M17 | Sign-in controls, account, address cards, Rizq AI hero | `ui/m17-auth-account-ai` | VERIFIED | Analysis clean and all 283 tests pass; PR into integration pending merge. Phone check NOT_RUN. |
+| M18 | Motion, performance and remaining pages (see section 2A.5) | `ui/m18-…` | NOT_STARTED | NOT_RUN |
 
-**Next module:** M16B (Home header, bottom bar, remaining shared components) once the owner answers about the laptop session; otherwise M17 (auth, onboarding, splash, account, address, settings, Rizq AI). Release blockers from M12 still stand before any main merge.
-**Active module:** M16 — orders, chat, notifications (`ui/m16-orders-chat-notifications`, from integration a523099).
-**Integration branch:** `feature/rizqmart-v2-ui`, M15B merge a523099.
+**Next module:** M16B (Home header, bottom bar, remaining shared components) once the owner answers about the laptop session; otherwise M18 (motion, performance, remaining pages). Release blockers from M12 still stand before any main merge.
+**Active module:** M17 — sign-in, account, addresses, Rizq AI (`ui/m17-auth-account-ai`, from integration df75c61).
+**Integration branch:** `feature/rizqmart-v2-ui`, M16 merge df75c61.
 **Owner pace (2026-12-11 22:25 IST):** "do not wait, continue one after one" — run the remaining modules back to back.
 **Owner merge policy (2026-12-11):** merge each verified module PR into the integration branch without asking, then continue with the next module. Never merge into main.
 **Known blockers:** M01 source gate blockers are resolved. Android emulator startup requires a hypervisor driver; the Android debug build failed from insufficient disk space. Android runtime, authenticated service integration and release checks remain outstanding; Chrome validation does not certify Android.
@@ -1728,6 +1729,35 @@ Initial test failures were test-side (lazy rows off screen, an extra matching ch
 | Not run | Phone check; visual golden run for these pages. |
 
 **Next action:** merge M16 into integration; then M16B if the owner wants the laptop's Home ideas rebuilt here, else M17.
+
+---
+
+### 2026-12-12 — M16 integration and M17 sign-in, account, addresses and Rizq AI
+
+**M16 integration:** PR #18 merged as `df75c61`; integration analysis clean, 280 tests. main unchanged at `b57ebe1`.
+
+**Branch:** `ui/m17-auth-account-ai` from integration df75c61.
+
+**Completed**
+- App-wide controls: buttons and text fields use one 14 px radius (`AppSpacing.controlRadius`); field outlines use the lighter `outlineVariant` so forms look less boxed; `MainButton` is 52 px tall.
+- Sign-in, sign-up and reset pages: bolder `headlineSmall` title through the shared auth layout.
+- Account: header is a soft green gradient panel with a ringed avatar, bold name and a tonal edit button; menu rows have tinted round icons, bolder titles, muted subtitles and muted group titles.
+- Address book: cards show an icon, name, label and "Default" chips, address lines and phone; one options menu (Set as default only when not default, Edit, Delete with a confirm dialog); tapping a card edits it.
+- Rizq AI (Cook Tonight): green-to-gold hero banner with a "RIZQ AI" eyebrow, sentence-case section labels; the Get Ingredients flow is unchanged.
+
+**Changed files:** `core/theme/app_spacing.dart`, `core/theme/app_theme.dart`, `widgets/buttons/reusable_main_button.dart`, `pages/auth/widgets/auth_page_layout.dart`, `profile/widget/profile_header.dart`, `profile/widget/profile_menu_item.dart`, `address/widget/address_card.dart`, `cook_tonight/cook_tonight_page.dart`; new test `test/address_card_test.dart`.
+
+**Verification**
+
+| Check | Actual result |
+|---|---|
+| Baseline (integration df75c61) | PASS: analysis clean, 280 tests. |
+| flutter analyze | PASS: no issues. |
+| flutter test | PASS: all 283. |
+| Scenarios | PASS: address menu set default / edit / delete with confirm; address card at 320 px and 200% text in light and dark; existing auth, account and Cook Tonight tests. Temporary goldens of sign-in and address book checked by eye, not committed. |
+| Not run | Phone check. Onboarding, splash, settings/help/about, edit profile, add-address form and the Rizq AI result page were not restyled (moved to M18). |
+
+**Next action:** merge M17 into integration; then M16B if the owner wants the laptop's Home ideas rebuilt here, else M18.
 
 ---
 

@@ -9,6 +9,9 @@ abstract final class AppSpacing {
   static const double xxl = 32;
   static const double touchTarget = 48;
   static const double radius = 12;
+
+  /// Buttons and text fields.
+  static const double controlRadius = 14;
   static const double cardRadius = 16;
   static const double dialogRadius = 24;
   static const double contentMaxWidth = 600;

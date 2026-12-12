@@ -46,7 +46,10 @@ class AuthPageLayout extends StatelessWidget {
                     const CommonAppLogo(),
                     const SizedBox(height: AppSpacing.xl),
                     Text(title,
-                        style: Theme.of(context).textTheme.headlineMedium),
+                        style: Theme.of(context)
+                            .textTheme
+                            .headlineSmall
+                            ?.copyWith(fontWeight: FontWeight.w800)),
                     const SizedBox(height: AppSpacing.sm),
                     Text(subtitle,
                         style: Theme.of(context).textTheme.bodyLarge?.copyWith(
