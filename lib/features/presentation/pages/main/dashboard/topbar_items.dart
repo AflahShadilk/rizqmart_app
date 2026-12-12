@@ -107,15 +107,20 @@ class _TopBarItemsState extends State<TopBarItems> {
         return SafeArea(
             bottom: false,
             child: Padding(
-              padding: const EdgeInsets.all(12),
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
               child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     Row(children: [
+                      Image.asset('assets/icons_and_images/appIcon.png',
+                          width: 32, height: 32, excludeFromSemantics: true),
+                      const SizedBox(width: 10),
                       Expanded(
                           child: Text('Rizq Mart',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
                               style: theme.textTheme.titleLarge
-                                  ?.copyWith(fontWeight: FontWeight.w700))),
+                                  ?.copyWith(fontWeight: FontWeight.w800))),
                       IconButton(
                           tooltip: 'Wishlist',
                           onPressed: () {
@@ -125,42 +130,49 @@ class _TopBarItemsState extends State<TopBarItems> {
                             }
                             Navigator.pushNamed(context, AppRoutes.wishList);
                           },
-                          icon: const Icon(Icons.favorite_border_outlined)),
+                          icon: const Icon(Icons.favorite_border_rounded)),
                       const NotificationButton(),
                       _auth.currentUser == null
                           ? const LoginButton()
                           : ProfileButton(auth: _auth),
                     ]),
-                    const SizedBox(height: 4),
                     Tooltip(
                         message: text,
                         child: InkWell(
                             onTap: _chooseAddress,
                             borderRadius: BorderRadius.circular(12),
                             child: Padding(
-                                padding:
-                                    const EdgeInsets.symmetric(vertical: 12),
+                                padding: const EdgeInsets.symmetric(
+                                    vertical: 8, horizontal: 4),
                                 child: Row(children: [
-                                  const Icon(Icons.location_on_outlined),
-                                  const SizedBox(width: 8),
-                                  Expanded(
-                                      child: Column(
-                                          crossAxisAlignment:
-                                              CrossAxisAlignment.start,
-                                          children: [
-                                        Text('Delivery location',
-                                            style: theme.textTheme.labelSmall),
-                                        Text(
-                                            state is LocationLoadingState
-                                                ? 'Finding your location…'
-                                                : text,
-                                            maxLines: 2,
-                                            overflow: TextOverflow.ellipsis,
-                                            style: theme.textTheme.bodyMedium),
-                                      ])),
-                                  const Icon(Icons.expand_more),
+                                  Icon(Icons.location_on_rounded,
+                                      size: 20,
+                                      color: theme.colorScheme.primary),
+                                  const SizedBox(width: 6),
+                                  Flexible(
+                                    child: Text.rich(
+                                        TextSpan(children: [
+                                          TextSpan(
+                                              text: 'Deliver to ',
+                                              style: TextStyle(
+                                                  color: theme.colorScheme
+                                                      .onSurfaceVariant)),
+                                          TextSpan(
+                                              text:
+                                                  state is LocationLoadingState
+                                                      ? 'Finding your location…'
+                                                      : text,
+                                              style: const TextStyle(
+                                                  fontWeight: FontWeight.w700)),
+                                        ]),
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: theme.textTheme.bodyMedium),
+                                  ),
+                                  Icon(Icons.keyboard_arrow_down_rounded,
+                                      color: theme.colorScheme.primary),
                                 ])))),
-                    const SizedBox(height: 8),
+                    const SizedBox(height: 4),
                     SearchField(
                         controller: widget.searchController,
                         onChanged: widget.onSearch,

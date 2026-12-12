@@ -24,18 +24,45 @@ class BottomNavigationBarWidget extends StatelessWidget {
     Icons.person_outline,
   ];
 
+  static const selectedIcons = [
+    Icons.home_rounded,
+    Icons.search_rounded,
+    Icons.auto_awesome,
+    Icons.shopping_cart_rounded,
+    Icons.person_rounded,
+  ];
+
   Widget _icon(BuildContext context, int index) {
     final scheme = Theme.of(context).colorScheme;
-    Widget icon = Icon(icons[index], size: AppSpacing.xl);
+    final selected = selectedIndex == index;
+    Widget icon;
     if (index == NavigationCubit.ai) {
+      // Rizq AI is the brand destination: always a solid green circle.
       icon = Container(
-        padding: const EdgeInsets.all(AppSpacing.sm),
+        width: 44,
+        height: 44,
         decoration: BoxDecoration(
-          color: scheme.primaryContainer,
-          borderRadius: BorderRadius.circular(AppSpacing.radius),
+          color: scheme.primary,
+          shape: BoxShape.circle,
+          border: selected
+              ? Border.all(color: scheme.primaryContainer, width: 3)
+              : null,
         ),
-        child: Icon(icons[index],
-            color: scheme.onPrimaryContainer, size: AppSpacing.xl),
+        child: Icon(selectedIcons[index], color: scheme.onPrimary, size: 22),
+      );
+    } else {
+      icon = AnimatedContainer(
+        duration: const Duration(milliseconds: 200),
+        curve: Curves.easeOut,
+        width: 56,
+        height: 32,
+        decoration: BoxDecoration(
+          color: selected ? scheme.primaryContainer : Colors.transparent,
+          borderRadius: BorderRadius.circular(16),
+        ),
+        child: Icon(selected ? selectedIcons[index] : icons[index],
+            size: AppSpacing.xl,
+            color: selected ? scheme.onPrimaryContainer : null),
       );
     }
     if (index == NavigationCubit.cart) {

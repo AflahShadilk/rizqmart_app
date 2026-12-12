@@ -180,11 +180,11 @@ Status key: **DONE** = implemented to this standard; **TODO** = still to restyle
 - **Sign in / Sign up / Forgot password** (`auth/`) — TODO: logo + title block at top-left, fields 56 dp with 12 radius and leading icons (mail, lock, person), inline validation (already working), primary 56 dp rounded "Sign in", "or" divider, Google button as outlined pill with logo, footer link. Keyboard pushes content, never covers the main button. Password rule hint shown as live checklist on Sign up.
 
 **Shell**
-- **Bottom navigation** (`main/navbar/`) — TODO: `NavigationBar` with outlined/filled icon pairs, `primaryContainer` indicator pill, labels always visible, Rizq AI centre item as a raised round button with the sparkle icon. Cart badge with real count. Height 72–80 dp, no shadow, hairline top border.
+- **Bottom navigation** (`main/navbar/`) — DONE (slice 2: outlined/filled icon pairs in a 56×32 `primaryContainer` pill, Rizq AI as a solid round primary button, 72 dp min height; rail unchanged on wide screens). Original target: `NavigationBar` with outlined/filled icon pairs, `primaryContainer` indicator pill, labels always visible, Rizq AI centre item as a raised round button with the sparkle icon. Cart badge with real count. Height 72–80 dp, no shadow, hairline top border.
 
 **Home**
-- **Top bar** (`dashboard/topbar_items.dart`) — TODO: delivery address line ("Deliver to Home ▾" + one-line address) left; wishlist and notification icons right with badge; search field below as a 52 dp pill on `surfaceContainerHigh` with search icon and hint "Search groceries, brands…". Collapses to only the search pill when scrolling (`SliverAppBar` floating).
-- **Home body** (`dashboard/dashboard_page.dart`) — partly DONE: product section uses the new cards and grid/list toggle. TODO: offer banner as a 16-radius carousel with page dots; categories as a horizontal row of 64 dp circular images with labels; Cook Tonight card as a dark-green feature card with sparkle icon and one CTA; exclusive offers as horizontal list of grid cards (160 dp wide). Convert the body to slivers (`SliverList`/`SliverGrid`) when Home shows more than 8 products.
+- **Top bar** (`dashboard/topbar_items.dart`) — DONE (slice 2: logo + "Rizq Mart" w800, one-line "Deliver to <b>address</b> ▾" row, search as a filled 28-radius pill shared by every `SearchField`). Notification badge unchanged. Original target: delivery address line ("Deliver to Home ▾" + one-line address) left; wishlist and notification icons right with badge; search field below as a 52 dp pill on `surfaceContainerHigh` with search icon and hint "Search groceries, brands…". Collapses to only the search pill when scrolling (`SliverAppBar` floating).
+- **Home body** (`dashboard/dashboard_page.dart`) — mostly DONE: product section uses the new cards and grid/list toggle; slice 2 made the offer banner a 24-radius solid primary hero with a faint basket mark and white pill CTA, categories a horizontal row of round photo shortcuts (first product photo per category), and Cook Tonight a soft amber card with a round sparkle badge, whole card tappable. Still open: banner carousel needs real banner data; TODO: offer banner as a 16-radius carousel with page dots; categories as a horizontal row of 64 dp circular images with labels; Cook Tonight card as a dark-green feature card with sparkle icon and one CTA; exclusive offers as horizontal list of grid cards (160 dp wide). Convert the body to slivers (`SliverList`/`SliverGrid`) when Home shows more than 8 products.
 - **Notifications** (`dashboard/notifications_page.dart`, dropdown widgets) — TODO: grouped by Today / Earlier, unread dot + bold title, type icon in a soft circle, swipe to mark read, empty state illustration.
 - **See all** (`dashboard/see_all_page.dart`) — DONE: lazy grid/list with toggle in the app bar. TODO: add sort chip row when supported by data.
 
@@ -346,7 +346,7 @@ Allowed statuses: `NOT_STARTED`, `IN_PROGRESS`, `BLOCKED`, `IMPLEMENTED_UNVERIFI
 | M10 | Account, settings, help and about | `ui/m10-account` | MERGED | [PR #11](https://github.com/AflahShadilk/rizqmart_app/pull/11), merge c1a61c3; integration analysis clean and all 243 tests pass. Account deletion, privacy policy and verified support contacts are release blockers (no existing functionality/data). |
 | M11 | Rizq AI interface and existing Cook Tonight | `ui/m11-rizq-ai` | MERGED | [PR #12](https://github.com/AflahShadilk/rizqmart_app/pull/12), merge 800cb2e; integration analysis clean and all 260 tests pass. Live Gemini call NOT_RUN (no key); future AI tools not built (deferred). |
 | M12 | Integration, regression and release readiness | `ui/m12-release-qa` | BLOCKED | QA fixes verified (analysis clean, 261 tests, full web release compile). Android release build, device testing and owner review NOT_RUN; critical security and Play blockers listed in the M12 handover need owner/backend decisions. |
-| M13 | Modern & classy UI pass + smoothness (section 2A) | `claude/project-thread-1w9ow6` (slice 1) | IN_PROGRESS | Slice 1 VERIFIED: Home grid/list toggle, image-loading/scroll performance, real font weights, modern product-details purchase bar; analysis clean, 263 tests pass, profile build checked on OPPO CPH2707 (Android 16). Remaining pages listed as TODO in 2A.6. |
+| M13 | Modern & classy UI pass + smoothness (section 2A) | `claude/project-thread-1w9ow6` (slice 1) | IN_PROGRESS | Slices 1–2 VERIFIED (slice 2: Home top bar, search pill, banner, category row, Cook Tonight card, bottom nav). Slice 1: Home grid/list toggle, image-loading/scroll performance, real font weights, modern product-details purchase bar; analysis clean, 263 tests pass, profile build checked on OPPO CPH2707 (Android 16). Remaining pages listed as TODO in 2A.6. |
 
 **Next module:** M13 — continue the page-by-page restyle in section 2A.6 (owner request 2026-12-12), one page group per slice. Previously: none in the UI programme. Next action: owner resolves the M12 release blockers, runs the Android release build and device checks, then reviews PR #1 (integration → main).
 **Active module:** M13 — modern UI pass (slice 1 on `claude/project-thread-1w9ow6`, from integration f8e655c). M12 release QA remains BLOCKED on owner decisions.
@@ -1619,6 +1619,13 @@ Initial test failures were test-side (lazy rows off screen, an extra matching ch
 **Next action:** owner reviews slice 1 on the phone (signed in), then M13 slice 2 (Home top bar, banner, categories, bottom navigation) per 2A.6.
 
 ---
+
+### 2026-12-12 — M13 slice 2 (Home top + navigation)
+- Changed: `topbar_items.dart` (logo, one-line "Deliver to" row as a single `Text.rich` so it ellipsizes at 320 px/200 %), `search_helper/search_bar.dart` (filled pill, hint instead of floating label — affects every search field), `offer_banner_widget.dart`, `home_categories.dart` (horizontal round photo row; height grows with text scale), `cook_tonight_dashboard_card.dart`, `navbar/widgets/bottom_navigation_bar_widget.dart`.
+- Test change: `home_dashboard_test.dart` location assertion now uses `textContaining` because the label is one rich text.
+- Checks: `flutter analyze` clean; `flutter test` 263 passed; profile APK installed on OPPO CPH2707 and Home checked read-only (no data changed).
+- Data issue seen: the "Drinks" category's first product uses the apple photo, so its shortcut shows apples — fix the product image in admin.
+- Next slice per M13 order: Explore + category browser + filter sheet.
 
 ---
 

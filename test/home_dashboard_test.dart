@@ -230,7 +230,7 @@ void main() {
     await homeTap(tester, find.text('Use current location'));
     expect(fixtures.address.events.whereType<GetCurrentLocationEvent>(),
         hasLength(1));
-    expect(find.text('Offline current location'), findsOneWidget);
+    expect(find.textContaining('Offline current location'), findsOneWidget);
   });
 
   homeTestWidgets(
