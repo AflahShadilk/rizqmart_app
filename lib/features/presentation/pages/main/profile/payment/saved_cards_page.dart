@@ -135,14 +135,21 @@ class _SavedCardsPageState extends State<SavedCardsPage> {
               return EmptySavedCardsState(onAddCard: _navigateToAddCard);
             }
             return ListView(
-              padding: const EdgeInsets.all(16),
+              padding: context.pagePadding,
               children: [
-                Text(
-                  'Only the card brand, last 4 digits and expiry are stored. '
-                  'Card numbers are handled by Stripe.',
-                  style: context.ts.bodySmall
-                      ?.copyWith(color: context.cs.onSurfaceVariant),
-                ),
+                Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Icon(Icons.lock_outline,
+                      size: 18, color: context.cs.onSurfaceVariant),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      'Only the card brand, last 4 digits and expiry are stored. '
+                      'Card numbers are handled by Stripe.',
+                      style: context.ts.bodySmall
+                          ?.copyWith(color: context.cs.onSurfaceVariant),
+                    ),
+                  ),
+                ]),
                 const SizedBox(height: 16),
                 for (final card in cards)
                   UserCardWidget(

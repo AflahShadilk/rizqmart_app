@@ -295,6 +295,26 @@ void main() {
       await checkoutSettle(tester);
     }
 
+    testWidgets('long orders show three items until expanded', (tester) async {
+      ProductEntities extra(int i) => ProductEntities(
+              id: 'extra$i',
+              name: 'Extra item $i',
+              category: 'Pantry',
+              brand: 'Fixture',
+              variantDetails: const [
+                {'unitName': '1', 'unitType': 'kg', 'mrp': 10, 'quantity': 9}
+              ]);
+      fixtures.start([for (var i = 0; i < 5; i++) cartItem(extra(i), 1)]);
+      await open(tester);
+      expect(find.text('5 items'), findsOneWidget);
+      expect(find.text('Extra item 2'), findsOneWidget);
+      expect(find.text('Extra item 3'), findsNothing);
+      await tester.tap(find.text('Show all 5 products'));
+      await checkoutSettle(tester);
+      expect(find.text('Extra item 4'), findsOneWidget);
+      expect(find.text('Show less'), findsOneWidget);
+    });
+
     testWidgets('shows the default address and the bill', (tester) async {
       fixtures.start([cartItem(homeProduct, 2)]);
       await open(tester);

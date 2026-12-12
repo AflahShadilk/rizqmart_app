@@ -4,6 +4,7 @@ import 'package:rizqmart/core/theme/context_theme.dart';
 import 'package:rizqmart/features/domain/entities/main/address_entities.dart';
 import 'package:rizqmart/features/domain/utils/address/delivery_address.dart';
 import 'package:rizqmart/features/presentation/pages/main/checkout/widgets/checkout_section.dart';
+import 'package:rizqmart/features/presentation/widgets/common/status_chip.dart';
 
 /// Delivery address step. [addresses] is null while the saved list loads.
 class CheckoutAddressSection extends StatelessWidget {
@@ -28,6 +29,7 @@ class CheckoutAddressSection extends StatelessWidget {
   Widget build(BuildContext context) {
     final address = selected;
     return CheckoutSection(
+      step: 1,
       title: 'Delivery address',
       action: address == null
           ? null
@@ -81,8 +83,13 @@ class _AddressSummary extends StatelessWidget {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Icon(Icons.location_on_outlined, color: context.cs.primary),
-        const SizedBox(width: AppSpacing.sm),
+        CircleAvatar(
+          radius: 20,
+          backgroundColor: context.cs.primaryContainer,
+          child: Icon(Icons.location_on_outlined,
+              color: context.cs.onPrimaryContainer),
+        ),
+        const SizedBox(width: AppSpacing.md),
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -95,11 +102,7 @@ class _AddressSummary extends StatelessWidget {
                       style: context.ts.bodyLarge
                           ?.copyWith(fontWeight: FontWeight.w600)),
                   if (address.label.trim().isNotEmpty)
-                    Chip(
-                      label: Text(address.label),
-                      visualDensity: VisualDensity.compact,
-                      materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                    ),
+                    StatusChip(label: address.label),
                 ],
               ),
               const SizedBox(height: AppSpacing.xs),

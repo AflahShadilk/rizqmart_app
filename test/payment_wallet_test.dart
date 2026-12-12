@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:rizqmart/core/error/failures.dart';
 import 'package:rizqmart/core/theme/app_theme.dart';
 import 'package:rizqmart/di/register.dart';
+import 'package:rizqmart/features/domain/entities/main/wallet_transaction_entity.dart';
 import 'package:rizqmart/features/presentation/bloc/main/payment/payment_bloc.dart';
 import 'package:rizqmart/features/presentation/bloc/main/payment/payment_event.dart';
 import 'package:rizqmart/features/presentation/bloc/main/payment/payment_state.dart';
@@ -267,11 +268,67 @@ void main() {
       expect(find.text('₹ 500.00'), findsOneWidget);
     });
 
+    testWidgets('transactions are grouped by month with signed amounts',
+        (tester) async {
+      WalletTransactionEntity tx(String id, double amount, TransactionType type,
+              TransactionStatus status, DateTime at) =>
+          WalletTransactionEntity(
+              id: id,
+              walletId: 'offline',
+              amount: amount,
+              type: type,
+              status: status,
+              description: 'Fixture $id',
+              timestamp: at);
+      fixtures.wallet.transactions = [
+        tx('a', 50, TransactionType.refund, TransactionStatus.completed,
+            DateTime(2026, 12, 3)),
+        tx('b', 20, TransactionType.withdrawal, TransactionStatus.pending,
+            DateTime(2026, 11, 20)),
+      ];
+      await tester.pumpWidget(themed(const WalletScreen(userId: 'offline')));
+      await paymentSettle(tester);
+      expect(find.text('December 2026'), findsOneWidget);
+      expect(find.text('November 2026'), findsOneWidget);
+      expect(find.text('+ ₹50.00'), findsOneWidget);
+      expect(find.text('- ₹20.00'), findsOneWidget);
+      expect(find.text('Pending'), findsOneWidget);
+    });
+
+    for (final dark in [false, true]) {
+      testWidgets('wallet fits 320px at 200% text, dark=$dark', (tester) async {
+        tester.view.physicalSize = const Size(320, 640);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.reset);
+        fixtures.wallet.transactions = [
+          WalletTransactionEntity(
+              id: 'a',
+              walletId: 'offline',
+              amount: 1234.5,
+              type: TransactionType.refund,
+              status: TransactionStatus.failed,
+              description: 'Refund for a long order description',
+              timestamp: DateTime(2026, 12, 3)),
+        ];
+        await tester.pumpWidget(MaterialApp(
+            theme: dark ? AppTheme.dark : AppTheme.light,
+            builder: (context, child) => MediaQuery(
+                data: MediaQuery.of(context)
+                    .copyWith(textScaler: const TextScaler.linear(2)),
+                child: child!),
+            home: const WalletScreen(userId: 'offline')));
+        await paymentSettle(tester);
+        expect(tester.takeException(), isNull);
+      });
+    }
+
     testWidgets('zero balance cannot be withdrawn', (tester) async {
       fixtures.wallet.balance = 0;
       await tester.pumpWidget(themed(const WalletScreen(userId: 'offline')));
       await paymentSettle(tester);
-      final button = find.widgetWithText(ElevatedButton, 'Withdraw Funds');
+      final button = find.ancestor(
+          of: find.text('Withdraw Funds'),
+          matching: find.byWidgetPredicate((w) => w is ElevatedButton));
       expect(tester.widget<ElevatedButton>(button).onPressed, isNull);
     });
 

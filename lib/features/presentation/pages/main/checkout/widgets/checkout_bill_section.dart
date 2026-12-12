@@ -18,6 +18,7 @@ class CheckoutBillSection extends StatelessWidget {
     final freeAbove =
         CheckoutCalculationCubit.freeDeliveryAbove.toStringAsFixed(0);
     return CheckoutSection(
+      step: 5,
       title: 'Bill details',
       child: Column(
         children: [

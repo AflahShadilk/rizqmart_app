@@ -236,8 +236,8 @@ States: skeleton on first load; pull to refresh keeps old content; empty and off
 | M13 | Home grid/list toggle, new product card and list row, image decoding and placeholder fix, lazy-list preloading | Done 2026-12-12 (this branch). |
 | M14 | Shared components (`AddToCartControl`, `StickyPurchaseBar`, `SectionHeader`, `PriceText`, `StatusChip`, skeletons, `AppBottomSheet`), product details redesign, Home to slivers with the full lazy catalogue, toggle on Explore/category/wishlist, See all sort row | Highest visible impact; the owner asked for the details Add to cart first. |
 | M15 | Wishlist grid/list, See all sort row, `StatusChip`, shared `QuantityStepper`, cart redesign, real font weights | Done 2026-12-12. |
-| M15B | `SectionHeader`, `PriceText`, skeletons, `AppBottomSheet`, Home collapsing search and category photo strip, then checkout, payment, wallet, saved cards restyle | No business-logic changes. |
-| M16 | Orders, order details, chat, notifications restyle | |
+| M15B | Checkout, payment method, saved cards and wallet restyle; shared `StickyTotalBar` | Done 2026-12-12. |
+| M16 | Home header (collapsing search pill, category photo strip, bottom bar), `SectionHeader`, `PriceText`, skeletons, `AppBottomSheet`; orders, order details, chat, notifications restyle | |
 | M17 | Auth, onboarding, splash (native splash colour), account, address, settings/help/about, Rizq AI restyle | |
 | M18 | Motion pass (transitions, hero, haptics, reduce-motion), profile-mode performance check on the reference phone, dark-mode and 320 px/200% text audit of every page | Record frame times per page. |
 
@@ -360,13 +360,13 @@ Allowed statuses: `NOT_STARTED`, `IN_PROGRESS`, `BLOCKED`, `IMPLEMENTED_UNVERIFI
 | M12 | Integration, regression and release readiness | `ui/m12-release-qa` | BLOCKED | QA fixes verified (analysis clean, 261 tests, full web release compile). Android release build, device testing and owner review NOT_RUN; critical security and Play blockers listed in the M12 handover need owner/backend decisions. |
 | M13 | Home grid/list view, product card, image and scroll smoothness | `ui/m13-home-grid-performance` | MERGED | [PR #14](https://github.com/AflahShadilk/rizqmart_app/pull/14), merge b8a438b; integration analysis clean and all 269 tests pass. Phone profile-mode check NOT_RUN. |
 | M14 | Add to cart control, product details redesign, lazy Home catalogue, list view in Explore | `ui/m14-details-cart-control` | MERGED | [PR #15](https://github.com/AflahShadilk/rizqmart_app/pull/15), merge 3fa4421; integration analysis clean and all 270 tests pass. Phone check NOT_RUN. |
-| M15 | Wishlist grid/list, All products sort, cart redesign, real bold fonts | `ui/m15-wishlist-sort-cart` | VERIFIED | Analysis clean and all 274 tests pass; PR into integration pending merge. Phone check NOT_RUN. |
-| M15B | Remaining shared components, checkout, payment, wallet and saved cards restyle | `ui/m15b-checkout-payment` | NOT_STARTED | NOT_RUN |
+| M15 | Wishlist grid/list, All products sort, cart redesign, real bold fonts | `ui/m15-wishlist-sort-cart` | MERGED | [PR #16](https://github.com/AflahShadilk/rizqmart_app/pull/16), merge 62f26f7; integration analysis clean and all 274 tests pass. Phone check NOT_RUN. |
+| M15B | Checkout, payment method, saved cards and wallet restyle | `ui/m15b-checkout-payment` | VERIFIED | Analysis clean and all 278 tests pass; PR into integration pending merge. Payment method page has no widget test (needs Firebase/GetIt); phone check NOT_RUN. |
 | M16–M18 | Modern polish of remaining pages (see section 2A.5) | `ui/m16-…` onwards | NOT_STARTED | NOT_RUN |
 
-**Next module:** M15B — remaining shared components (SectionHeader, PriceText, skeletons, AppBottomSheet), Home collapsing search and category photo strip, then checkout/payment/wallet/saved cards restyle (section 2A.5). Release blockers from M12 still stand before any main merge.
-**Active module:** M15 — wishlist, sort, cart (`ui/m15-wishlist-sort-cart`, from integration 3fa4421).
-**Integration branch:** `feature/rizqmart-v2-ui`, M14 merge 3fa4421.
+**Next module:** M16 — Home header polish (collapsing search pill, category photo strip, bottom bar), remaining shared components (SectionHeader, PriceText, skeletons, AppBottomSheet), then orders, order details, chat and notifications (section 2A.5). Release blockers from M12 still stand before any main merge.
+**Active module:** M15B — checkout, payment, wallet (`ui/m15b-checkout-payment`, from integration 62f26f7).
+**Integration branch:** `feature/rizqmart-v2-ui`, M15 merge 62f26f7.
 **Owner pace (2026-12-11 22:25 IST):** "do not wait, continue one after one" — run the remaining modules back to back.
 **Owner merge policy (2026-12-11):** merge each verified module PR into the integration branch without asking, then continue with the next module. Never merge into main.
 **Known blockers:** M01 source gate blockers are resolved. Android emulator startup requires a hypervisor driver; the Android debug build failed from insufficient disk space. Android runtime, authenticated service integration and release checks remain outstanding; Chrome validation does not certify Android.
@@ -1669,6 +1669,36 @@ Initial test failures were test-side (lazy rows off screen, an extra matching ch
 | Not run | Phone profile-mode scrolling and look. |
 
 **Next action:** merge M15 into integration, then start M15B.
+
+### 2026-12-12 — M15 integration and M15B checkout, payment and wallet
+
+**M15 integration:** PR #16 merged as `62f26f7`; integration analysis clean, 274 tests. main unchanged at `b57ebe1`.
+
+**Owner decision (2026-12-12):** keep `feature/rizqmart-v2-ui` as the redesign; leave the laptop branch `claude/project-thread-1w9ow6` unmerged. That laptop session later also built a Home top bar, round category photo shortcuts and a new bottom bar there (88edeb6); those ideas belong in M16 on this branch if the owner wants them. It also found a second catalogue data issue: the "Drinks" shortcut uses the apple photo.
+
+**Branch:** `ui/m15b-checkout-payment` from integration 62f26f7.
+
+**Completed**
+- Shared `StickyTotalBar` (amount and note on the left, 52 px pill action on the right, soft top shadow, stacks for large text on narrow phones); used by the cart, checkout and payment method pages.
+- Checkout: outlined section cards with numbered steps (1 address, 2 items, 3 offers, 4 delivery instructions, 5 bill); address shows a tonal pin and the label as a `StatusChip`; items show 44 px photos and orders over 3 products start collapsed ("Show all N products" / "Show less"); pay bar uses `StickyTotalBar` ("To pay ₹X · Continue to payment", reason shown when disabled). All M07 bill and coupon rules unchanged.
+- Payment method: "Amount to pay" tonal summary, sentence-case headings, method cards with tonal icon circles and the radio on the right (wallet stays unselectable while its balance is unknown or short; Add money stays hidden), Continue moved to a sticky bar.
+- Saved cards: compact rows with a small card shape in the card colour, masked number, holder, expiry or an "Expired" `StatusChip`; remove button unchanged (with confirmation).
+- Wallet: balance hero card (gradient, "Rizq wallet · Available balance", large amount, white pill Withdraw button); transactions grouped by month, signed green/red amounts, date and time, `StatusChip` for pending/failed/cancelled; amount moves under the date for large text on narrow phones.
+
+**Changed files:** `widgets/common/sticky_total_bar.dart` (new), `cart/widget/cart_summary.dart`, `checkout/checkout_page.dart`, `checkout/widgets/checkout_section.dart`, `checkout_items_section.dart`, `checkout_address_section.dart`, `checkout_coupon_section.dart`, `checkout_bill_section.dart`, `payment/payment_selection_page.dart`, `payment/widgets/payment_option_card.dart`, `payment_selection_order_summary.dart`, `profile/payment/saved_cards_page.dart`, `profile/payment/widgets/user_card_widget.dart`, `wallet/wallet_screen.dart`, `wallet/widgets/wallet_balance_card.dart`, `wallet_transaction_list.dart`, `wallet_transaction_item.dart`; tests `cart_checkout_test.dart` (+1), `payment_wallet_test.dart` (+3), `helpers/payment_test_app.dart` (fixture transactions).
+
+**Verification**
+
+| Check | Actual result |
+|---|---|
+| Baseline (integration 62f26f7) | PASS: analysis clean, 274 tests. |
+| flutter analyze | PASS: no issues. |
+| flutter test | PASS: all 278. |
+| Scenarios | PASS: long checkout collapses to 3 items and expands; wallet groups by month with signed amounts and a Pending chip; wallet at 320 px / 200% text in light and dark; existing checkout, payment option, saved card and withdrawal tests. |
+| Visual check | Rendered checkout and wallet with the static fonts in a local golden run (not committed). |
+| Not run | Payment method page rendering (no widget test: it reads Firebase Auth and GetIt directly); phone check. |
+
+**Next action:** merge M15B into integration, then start M16.
 
 ---
 
