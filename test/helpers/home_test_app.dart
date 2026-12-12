@@ -39,6 +39,7 @@ import 'package:rizqmart/features/presentation/bloc/main/wishlist/wish_list_stat
 import 'package:rizqmart/features/presentation/bloc/notification/notification_bloc.dart';
 import 'package:rizqmart/features/presentation/cubits/coupon/coupon_cubit.dart';
 import 'package:rizqmart/features/presentation/cubits/navigation/navigation_cubit.dart';
+import 'package:rizqmart/features/presentation/cubits/product_layout/product_layout_cubit.dart';
 import 'package:rizqmart/features/presentation/pages/main/dashboard/dashboard_page.dart';
 import 'package:rizqmart/features/presentation/pages/main/dashboard/notifications_page.dart';
 import 'package:rizqmart/features/presentation/pages/main/dashboard/see_all_page.dart';
@@ -393,6 +394,8 @@ class HomeFixtures {
   final notificationRepository = HomeNotificationRepository();
   final address = HomeAddressBloc();
   final navigation = NavigationCubit();
+  final layout =
+      ProductLayoutCubit(prefs: () async => throw UnsupportedError('no prefs'));
   HomeFixtures({FirebaseAuth? auth}) : auth = auth ?? HomeAuth(HomeUser());
   late final catalog = DashBloc(usecase: GetProductUsecase(catalogRepository));
   late final notifications = NotificationBloc(notificationRepository);
@@ -425,7 +428,8 @@ class HomeFixtures {
       notifications.close(),
       coupons.close(),
       address.close(),
-      navigation.close()
+      navigation.close(),
+      layout.close()
     ]);
     await Future.wait([
       catalogRepository.updates.close(),
@@ -504,6 +508,7 @@ class HomeTestApp extends StatelessWidget {
             BlocProvider.value(value: fixtures.notifications),
             BlocProvider.value(value: fixtures.coupons),
             BlocProvider.value(value: fixtures.navigation),
+            BlocProvider.value(value: fixtures.layout),
             BlocProvider<AddressBloc>.value(value: fixtures.address),
           ],
           child: MaterialApp(

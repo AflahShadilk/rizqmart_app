@@ -2,7 +2,6 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:rizqmart/core/theme/app_spacing.dart';
 import 'package:rizqmart/features/presentation/widgets/page_reusable_widgets/image_relate/image_not_support_icon.dart';
-import 'package:rizqmart/features/presentation/widgets/page_reusable_widgets/image_relate/image_place_holder.dart';
 
 class ProductImage extends StatelessWidget {
   final String? imageUrl;
@@ -54,35 +53,56 @@ class ProductImage extends StatelessWidget {
     );
   }
 
+  /// Decode size in physical pixels for one side, or null when unknown.
+  static int? _decodeSize(double logical, double ratio) =>
+      logical.isFinite && logical > 0 ? (logical * ratio).round() : null;
+
   @override
   Widget build(BuildContext context) {
     final url = imageUrl?.trim() ?? '';
+    final scheme = Theme.of(context).colorScheme;
     return ClipRRect(
       borderRadius: borderRadius,
       child: Container(
         height: height,
         width: width,
-        color: Theme.of(context).colorScheme.primaryContainer,
+        color: scheme.primaryContainer,
         child: url.isEmpty
             ? _fallback(context)
-            : CachedNetworkImage(
-                imageUrl: url,
-                fit: BoxFit.cover,
-                memCacheHeight:
-                    height.isFinite && height > 0 ? (height * 3).round() : null,
-                memCacheWidth:
-                    width.isFinite && width > 0 ? (width * 3).round() : null,
-                imageBuilder: (context, provider) => Image(
-                  image: provider,
+            : LayoutBuilder(builder: (context, constraints) {
+                // Decode at the size actually drawn, so scrolling lists do
+                // not hold full-resolution photos in memory. Only one side
+                // is given to keep the aspect ratio for BoxFit.cover.
+                final ratio = MediaQuery.devicePixelRatioOf(context);
+                final decodeWidth = _decodeSize(constraints.maxWidth, ratio);
+                return CachedNetworkImage(
+                  imageUrl: url,
                   fit: BoxFit.cover,
-                  semanticLabel: fallbackName ?? 'Product image',
-                ),
-                placeholder: (context, url) => RectangularShimmerPlaceholder(
-                  height: height,
-                  width: width,
-                ),
-                errorWidget: (context, url, error) => _fallback(context),
-              ),
+                  width: constraints.maxWidth,
+                  height: constraints.maxHeight,
+                  memCacheWidth: decodeWidth,
+                  memCacheHeight: decodeWidth == null
+                      ? _decodeSize(constraints.maxHeight, ratio)
+                      : null,
+                  fadeInDuration: const Duration(milliseconds: 150),
+                  fadeOutDuration: Duration.zero,
+                  placeholderFadeInDuration: Duration.zero,
+                  useOldImageOnUrlChange: true,
+                  imageBuilder: (context, provider) => Image(
+                    image: provider,
+                    fit: BoxFit.cover,
+                    gaplessPlayback: true,
+                    semanticLabel: fallbackName ?? 'Product image',
+                  ),
+                  // A plain tint instead of a shimmer: dozens of animated
+                  // placeholders made scrolling stutter on phones.
+                  placeholder: (context, url) => ColoredBox(
+                    color: scheme.surfaceContainerHighest,
+                    child: const SizedBox.expand(),
+                  ),
+                  errorWidget: (context, url, error) => _fallback(context),
+                );
+              }),
       ),
     );
   }
