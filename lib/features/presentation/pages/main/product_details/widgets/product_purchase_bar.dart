@@ -2,6 +2,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:rizqmart/core/theme/app_spacing.dart';
+import 'package:rizqmart/core/theme/color_getter.dart';
 import 'package:rizqmart/features/domain/entities/main/cart_entities.dart';
 import 'package:rizqmart/features/domain/entities/main/show_product_entities.dart';
 import 'package:rizqmart/features/domain/utils/product/variant_values.dart';
@@ -139,9 +140,96 @@ class _ProductPurchaseBarState extends State<ProductPurchaseBar> {
         } else {
           label = 'Add · ₹${(price * quantity).toStringAsFixed(2)}';
         }
-        return Material(
-          elevation: 3,
-          color: theme.colorScheme.surface,
+        final stepper = Container(
+          height: 56,
+          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xs),
+          decoration: BoxDecoration(
+            color: theme.colorScheme.surfaceContainerHigh,
+            borderRadius: BorderRadius.circular(28),
+          ),
+          child: Row(mainAxisSize: MainAxisSize.min, children: [
+            IconButton(
+              tooltip: 'Decrease quantity',
+              onPressed: canBuy && !pending && quantity > 1
+                  ? () => setState(() => _quantity = quantity - 1)
+                  : null,
+              icon: const Icon(Icons.remove),
+            ),
+            Semantics(
+              label: 'Quantity $quantity',
+              excludeSemantics: true,
+              child: SizedBox(
+                width: 28,
+                child: Text('$quantity',
+                    textAlign: TextAlign.center,
+                    style: theme.textTheme.titleMedium
+                        ?.copyWith(fontWeight: FontWeight.w800)),
+              ),
+            ),
+            IconButton(
+              tooltip: 'Increase quantity',
+              onPressed: canBuy && !pending && quantity < remaining
+                  ? () => setState(() => _quantity = quantity + 1)
+                  : null,
+              icon: const Icon(Icons.add),
+            ),
+          ]),
+        );
+        final addButton = SizedBox(
+          height: 56,
+          child: FilledButton(
+            style: FilledButton.styleFrom(
+              shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(28)),
+              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+              textStyle: theme.textTheme.titleSmall
+                  ?.copyWith(fontWeight: FontWeight.w800),
+            ),
+            onPressed: canBuy && !pending
+                ? () {
+                    _quantity = quantity;
+                    _add(cart, alreadyInCart);
+                  }
+                : null,
+            child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  AnimatedSwitcher(
+                    duration: const Duration(milliseconds: 150),
+                    child: pending
+                        ? const SizedBox(
+                            key: ValueKey('pending'),
+                            width: 20,
+                            height: 20,
+                            child: CircularProgressIndicator(strokeWidth: 2))
+                        : const Icon(Icons.shopping_bag_outlined,
+                            key: ValueKey('bag'), size: 22),
+                  ),
+                  const SizedBox(width: AppSpacing.sm),
+                  Flexible(
+                      child: Text(label,
+                          maxLines: 2,
+                          textAlign: TextAlign.center,
+                          overflow: TextOverflow.ellipsis)),
+                ]),
+          ),
+        );
+        final largeText = MediaQuery.textScalerOf(context).scale(14) > 21;
+        return DecoratedBox(
+          decoration: BoxDecoration(
+            color: theme.colorScheme.surface,
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+            border: Border(
+                top: BorderSide(color: theme.colorScheme.outlineVariant)),
+            boxShadow: [
+              BoxShadow(
+                color: theme.colorScheme.shadow.withValues(alpha: 0.06),
+                blurRadius: 16,
+                offset: const Offset(0, -4),
+              ),
+            ],
+          ),
           child: SafeArea(
             top: false,
             child: Padding(
@@ -151,57 +239,36 @@ class _ProductPurchaseBarState extends State<ProductPurchaseBar> {
                 if (alreadyInCart > 0)
                   Padding(
                     padding: const EdgeInsets.only(bottom: AppSpacing.sm),
-                    child: Text('$alreadyInCart already in your cart',
-                        style: theme.textTheme.bodySmall),
-                  ),
-                Wrap(
-                  spacing: AppSpacing.md,
-                  runSpacing: AppSpacing.sm,
-                  alignment: WrapAlignment.spaceBetween,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  children: [
-                    Row(mainAxisSize: MainAxisSize.min, children: [
-                      IconButton(
-                        tooltip: 'Decrease quantity',
-                        onPressed: canBuy && !pending && quantity > 1
-                            ? () => setState(() => _quantity = quantity - 1)
-                            : null,
-                        icon: const Icon(Icons.remove),
+                    child: Row(children: [
+                      Icon(Icons.check_circle_rounded,
+                          size: 18, color: theme.colorScheme.success),
+                      const SizedBox(width: AppSpacing.sm),
+                      Expanded(
+                        child: Text('$alreadyInCart already in your cart',
+                            style: theme.textTheme.bodySmall),
                       ),
-                      Semantics(
-                        label: 'Quantity $quantity',
-                        excludeSemantics: true,
-                        child: SizedBox(
-                          width: 32,
-                          child: Text('$quantity',
-                              textAlign: TextAlign.center,
-                              style: theme.textTheme.titleMedium),
-                        ),
-                      ),
-                      IconButton(
-                        tooltip: 'Increase quantity',
-                        onPressed: canBuy && !pending && quantity < remaining
-                            ? () => setState(() => _quantity = quantity + 1)
-                            : null,
-                        icon: const Icon(Icons.add),
+                      TextButton(
+                        onPressed: () => AppNavigation.openTab(
+                            context, NavigationCubit.cart),
+                        child: const Text('View cart'),
                       ),
                     ]),
-                    FilledButton.icon(
-                      onPressed: canBuy && !pending
-                          ? () {
-                              _quantity = quantity;
-                              _add(cart, alreadyInCart);
-                            }
-                          : null,
-                      icon: pending
-                          ? const SizedBox(
-                              width: 18,
-                              height: 18,
-                              child: CircularProgressIndicator(strokeWidth: 2))
-                          : const Icon(Icons.shopping_bag_outlined),
-                      label: Text(label),
-                    ),
-                  ],
+                  ),
+                LayoutBuilder(
+                  builder: (context, constraints) =>
+                      largeText || constraints.maxWidth < 320
+                          ? Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                  Center(child: stepper),
+                                  const SizedBox(height: AppSpacing.sm),
+                                  addButton,
+                                ])
+                          : Row(children: [
+                              stepper,
+                              const SizedBox(width: AppSpacing.md),
+                              Expanded(child: addButton),
+                            ]),
                 ),
               ]),
             ),

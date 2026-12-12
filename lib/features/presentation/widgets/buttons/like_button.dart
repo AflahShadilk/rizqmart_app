@@ -33,9 +33,18 @@ class _LikeButtonState extends State<LikeButton> {
   String get _baseId => widget.productId.split('_variant_').first;
   String get _itemId => '${_baseId}_variant_${widget.selectedVariantIndex}';
 
+  bool? _savedIn(WishListState state) => state is LoadedWishListState
+      ? state.items.any((item) => item.id == _itemId)
+      : state is InitializeWishListState
+          ? state.item.any((item) => item.id == _itemId)
+          : null;
+
   @override
   Widget build(BuildContext context) =>
       BlocConsumer<WishListBloc, WishListState>(
+        buildWhen: (previous, current) =>
+            previous.runtimeType != current.runtimeType ||
+            _savedIn(previous) != _savedIn(current),
         listener: (context, state) {
           if (state is LoadedWishListState ||
               state is FailureWishListState ||

@@ -22,40 +22,56 @@ class CartQuantityCounter extends StatelessWidget {
       this.onDecrement});
 
   @override
-  Widget build(BuildContext context) => Container(
-        decoration: BoxDecoration(
-            border:
-                Border.all(color: Theme.of(context).colorScheme.outlineVariant),
-            borderRadius: BorderRadius.circular(12)),
-        child: Row(mainAxisSize: MainAxisSize.min, children: [
-          IconButton(
-              tooltip: count <= 1 && allowRemove
-                  ? 'Remove from cart'
-                  : 'Decrease quantity',
-              onPressed: !enabled || (count <= 1 && !allowRemove)
-                  ? null
-                  : onDecrement ??
-                      () => context
-                          .read<CartBloc>()
-                          .add(DecrementQuantityEvent(cartItemId)),
-              icon: const Icon(Icons.remove, size: 20)),
-          Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 8),
-              child: Semantics(
-                  liveRegion: true,
-                  label: 'Quantity $count',
-                  child: ExcludeSemantics(
-                      child: Text('$count',
-                          style: Theme.of(context).textTheme.labelLarge)))),
-          IconButton(
-              tooltip: 'Increase quantity',
-              onPressed: !enabled || count >= maxCount
-                  ? null
-                  : onIncrement ??
-                      () => context
-                          .read<CartBloc>()
-                          .add(IncrementQuantityEvent(cartItemId)),
-              icon: const Icon(Icons.add, size: 20)),
-        ]),
-      );
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return LayoutBuilder(
+        // Spread − count + across the pill when a card stretches it to full
+        // width; stay compact everywhere else.
+        builder: (context, constraints) => Container(
+            decoration: BoxDecoration(
+                color: scheme.primaryContainer,
+                borderRadius: BorderRadius.circular(24)),
+            child: Row(
+                mainAxisSize: constraints.hasTightWidth
+                    ? MainAxisSize.max
+                    : MainAxisSize.min,
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  IconButton(
+                      color: scheme.onPrimaryContainer,
+                      tooltip: count <= 1 && allowRemove
+                          ? 'Remove from cart'
+                          : 'Decrease quantity',
+                      onPressed: !enabled || (count <= 1 && !allowRemove)
+                          ? null
+                          : onDecrement ??
+                              () => context
+                                  .read<CartBloc>()
+                                  .add(DecrementQuantityEvent(cartItemId)),
+                      icon: const Icon(Icons.remove, size: 20)),
+                  Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 8),
+                      child: Semantics(
+                          liveRegion: true,
+                          label: 'Quantity $count',
+                          child: ExcludeSemantics(
+                              child: Text('$count',
+                                  style: Theme.of(context)
+                                      .textTheme
+                                      .titleSmall
+                                      ?.copyWith(
+                                          color: scheme.onPrimaryContainer,
+                                          fontWeight: FontWeight.w800))))),
+                  IconButton(
+                      color: scheme.onPrimaryContainer,
+                      tooltip: 'Increase quantity',
+                      onPressed: !enabled || count >= maxCount
+                          ? null
+                          : onIncrement ??
+                              () => context
+                                  .read<CartBloc>()
+                                  .add(IncrementQuantityEvent(cartItemId)),
+                      icon: const Icon(Icons.add, size: 20)),
+                ])));
+  }
 }

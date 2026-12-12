@@ -112,6 +112,125 @@ These are proposed tokens, not a mandate to sacrifice contrast. Define dark-mode
 - Use one reusable product-card system, variant selector, quantity control, status chip and action styling across modules; do not duplicate them unnecessarily.
 - Do not fabricate discounts, delivery time, ratings, inventory, product counts or order status. Display only real information or explicitly labelled estimates.
 
+## 2A. Modern, classy and smooth UI standard (owner direction 2026-12-12)
+
+The owner asked for the **entire app** to look modern and classy and to feel smooth, with images loading reliably while scrolling. This section is the reference every agent follows when touching any page. It refines section 2; where they differ, this section wins. Module M13 (section 5) tracks the work page by page.
+
+### 2A.1 Design principles
+
+1. **Calm and premium, not busy.** One clear focal point per screen, generous white space, few colours on screen at once. Product photos and prices are the hero; chrome stays quiet.
+2. **Consistency over novelty.** Every page uses the same tokens, card, buttons, chips, quantity control and states. A new page must look like it was always part of the app.
+3. **Fast to read, fast to act.** Price, stock and the main action are visible without scrolling on a 360 dp phone. Primary actions sit in the thumb zone (bottom of the screen).
+4. **Smooth first.** No feature ships if it makes scrolling or page transitions stutter in a profile/release build on a mid-range Android phone.
+5. **Honest data only.** No invented discounts, ratings, delivery times, stock or "bestseller" labels (section 2 rule still applies).
+
+### 2A.2 Visual language
+
+| Element | Rule |
+|---|---|
+| Colour | Use `Theme.of(context).colorScheme` and `color_getter.dart` (`success`, `warning`, `info`) only. Deep green `primary` for the single main action per screen and selected states; `primaryContainer` for soft/secondary actions (Add, quantity pill, selected chips); `secondary` (amber) **only** for offers/discount badges; `error` only for errors and "Out of stock"; `warning` for "Only N left". Background `surfaceContainerLow`/scaffold; cards `surface`; inset areas and image backdrops `surfaceContainerHigh`. Never hardcode hex values in widgets. |
+| Typography | Manrope, bundled as static weight files 400–800 (do not use the variable font: Flutter ignores `FontWeight` on it). Screen titles `headlineSmall` w700; section titles `titleLarge` w700; card titles `titleSmall` w700 (max 2 lines); prices `titleMedium` w800; MRP `bodySmall` struck through in `onSurfaceVariant`; meta text (brand, unit, rating) `labelSmall`/`bodySmall` in `onSurfaceVariant`. Brand names in cards are upper-case with 0.6 letter spacing. Never more than three text sizes inside one card. |
+| Shape | Cards 16 radius with a 1 px `outlineVariant` border and **no** shadow. Inputs, dialogs-lists and small buttons 12. Pills (Add, quantity, toggles, chips, main bottom CTA) fully rounded (height/2). Bottom sheets and sticky bottom bars 24 top radius. |
+| Elevation | Flat by default. Only sticky bottom bars may use one soft upward shadow (`shadow` at 6% opacity, blur 16, offset -4). No stacked shadows, no glow, no gradients except the existing Home banner. |
+| Spacing | 4/8/12/16/24/32 (`AppSpacing`). Page padding from `AppSpacing.pagePadding`. 12 between cards, 24 between Home sections, 16 inside cards on wide screens / 12 on phones. |
+| Icons | Material outlined/rounded icons, one family per screen, 20–24 dp, `onSurfaceVariant` unless active. |
+| Imagery | Product photos `BoxFit.cover` on a `surfaceContainerHigh` backdrop; initials fallback on `primaryContainer`; never a broken-image icon on its own. Category images circular or 16-radius squares, consistently per screen. |
+| Dark mode | Every page must be checked in dark mode; use the scheme roles above, not `Colors.white/black`. |
+
+### 2A.3 Motion
+
+- Page transitions: `FadeForwardsPageTransitionsBuilder` on Android, Cupertino on iOS (set in `app_theme.dart`). Do not add custom route animations per page.
+- Micro-interactions 150–250 ms with `Curves.easeOut`: toggles (`AnimatedContainer`), button icon swaps (`AnimatedSwitcher`), quantity changes, chip selection. Nothing over 300 ms except hero images.
+- Respect `MediaQuery.disableAnimationsOf(context)`; skip decorative motion when it is true.
+- No auto-playing animations inside scrolling lists (no shimmer per list item, no looping Lottie in cards).
+
+### 2A.4 Smoothness and image-loading rules (mandatory)
+
+1. **Measure in profile mode.** Debug builds are always janky; judge smoothness with `flutter run --profile` (or a release build) and the performance overlay. Record the device used.
+2. **Lazy lists.** Any list longer than ~10 items uses `ListView.builder`/`separated`, `SliverList`, or `SliverGrid` — never a `Column` of all items inside a `SingleChildScrollView`. Home may build its 8-item preview eagerly; See all, Explore, Wishlist, Orders, Notifications, Chat and Reviews must be lazy.
+3. **Images through `ProductImage` only** (`widgets/page_reusable_widgets/image_relate/reusable_image_container.dart`). It: uses `CachedNetworkImage` (disk + memory cache); decodes at *box size × device pixel ratio* on one side only (keeps aspect ratio, saves memory and decode time); shows a still placeholder (no shimmer per image); fades in in 150 ms with no fade-out; keeps the old image on URL change (`gaplessPlayback`). Do not call `Image.network` directly for catalog images.
+4. **Pre-load ahead of the viewport.** Scrollable product lists set `cacheExtent` (≈800 px) so images start loading before they appear. For gallery pages, `precacheImage` the next image.
+5. **Rebuild only what changed.** Widgets that listen to `CartBloc`/`WishListBloc` inside lists must use `buildWhen` and compare only their own item (see `AddToCartButton`, `LikeButton`). Never wrap a whole page in a `BlocBuilder` when only a badge or one row depends on the state.
+6. **Isolate repaints.** Each list card is wrapped in `RepaintBoundary` (done in `ProductCard`). Avoid `Opacity`/`ClipPath` animations in lists; prefer `FadeTransition`/`AnimatedOpacity` on small widgets.
+7. **No heavy work in `build`.** Sorting, filtering, price maths and date formatting happen in the bloc/cubit or are cached, not recalculated per frame.
+8. **Keep state on tab switch.** Use `PageStorageKey` for scroll positions (Home already does) so returning to a tab does not rebuild and reload images.
+9. **Shimmer is for whole-section skeletons only** (first load of a page), never for individual images that are already scrolling.
+
+### 2A.5 Shared components (build once, reuse everywhere)
+
+| Component | File | Standard |
+|---|---|---|
+| Product card | `P/pages/main/dashboard/product_card.dart` (`ProductCard`, `ProductCardLayout.grid` / `.list`) | **Grid:** 132 dp image on top, amber "% off" pill top-left, round translucent wishlist button top-right, then brand (caps), name (2 lines), unit, rating, price + struck MRP, stock note only when "Out of stock" / "Only N left" / unknown, full-width rounded "Add" pill or quantity pill. **List:** 108 dp rounded image on the left, same details on the right, Add/quantity pill bottom-right. Use this card everywhere products are listed (Home, See all, Explore, category browser, search results, Wishlist, Cook Tonight suggestions where it fits). |
+| Grid/list toggle | `P/pages/main/dashboard/widgets/product_layout_toggle.dart` | Pill segmented control (grid / list icons, 48×40 targets, tooltips "Grid view"/"List view"). Choice saved in `SharedPreferences` key `product_layout` and shared between Home and See all. Add the same toggle to Explore results and Wishlist in their M13 slices. |
+| Product grid | `P/pages/main/dashboard/widgets/product_grid.dart` | Columns from width and text scale (grid ≥160 dp per card, max 4; list ≥360 dp per row, max 2). Rows keep natural height (no clipped text at 200%). Scrollable mode is lazy with `cacheExtent`. |
+| Add button / quantity pill | `P/widgets/buttons/add_to_cart_button.dart`, `P/pages/main/cart/widget/cart_quantity_counter.dart` | "Add" = filled `primaryContainer` pill with + icon. Once in cart it becomes a `primaryContainer` pill: − count +, count in w800. Same pill in Cart. |
+| Main bottom CTA bar | Pattern from `ProductPurchaseBar` | `surface` bar, 24 top radius, hairline top border, one soft shadow, SafeArea. Left: 56 dp quantity stepper pill on `surfaceContainerHigh`; right: 56 dp full-rounded primary button with icon + label + live total (e.g. "Add · ₹270.00"). Status line above (✓ "N already in your cart" + "View cart"). Stacks vertically when width < 320 dp or text scale > 1.5. Reuse this pattern for Cart "Checkout", Checkout "Continue to payment", Payment "Pay ₹X", Cook Tonight "Add selected to cart". |
+| Section header | Title `titleLarge` left; actions (toggle, "See all" text button) right, wrapping under the title on narrow screens. |
+| Chips | 36–40 dp tall pills, `surface` with outline when idle, `primaryContainer` fill + check when selected; horizontal scroll with 16 dp edge padding. |
+| States | `AppStateView` for empty/error/offline with an outlined icon in a soft circle, one sentence, one action. Section skeletons for first load. Snackbars floating, with one action at most. |
+| Bottom sheets | 24 top radius, drag handle, title + close, sticky apply button at bottom. |
+
+### 2A.6 Page-by-page target design
+
+Status key: **DONE** = implemented to this standard; **TODO** = still to restyle in M13 (keep behaviour, change presentation only).
+
+**Onboarding and auth**
+- **Splash** (`onboarding/splash_screen.dart`) — TODO: plain `surface` background, centred logo (no square tile behind it), small progress indicator under it only if restoring takes >600 ms. Uses the native splash colour so there is no flash.
+- **Onboarding** (`onboarding/welcome1.dart`) — TODO: large illustration or real product photo collage per slide (not an icon in a tinted square), headline `headlineMedium` w700 left-aligned, body `bodyLarge` `onSurfaceVariant`, animated pill page indicator, "Skip" text top-right, full-width 56 dp rounded primary button at bottom ("Next" → "Get started").
+- **Sign in / Sign up / Forgot password** (`auth/`) — TODO: logo + title block at top-left, fields 56 dp with 12 radius and leading icons (mail, lock, person), inline validation (already working), primary 56 dp rounded "Sign in", "or" divider, Google button as outlined pill with logo, footer link. Keyboard pushes content, never covers the main button. Password rule hint shown as live checklist on Sign up.
+
+**Shell**
+- **Bottom navigation** (`main/navbar/`) — TODO: `NavigationBar` with outlined/filled icon pairs, `primaryContainer` indicator pill, labels always visible, Rizq AI centre item as a raised round button with the sparkle icon. Cart badge with real count. Height 72–80 dp, no shadow, hairline top border.
+
+**Home**
+- **Top bar** (`dashboard/topbar_items.dart`) — TODO: delivery address line ("Deliver to Home ▾" + one-line address) left; wishlist and notification icons right with badge; search field below as a 52 dp pill on `surfaceContainerHigh` with search icon and hint "Search groceries, brands…". Collapses to only the search pill when scrolling (`SliverAppBar` floating).
+- **Home body** (`dashboard/dashboard_page.dart`) — partly DONE: product section uses the new cards and grid/list toggle. TODO: offer banner as a 16-radius carousel with page dots; categories as a horizontal row of 64 dp circular images with labels; Cook Tonight card as a dark-green feature card with sparkle icon and one CTA; exclusive offers as horizontal list of grid cards (160 dp wide). Convert the body to slivers (`SliverList`/`SliverGrid`) when Home shows more than 8 products.
+- **Notifications** (`dashboard/notifications_page.dart`, dropdown widgets) — TODO: grouped by Today / Earlier, unread dot + bold title, type icon in a soft circle, swipe to mark read, empty state illustration.
+- **See all** (`dashboard/see_all_page.dart`) — DONE: lazy grid/list with toggle in the app bar. TODO: add sort chip row when supported by data.
+
+**Discovery**
+- **Explore** (`explore/explore_page.dart`) — TODO: search pill at top, "Shop by category" grid of 16-radius image tiles (3 columns phone, 4–6 tablet) with label under the image, results use `ProductCard` + toggle.
+- **Category browser** (`explore/product_by_category_page.dart`, `widgets/category_sidebar.dart`) — TODO: 84 dp left rail with round category images, selected item has a 3 dp primary bar on the left and `primaryContainer` background; right side sticky header (category name + product count + sort/filter buttons), chip row, lazy product grid.
+- **Filter sheet** (`explore/filter_bottom_sheet.dart`) — TODO: bottom-sheet pattern from 2A.5, sections with titles, price as range slider, choice chips, sticky "Clear" (text) + "Show N products" (primary) bar.
+
+**Product**
+- **Product details** (`product_details/view_details_page.dart` + widgets) — bottom bar DONE (modern purchase bar). TODO: full-bleed image gallery (1:1) on `surfaceContainerHigh` with page dots and back/wishlist round buttons floating over it; content sheet with 24 top radius overlapping the gallery by 16 dp; brand caps, title `headlineSmall`, rating chip, price row (price `headlineSmall` w800 + MRP + amber % pill); variant selector as horizontal pills showing unit + price, out-of-stock pills disabled with strike; description with "Read more"; offers as soft amber cards; reviews preview with average + bars.
+- **Reviews** (`product_details/reviews_page.dart`) — TODO: rating summary header (big average, 5 bar rows), lazy list of review cards with avatar initials, stars, date, text; "Write a review" as sticky bottom CTA for eligible buyers.
+- **Wishlist** (`wishlist/wish_list_page.dart`) — TODO: same `ProductCard` with grid/list toggle; remove via the heart; empty state with "Browse products".
+
+**Buying**
+- **Cart** (`cart/cart_page.dart`) — TODO: list-style cards (image left 80 dp, name, unit, price, quantity pill right), swipe-to-remove with undo snackbar, coupon row as a dashed-border tile, bill summary card, sticky bottom CTA bar "Checkout · ₹total".
+- **Checkout** (`checkout/checkout_page.dart`) — TODO: three stacked cards: Deliver to (address + Change), Items (collapsed thumbnails row, expandable), Bill details (rows with right-aligned amounts, total in w800); sticky CTA "Continue to payment".
+- **Addresses** (`address/address_list_view_page.dart`, `address_display_page.dart`, `add_edit_address_page.dart`) — TODO: address cards with label chip (Home/Work/Other), default badge, radio for selection, overflow menu for edit/delete; form uses grouped fields with section titles and "Use current location" outlined pill; sticky "Save address" CTA.
+- **Payment selection** (`payment/payment_selection_page.dart`) — TODO: amount card at top, payment options as selectable cards (radio + icon + title + subtitle), wallet balance shown inline, sticky "Pay ₹X" CTA. Add-money stays hidden (owner decision 2026-12-11).
+- **Payment processing** (`payment/payment_processing_page.dart`) — TODO: centred progress with calm copy, no fake steps; result screens use the success/error pattern below.
+- **Order result** (`order/success_page.dart`) — TODO: large success check in a soft green circle (one short scale animation), order number, summary, two buttons (Track order primary, Continue shopping outlined).
+
+**After purchase**
+- **Orders** (`order/orders_page.dart`) — TODO: segmented tabs (Active / Completed / Cancelled) as pill segmented button, order cards with status chip (colour by status), date, item thumbnails, total, chevron; lazy list.
+- **Order details** (`order/order_details_page.dart`) — TODO: status header card with vertical timeline (real statuses only), items list, address card, bill card, actions row (Invoice, Support chat, Cancel if eligible) as outlined pills.
+- **Support chat** (`chat/chat_page.dart`) — TODO: bubbles 18 radius (user = primary, support = surfaceContainerHigh), timestamps grouped, input pill with send button; disabled state banner when chat is closed.
+
+**Account**
+- **Account** (`profile/profile_page.dart`) — TODO: profile header card (avatar, name, email, edit), quick tiles row (Orders, Wishlist, Wallet, Addresses), grouped list sections (Shopping, Payments, Preferences, Support) with leading icons in soft circles, logout as a destructive text button at the bottom.
+- **Profile details / edit** (`profile/show_details_page.dart`, `edit_user_details_page.dart`) — TODO: avatar with camera badge, grouped fields, sticky "Save" CTA.
+- **Settings / Help / About** (`profile/help&about&setting/`) — TODO: grouped list sections with switches (theme), FAQ as expansion tiles, About with logo, version and real links only.
+- **Saved cards / Add card** (`profile/payment/`) — TODO: cards drawn as 16-radius brand-coloured card faces with masked number; add-card flow through Stripe sheet only.
+- **Wallet / Withdraw** (`wallet/`) — TODO: balance hero card (dark green, large amount), transactions as lazy list grouped by date with +/− colours (success/error); withdraw form with amount chips and sticky CTA. No add-money button while top-up is hidden.
+
+**Rizq AI**
+- **Rizq AI / Cook Tonight** (`cook_tonight/cook_tonight_page.dart`) — TODO: hero header with sparkle icon and short promise, large dish input pill, servings stepper pill, popular dishes as chips, primary "Find ingredients" CTA; AI loading as a calm animated sparkle with text, not a spinner.
+- **Cook Tonight results** (`cook_tonight/cook_tonight_result_page.dart`) — TODO: matched ingredients as list-style product cards with checkboxes and quantity pills; unmatched in a soft warning card; sticky CTA "Add N items · ₹total"; "Report AI result" as a text button.
+
+**Other**
+- **Not found** (`widgets/common/not_found_page.dart`) — TODO: `AppStateView` style with "Go home" button.
+
+### 2A.7 Definition of done for a restyled page
+
+A page is DONE only when: it follows 2A.2–2A.5; light and dark mode checked; 320 dp width and 200% text have no overflow (widget test); lists are lazy; images go through `ProductImage`; it scrolls without visible jank in a profile build on a real Android phone; existing behaviour and tests still pass; this section's status for the page is updated to DONE with the commit reference.
+
+---
+
 ## 3. Target navigation and user flows
 
 ### Main application shell
@@ -227,9 +346,10 @@ Allowed statuses: `NOT_STARTED`, `IN_PROGRESS`, `BLOCKED`, `IMPLEMENTED_UNVERIFI
 | M10 | Account, settings, help and about | `ui/m10-account` | MERGED | [PR #11](https://github.com/AflahShadilk/rizqmart_app/pull/11), merge c1a61c3; integration analysis clean and all 243 tests pass. Account deletion, privacy policy and verified support contacts are release blockers (no existing functionality/data). |
 | M11 | Rizq AI interface and existing Cook Tonight | `ui/m11-rizq-ai` | MERGED | [PR #12](https://github.com/AflahShadilk/rizqmart_app/pull/12), merge 800cb2e; integration analysis clean and all 260 tests pass. Live Gemini call NOT_RUN (no key); future AI tools not built (deferred). |
 | M12 | Integration, regression and release readiness | `ui/m12-release-qa` | BLOCKED | QA fixes verified (analysis clean, 261 tests, full web release compile). Android release build, device testing and owner review NOT_RUN; critical security and Play blockers listed in the M12 handover need owner/backend decisions. |
+| M13 | Modern & classy UI pass + smoothness (section 2A) | `claude/project-thread-1w9ow6` (slice 1) | IN_PROGRESS | Slice 1 VERIFIED: Home grid/list toggle, image-loading/scroll performance, real font weights, modern product-details purchase bar; analysis clean, 263 tests pass, profile build checked on OPPO CPH2707 (Android 16). Remaining pages listed as TODO in 2A.6. |
 
-**Next module:** none in the UI programme. Next action: owner resolves the M12 release blockers, runs the Android release build and device checks, then reviews PR #1 (integration → main).
-**Active module:** M12 — release QA (`ui/m12-release-qa`, from integration 800cb2e).
+**Next module:** M13 — continue the page-by-page restyle in section 2A.6 (owner request 2026-12-12), one page group per slice. Previously: none in the UI programme. Next action: owner resolves the M12 release blockers, runs the Android release build and device checks, then reviews PR #1 (integration → main).
+**Active module:** M13 — modern UI pass (slice 1 on `claude/project-thread-1w9ow6`, from integration f8e655c). M12 release QA remains BLOCKED on owner decisions.
 **Integration branch:** `feature/rizqmart-v2-ui`, M11 merge 800cb2e.
 **Owner pace (2026-12-11 22:25 IST):** "do not wait, continue one after one" — run the remaining modules back to back.
 **Owner merge policy (2026-12-11):** merge each verified module PR into the integration branch without asking, then continue with the next module. Never merge into main.
@@ -420,6 +540,14 @@ Path shorthand below: `P = lib/features/presentation/`, `D = lib/features/data/`
 - `PROJECT_MEMORY.md`, any existing release/checklist documentation.
 
 **Done when:** all mandatory M01–M11 checks and final gate pass; release candidate builds; outstanding critical defects resolved; Play compliance blockers documented/resolved; owner has reviewed the integration branch. No automatic publish or `main` merge.
+
+### M13 — Modern & classy UI pass and smoothness
+
+**Goal (owner, 2026-12-12):** the whole app looks modern and classy, scrolls smoothly and loads product images reliably; Home product cards offer grid and list views; the product-details Add to cart looks modern.
+
+**Work:** apply section 2A to every page in 2A.6, one page group per slice (suggested order: 1 Home cards/performance/purchase bar ✓; 2 Home top bar, banner, categories, nav bar; 3 Product details body, reviews, wishlist; 4 Explore, category browser, filter sheet; 5 Cart, checkout, addresses, payment, success; 6 Orders, order details, chat; 7 Account, settings, wallet, saved cards; 8 Splash, onboarding, auth; 9 Rizq AI / Cook Tonight). Presentation-only: keep blocs, events, routes, data and business rules. Each slice: widget tests at 320 dp/200% text in light and dark, profile-mode scroll check on a real Android phone, update 2A.6 statuses.
+
+**Done when:** every page in 2A.6 is DONE, the 2A.4 performance rules hold on a real device in profile mode, and the shared verification gate passes.
 
 ### Deferred work (not part of this UI branch by default)
 
@@ -1439,6 +1567,58 @@ Initial test failures were test-side (lazy rows off screen, an extra matching ch
 **Final release gate status:** not passed. Code side is complete and tested; the blockers above and the NOT_RUN device/build checks remain. Do not merge PR #1 into `main` or publish until the owner has resolved or accepted each blocker and approves.
 
 **Next action:** owner reviews the blocker table, decides on the keystore and backend fixes, runs the Android release build and device checks, then reviews PR #1.
+
+### 2026-12-12 — M13 slice 1: product card grid/list, smooth scrolling, modern purchase bar
+
+**Owner request (2026-12-12):** product cards on Home in grid and list view; app not smooth and images not loading properly while scrolling; product-details Add to cart not modern; whole app should look modern and classy; write the page-by-page design into this file.
+
+**Branch:** `claude/project-thread-1w9ow6` from integration `feature/rizqmart-v2-ui` at f8e655c (worktree `C:\flutterDev\projects\rizqmart_app_test` on the owner's PC; the owner's old `rizqmart_app` folder on `redesign` has uncommitted work and was not touched).
+
+**Device check before the change (same day):** debug build installed and launched on OPPO CPH2707, Android 16 — onboarding, sign-in, sign-in validation and sign-up screens render with no exceptions or overflow in the log. Not signed in, so Home/cart were not seen on the device.
+
+**Root causes found for "not smooth / images not loading"**
+- `ProductImage` set *both* `memCacheWidth` and `memCacheHeight` when the width was known, which squashes the decoded photo; and decoded at a fixed 3× the box height regardless of screen density.
+- Every image placeholder was an animated `Shimmer`; a scrolling grid ran dozens of shader animations at once.
+- Default `CachedNetworkImage` fades (500 ms in, 1000 ms out) made images look late or blank while scrolling.
+- Every visible `AddToCartButton` and `LikeButton` rebuilt on *any* cart/wishlist change.
+- The See all list had no extra cache extent, so images only started downloading when they were already on screen.
+- **The whole app rendered in Manrope ExtraLight.** `assets/fonts/Manrope.ttf` is a variable font (wght 200–800, default 200) and Flutter does not map `FontWeight` to the variable axis, so every w600/w700/w800 style drew at 200. This is the main reason the app looked thin and not "classy".
+- Home grid fell to one huge column on a 363 dp phone because a card needed 160 dp plus the full text scale.
+- Note: the owner's smoothness impression may come from a debug build; debug is always slower. Judge with `flutter run --profile` or a release build.
+
+**Changes**
+- `lib/features/presentation/widgets/page_reusable_widgets/image_relate/reusable_image_container.dart`: decode one side at box size × device pixel ratio (64–1600 px), still placeholder, 150 ms fade-in, no fade-out, gapless playback, neutral `surfaceContainerHigh` backdrop (initials fallback keeps `primaryContainer`).
+- `lib/features/presentation/pages/main/dashboard/product_card.dart`: `ProductCardLayout.grid` / `.list`; modern card (amber % pill, round wishlist button, caps brand, bold price, stock note only when out of stock / "Only N left" / unknown); `RepaintBoundary` per card.
+- New `lib/features/presentation/pages/main/dashboard/widgets/product_layout_toggle.dart`: grid/list pill toggle and `ProductLayoutPreference` (SharedPreferences key `product_layout`, falls back to grid when preferences are unavailable).
+- `.../dashboard/widgets/product_grid.dart`: layout-aware columns, list mode, optional padding, `cacheExtent: 800` in scroll mode.
+- `.../dashboard/widgets/all_products_section.dart`: Home section header with toggle and See all; syncs layout after returning from See all.
+- `.../dashboard/see_all_page.dart`: toggle in the app bar; full-width lazy list with page padding.
+- `lib/features/presentation/widgets/buttons/add_to_cart_button.dart`: `buildWhen` on the card's own quantity; "Add" is a filled `primaryContainer` pill.
+- `lib/features/presentation/widgets/buttons/like_button.dart`: `buildWhen` on the item's own saved state.
+- `lib/features/presentation/pages/main/cart/widget/cart_quantity_counter.dart`: `primaryContainer` quantity pill (shared by cards and cart).
+- `lib/features/presentation/pages/main/product_details/widgets/product_purchase_bar.dart`: modern sticky bar (rounded top, soft shadow, 56 dp stepper pill + 56 dp rounded primary button with live total, "already in your cart" line with View cart, stacks on narrow/large text). Labels and cart logic unchanged.
+- `lib/core/theme/app_theme.dart`: Android `FadeForwardsPageTransitionsBuilder`, iOS Cupertino transitions.
+- Fonts: replaced the variable `assets/fonts/Manrope.ttf` with static instances generated from it with fontTools (`Manrope-Regular/Medium/SemiBold/Bold/ExtraBold.ttf`, weights 400–800, same OFL licence in `assets/fonts/OFL.txt`); `pubspec.yaml` font block now maps each weight to its own file. Never reintroduce the variable file for weights.
+- Grid columns use half of the extra text scale in width and a 150 dp minimum card width, so phones keep two columns; one column only around 200% text or very narrow screens. The quantity pill spreads − count + across the card when stretched.
+- `test/home_dashboard_test.dart`: grid/list toggle test (Home + See all, add to cart in list view) and list view at 320 px / 200% text.
+- This file: new section 2A (design standard and page-by-page targets), M13 tracker row and specification.
+
+**Verification (Windows PC, Flutter 3.35.7 side-by-side SDK at `C:\flutterDev\sdk\flutter_new`; owner's default SDK 3.27.1 is too old for `pubspec.yaml`)**
+
+| Check | Result |
+|---|---|
+| Baseline f8e655c | PASS: analysis clean, 261 tests. |
+| dart format (changed files) | PASS |
+| flutter analyze | PASS: no issues. |
+| flutter test | PASS: all 263 (261 + 2 new). |
+| Profile build on OPPO CPH2707 / Android 16 (560 dpi, 363 dp wide, Impeller Vulkan) | PASS (visual): `flutter build apk --profile` installed over the debug build; the owner was already signed in on the phone, so Home was browsed read-only (no cart, wishlist or order actions). Home grid shows two columns with bold names/prices, list view toggles correctly, product details shows the new purchase bar with "3 already in your cart · View cart". No Flutter errors in logcat. Layout preference was set back to grid afterwards. |
+| Frame-time measurement | NOT_RUN: no automated frame metrics captured; owner should judge scrolling in the installed profile build (or a release build). |
+
+**Android build note:** Flutter 3.50 cannot build this Android project (needs Gradle ≥9.3.1 and a newer Android Gradle Plugin than 8.3.2); Flutter 3.35.7 builds it but warns that Gradle 8.4, AGP 8.3.2 and Kotlin 1.9.24 support will be dropped soon. Upgrade them in a separate change.
+
+**Next action:** owner reviews slice 1 on the phone (signed in), then M13 slice 2 (Home top bar, banner, categories, bottom navigation) per 2A.6.
+
+---
 
 ---
 

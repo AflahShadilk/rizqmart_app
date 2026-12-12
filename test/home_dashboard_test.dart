@@ -403,6 +403,43 @@ void main() {
   }
 
   homeTestWidgets(
+      'grid/list toggle switches Home cards and See all keeps its own toggle',
+      (tester) async {
+    await tester.pumpWidget(HomeTestApp(fixtures: fixtures));
+    await tester.pumpAndSettle();
+    expect(
+        tester.widget<ProductCard>(riceCard()).layout, ProductCardLayout.grid);
+    await homeTap(tester, find.byTooltip('List view'));
+    expect(
+        tester.widget<ProductCard>(riceCard()).layout, ProductCardLayout.list);
+    await homeTap(
+        tester, find.descendant(of: riceCard(), matching: find.text('Add')));
+    expect(
+        fixtures.cartRepository.actions.where((action) => action == 'add:rice'),
+        hasLength(1));
+    await homeTap(tester, find.text('See all'));
+    expect(find.byTooltip('Grid view'), findsOneWidget);
+    await homeTap(tester, find.byTooltip('Grid view'));
+    expect(
+        tester.widget<ProductCard>(riceCard()).layout, ProductCardLayout.grid);
+    expect(tester.takeException(), isNull);
+  });
+
+  homeTestWidgets('list view fits 320px at 200% text', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(320, 640);
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(HomeTestApp(fixtures: fixtures, textScale: 2));
+    await tester.pumpAndSettle();
+    await homeTap(tester, find.byTooltip('List view'));
+    await tester.scrollUntilVisible(find.text('Offline rice'), 250,
+        scrollable: find.byType(Scrollable).first);
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+  });
+
+  homeTestWidgets(
       'refresh completes from the real catalog result and session disposal cancels streams',
       (tester) async {
     await tester.pumpWidget(HomeTestApp(fixtures: fixtures));

@@ -7,15 +7,37 @@ import 'package:rizqmart/features/presentation/bloc/main/wishlist/wish_list_bloc
 import 'package:rizqmart/features/presentation/bloc/main/wishlist/wish_list_state.dart';
 import 'package:rizqmart/core/theme/app_spacing.dart';
 import 'package:rizqmart/features/domain/entities/main/product_entities.dart';
+import 'package:rizqmart/features/presentation/pages/main/dashboard/product_card.dart';
 import 'package:rizqmart/features/presentation/widgets/common/app_state_view.dart';
 import 'widgets/product_grid.dart';
+import 'widgets/product_layout_toggle.dart';
 
-class AllProductsPage extends StatelessWidget {
+class AllProductsPage extends StatefulWidget {
   final List<ProductEntities> products;
   final FirebaseAuth? auth;
   const AllProductsPage({super.key, required this.products, this.auth});
 
-  void _showError(BuildContext context, String message) {
+  @override
+  State<AllProductsPage> createState() => _AllProductsPageState();
+}
+
+class _AllProductsPageState extends State<AllProductsPage> {
+  ProductCardLayout _layout = ProductCardLayout.grid;
+
+  @override
+  void initState() {
+    super.initState();
+    ProductLayoutPreference.load().then((saved) {
+      if (mounted && saved != _layout) setState(() => _layout = saved);
+    });
+  }
+
+  void _changeLayout(ProductCardLayout layout) {
+    setState(() => _layout = layout);
+    ProductLayoutPreference.save(layout);
+  }
+
+  void _showError(String message) {
     if (ModalRoute.of(context)?.isCurrent ?? false) {
       ScaffoldMessenger.of(context)
           .showSnackBar(SnackBar(content: Text(message)));
@@ -26,28 +48,37 @@ class AllProductsPage extends StatelessWidget {
   Widget build(BuildContext context) => MultiBlocListener(
           listeners: [
             BlocListener<CartBloc, CartState>(listener: (context, state) {
-              if (state is CartErrorState) {
-                _showError(context, state.message);
-              }
+              if (state is CartErrorState) _showError(state.message);
             }),
             BlocListener<WishListBloc, WishListState>(
                 listener: (context, state) {
-              if (state is FailureWishListState) {
-                _showError(context, state.message);
-              }
+              if (state is FailureWishListState) _showError(state.message);
             }),
           ],
           child: Scaffold(
-            appBar: AppBar(title: const Text('All products')),
-            body: products.isEmpty
+            appBar: AppBar(
+              title: const Text('All products'),
+              actions: [
+                if (widget.products.isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.only(right: AppSpacing.md),
+                    child: ProductLayoutToggle(
+                        layout: _layout, onChanged: _changeLayout),
+                  ),
+              ],
+            ),
+            body: widget.products.isEmpty
                 ? const AppStateView(
                     icon: Icons.shopping_basket_outlined,
                     title: 'No products yet',
                     message: 'Please check back soon.')
-                : Padding(
+                : ProductGrid(
+                    key: ValueKey(_layout),
+                    products: widget.products,
+                    auth: widget.auth,
+                    layout: _layout,
+                    scrollable: true,
                     padding: AppSpacing.pagePadding(
-                        MediaQuery.sizeOf(context).width),
-                    child: ProductGrid(
-                        products: products, auth: auth, scrollable: true)),
+                        MediaQuery.sizeOf(context).width)),
           ));
 }

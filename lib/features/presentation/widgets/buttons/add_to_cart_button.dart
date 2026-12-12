@@ -58,8 +58,27 @@ class _AddToCartButtonState extends State<AddToCartButton> {
     context.read<CartBloc>().add(event);
   }
 
+  /// This card's quantity in the cart, or null while the cart is loading.
+  int? _countIn(CartState state) {
+    if (state is CartEmptyState) return 0;
+    if (state is! CartLoadedState) return null;
+    return state.items
+            .where((item) =>
+                item.id == widget.widget.id &&
+                item.variantIndex == widget.variantIndex)
+            .firstOrNull
+            ?.count ??
+        0;
+  }
+
   @override
   Widget build(BuildContext context) => BlocConsumer<CartBloc, CartState>(
+        // Every visible card listens to the cart; rebuild only the ones whose
+        // own quantity changed so scrolling stays smooth after cart updates.
+        buildWhen: (previous, current) {
+          final next = _countIn(current);
+          return next != null && next != _countIn(previous);
+        },
         listener: (context, state) {
           if (state is CartLoadedState) _items = state.items;
           if (state is CartEmptyState) _items = [];
@@ -124,9 +143,15 @@ class _AddToCartButtonState extends State<AddToCartButton> {
                 onPressed: available && item == null && !_pending ? add : null,
                 icon: const Icon(Icons.add_shopping_cart_outlined));
           }
+          final scheme = Theme.of(context).colorScheme;
           return Tooltip(
               message: 'Add ${product.name} to cart',
-              child: OutlinedButton.icon(
+              child: FilledButton.icon(
+                  style: FilledButton.styleFrom(
+                      backgroundColor: scheme.primaryContainer,
+                      foregroundColor: scheme.onPrimaryContainer,
+                      shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(24))),
                   onPressed: available && !_pending ? add : null,
                   icon: _pending
                       ? const SizedBox(

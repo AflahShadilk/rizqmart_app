@@ -1,8 +1,9 @@
+import 'dart:math';
+
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:rizqmart/core/theme/app_spacing.dart';
 import 'package:rizqmart/features/presentation/widgets/page_reusable_widgets/image_relate/image_not_support_icon.dart';
-import 'package:rizqmart/features/presentation/widgets/page_reusable_widgets/image_relate/image_place_holder.dart';
 
 class ProductImage extends StatelessWidget {
   final String? imageUrl;
@@ -56,32 +57,64 @@ class ProductImage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
     final url = imageUrl?.trim() ?? '';
     return ClipRRect(
       borderRadius: borderRadius,
-      child: Container(
+      child: SizedBox(
         height: height,
         width: width,
-        color: Theme.of(context).colorScheme.primaryContainer,
         child: url.isEmpty
-            ? _fallback(context)
-            : CachedNetworkImage(
-                imageUrl: url,
-                fit: BoxFit.cover,
-                memCacheHeight:
-                    height.isFinite && height > 0 ? (height * 3).round() : null,
-                memCacheWidth:
-                    width.isFinite && width > 0 ? (width * 3).round() : null,
-                imageBuilder: (context, provider) => Image(
-                  image: provider,
-                  fit: BoxFit.cover,
-                  semanticLabel: fallbackName ?? 'Product image',
-                ),
-                placeholder: (context, url) => RectangularShimmerPlaceholder(
-                  height: height,
-                  width: width,
-                ),
-                errorWidget: (context, url, error) => _fallback(context),
+            ? ColoredBox(
+                color: scheme.primaryContainer, child: _fallback(context))
+            : ColoredBox(
+                color: scheme.surfaceContainerHigh,
+                child: LayoutBuilder(builder: (context, constraints) {
+                  final boxWidth = constraints.maxWidth.isFinite
+                      ? constraints.maxWidth
+                      : height;
+                  final boxHeight = constraints.maxHeight.isFinite
+                      ? constraints.maxHeight
+                      : height;
+                  // Decode only one side so the photo keeps its shape; the
+                  // longer box side times the screen density is enough for
+                  // BoxFit.cover and keeps big catalog photos cheap to scroll.
+                  final decode = (max(boxWidth, boxHeight) *
+                          MediaQuery.devicePixelRatioOf(context))
+                      .round()
+                      .clamp(64, 1600);
+                  return CachedNetworkImage(
+                    imageUrl: url,
+                    fit: BoxFit.cover,
+                    width: boxWidth,
+                    height: boxHeight,
+                    memCacheWidth: boxWidth >= boxHeight ? decode : null,
+                    memCacheHeight: boxWidth >= boxHeight ? null : decode,
+                    fadeInDuration: const Duration(milliseconds: 150),
+                    fadeOutDuration: Duration.zero,
+                    placeholderFadeInDuration: Duration.zero,
+                    useOldImageOnUrlChange: true,
+                    imageBuilder: (context, provider) => Image(
+                      image: provider,
+                      fit: BoxFit.cover,
+                      width: boxWidth,
+                      height: boxHeight,
+                      gaplessPlayback: true,
+                      semanticLabel: fallbackName ?? 'Product image',
+                    ),
+                    // A still placeholder: dozens of animated shimmers in a
+                    // scrolling grid cost frames on mid-range phones.
+                    placeholder: (context, url) => Center(
+                      child: Icon(Icons.image_outlined,
+                          size: AppSpacing.xl,
+                          color:
+                              scheme.onSurfaceVariant.withValues(alpha: 0.35)),
+                    ),
+                    errorWidget: (context, url, error) => ColoredBox(
+                        color: scheme.primaryContainer,
+                        child: _fallback(context)),
+                  );
+                }),
               ),
       ),
     );
