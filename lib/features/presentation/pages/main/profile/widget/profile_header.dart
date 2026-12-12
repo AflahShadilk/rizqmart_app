@@ -17,18 +17,34 @@ class ProfileHeader extends StatelessWidget {
     final phone = profile.phoneNumber?.trim() ?? '';
     final muted =
         context.ts.bodyMedium?.copyWith(color: context.cs.onSurfaceVariant);
-    return Card(
-      margin: EdgeInsets.zero,
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(AppSpacing.cardRadius),
+        gradient: LinearGradient(
+          colors: [
+            context.cs.primaryContainer.withValues(alpha: 0.7),
+            context.cs.primaryContainer.withValues(alpha: 0.25),
+          ],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+      ),
       child: Padding(
         padding: const EdgeInsets.all(AppSpacing.lg),
         child: Row(
           children: [
-            ProductImage(
-              imageUrl: photo.isEmpty ? null : photo,
-              width: 64,
-              height: 64,
-              borderRadius: BorderRadius.circular(32),
-              fallbackName: profile.name,
+            DecoratedBox(
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                border: Border.all(color: context.cs.surface, width: 3),
+              ),
+              child: ProductImage(
+                imageUrl: photo.isEmpty ? null : photo,
+                width: 64,
+                height: 64,
+                borderRadius: BorderRadius.circular(32),
+                fallbackName: profile.name,
+              ),
             ),
             const SizedBox(width: AppSpacing.lg),
             Expanded(
@@ -39,7 +55,7 @@ class ProfileHeader extends StatelessWidget {
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: context.ts.titleLarge
-                          ?.copyWith(fontWeight: FontWeight.w600)),
+                          ?.copyWith(fontWeight: FontWeight.w800)),
                   const SizedBox(height: AppSpacing.xs),
                   Text(profile.email,
                       maxLines: 1,
@@ -53,7 +69,7 @@ class ProfileHeader extends StatelessWidget {
                 ],
               ),
             ),
-            IconButton(
+            IconButton.filledTonal(
               tooltip: 'Edit profile',
               onPressed: onEdit,
               icon: const Icon(Icons.edit_outlined),

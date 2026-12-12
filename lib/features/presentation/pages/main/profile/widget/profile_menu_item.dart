@@ -22,10 +22,22 @@ class ProfileMenuItem extends StatelessWidget {
     return ListTile(
       onTap: onTap,
       minVerticalPadding: AppSpacing.md,
-      leading: Icon(icon, color: context.cs.primary),
-      title: Text(title),
-      subtitle: subtitle == null ? null : Text(subtitle!),
-      trailing: Icon(Icons.chevron_right, color: context.cs.onSurfaceVariant),
+      leading: ExcludeSemantics(
+        child: CircleAvatar(
+          radius: 20,
+          backgroundColor: context.cs.primaryContainer.withValues(alpha: 0.7),
+          child: Icon(icon, size: 20, color: context.cs.onPrimaryContainer),
+        ),
+      ),
+      title: Text(title,
+          style: context.ts.bodyLarge?.copyWith(fontWeight: FontWeight.w600)),
+      subtitle: subtitle == null
+          ? null
+          : Text(subtitle!,
+              style: context.ts.bodySmall
+                  ?.copyWith(color: context.cs.onSurfaceVariant)),
+      trailing:
+          Icon(Icons.chevron_right_rounded, color: context.cs.onSurfaceVariant),
     );
   }
 }
@@ -49,8 +61,10 @@ class ProfileMenuGroup extends StatelessWidget {
           child: Semantics(
             header: true,
             child: Text(title,
-                style: context.ts.titleSmall?.copyWith(
-                    color: context.cs.primary, fontWeight: FontWeight.w600)),
+                style: context.ts.labelLarge?.copyWith(
+                    color: context.cs.onSurfaceVariant,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 0.4)),
           ),
         ),
         Card(
@@ -59,7 +73,7 @@ class ProfileMenuGroup extends StatelessWidget {
           child: Column(
             children: [
               for (var i = 0; i < children.length; i++) ...[
-                if (i > 0) const Divider(height: 1),
+                if (i > 0) const Divider(height: 1, indent: 72),
                 children[i],
               ],
             ],

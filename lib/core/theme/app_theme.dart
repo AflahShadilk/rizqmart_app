@@ -45,7 +45,7 @@ abstract final class AppTheme {
       surfaceTint: Colors.transparent,
     );
     final shape = RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(AppSpacing.radius),
+      borderRadius: BorderRadius.circular(AppSpacing.controlRadius),
     );
     final base = ThemeData(
       useMaterial3: true,
@@ -89,7 +89,7 @@ abstract final class AppTheme {
     );
     OutlineInputBorder border(Color color, [double width = 1]) =>
         OutlineInputBorder(
-          borderRadius: BorderRadius.circular(AppSpacing.radius),
+          borderRadius: BorderRadius.circular(AppSpacing.controlRadius),
           borderSide: BorderSide(color: color, width: width),
         );
 
@@ -139,8 +139,10 @@ abstract final class AppTheme {
         hintStyle: text.bodyLarge?.copyWith(color: scheme.onSurfaceVariant),
         errorStyle: text.bodySmall?.copyWith(color: scheme.error),
         errorMaxLines: 3,
-        border: border(scheme.outline),
-        enabledBorder: border(scheme.outline),
+        // Filled fields carry a light outline; focus and errors get the
+        // strong colours.
+        border: border(scheme.outlineVariant),
+        enabledBorder: border(scheme.outlineVariant),
         focusedBorder: border(scheme.primary, 2),
         errorBorder: border(scheme.error),
         focusedErrorBorder: border(scheme.error, 2),
