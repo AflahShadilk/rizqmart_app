@@ -13,6 +13,10 @@ class OrderSection extends StatelessWidget {
   Widget build(BuildContext context) {
     return Card(
       margin: EdgeInsets.zero,
+      elevation: 0,
+      shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppSpacing.cardRadius),
+          side: BorderSide(color: context.cs.outlineVariant)),
       child: Padding(
         padding: const EdgeInsets.all(AppSpacing.lg),
         child: Column(
@@ -22,7 +26,7 @@ class OrderSection extends StatelessWidget {
               header: true,
               child: Text(title,
                   style: context.ts.titleMedium
-                      ?.copyWith(fontWeight: FontWeight.w600)),
+                      ?.copyWith(fontWeight: FontWeight.w700)),
             ),
             const SizedBox(height: AppSpacing.md),
             child,

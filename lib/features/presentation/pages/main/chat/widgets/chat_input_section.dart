@@ -19,7 +19,12 @@ class ChatInputSection extends StatelessWidget {
             AppSpacing.lg, AppSpacing.sm, AppSpacing.sm, AppSpacing.sm),
         decoration: BoxDecoration(
           color: context.cs.surface,
-          border: Border(top: BorderSide(color: context.cs.outlineVariant)),
+          boxShadow: [
+            BoxShadow(
+                color: context.cs.shadow.withValues(alpha: 0.06),
+                blurRadius: 12,
+                offset: const Offset(0, -2)),
+          ],
         ),
         child: Row(
           children: [
@@ -30,8 +35,23 @@ class ChatInputSection extends StatelessWidget {
                 minLines: 1,
                 maxLines: 5,
                 textCapitalization: TextCapitalization.sentences,
-                decoration: const InputDecoration(
+                decoration: InputDecoration(
                   hintText: 'Type a message',
+                  filled: true,
+                  fillColor: context.cs.surfaceContainerHighest,
+                  isDense: true,
+                  contentPadding: const EdgeInsets.symmetric(
+                      horizontal: AppSpacing.lg, vertical: AppSpacing.md),
+                  border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(24),
+                      borderSide: BorderSide.none),
+                  enabledBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(24),
+                      borderSide: BorderSide.none),
+                  focusedBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(24),
+                      borderSide:
+                          BorderSide(color: context.cs.primary, width: 1.5)),
                 ),
               ),
             ),

@@ -1,6 +1,7 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:rizqmart/features/data/model/main/notification_model.dart';
 import 'package:rizqmart/features/presentation/bloc/notification/notification_bloc.dart';
 import 'package:rizqmart/features/presentation/bloc/notification/notification_event.dart';
 import 'package:rizqmart/features/presentation/bloc/notification/notification_state.dart';
@@ -57,14 +58,9 @@ class _NotificationsPageState extends State<NotificationsPage> {
                     Expanded(
                         child: state.notifications.isEmpty
                             ? const NotificationEmptyState()
-                            : ListView.separated(
-                                itemCount: state.notifications.length,
-                                separatorBuilder: (_, index) =>
-                                    const Divider(height: 1),
-                                itemBuilder: (context, index) =>
-                                    NotificationItem(
-                                        notification:
-                                            state.notifications[index]))),
+                            : _NotificationList(
+                                notifications: state.notifications,
+                                userId: _userId)),
                   ]);
                 }
                 if (state is NotificationErrorState) {
@@ -82,4 +78,75 @@ class _NotificationsPageState extends State<NotificationsPage> {
                         semanticsLabel: 'Loading notifications'));
               }),
       );
+}
+
+/// Notifications under "Today" and "Earlier" headers. Swiping an unread
+/// row right marks it read without opening it.
+class _NotificationList extends StatelessWidget {
+  final List<NotificationModel> notifications;
+  final String userId;
+  const _NotificationList({required this.notifications, required this.userId});
+
+  @override
+  Widget build(BuildContext context) {
+    final now = DateTime.now();
+    bool today(NotificationModel n) {
+      final t = n.timestamp.toLocal();
+      return t.year == now.year && t.month == now.month && t.day == now.day;
+    }
+
+    final groups = [
+      ('Today', notifications.where(today).toList()),
+      ('Earlier', notifications.where((n) => !today(n)).toList()),
+    ];
+    final theme = Theme.of(context);
+    return ListView(children: [
+      for (final (label, items) in groups)
+        if (items.isNotEmpty) ...[
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+            child: Semantics(
+              header: true,
+              child: Text(label,
+                  style: theme.textTheme.labelLarge?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                      fontWeight: FontWeight.w700)),
+            ),
+          ),
+          for (final notification in items) ...[
+            notification.isRead
+                ? NotificationItem(notification: notification)
+                : Dismissible(
+                    key: ValueKey('read-${notification.id}'),
+                    direction: DismissDirection.startToEnd,
+                    background: ColoredBox(
+                      color: theme.colorScheme.primaryContainer,
+                      child: Align(
+                        alignment: Alignment.centerLeft,
+                        child: Padding(
+                          padding: const EdgeInsets.only(left: 24),
+                          child: Row(mainAxisSize: MainAxisSize.min, children: [
+                            Icon(Icons.done_all_rounded,
+                                color: theme.colorScheme.onPrimaryContainer),
+                            const SizedBox(width: 8),
+                            Text('Mark as read',
+                                style: theme.textTheme.labelLarge?.copyWith(
+                                    color:
+                                        theme.colorScheme.onPrimaryContainer)),
+                          ]),
+                        ),
+                      ),
+                    ),
+                    confirmDismiss: (_) async {
+                      context.read<NotificationBloc>().add(MarkAsReadEvent(
+                          userId: userId, notificationId: notification.id));
+                      return false;
+                    },
+                    child: NotificationItem(notification: notification),
+                  ),
+            const Divider(height: 1),
+          ],
+        ],
+    ]);
+  }
 }

@@ -7,6 +7,8 @@ import 'package:rizqmart/features/domain/utils/cart/cart_line.dart';
 import 'package:rizqmart/features/domain/utils/order/order_progress.dart';
 import 'package:rizqmart/features/presentation/pages/main/order/widgets/order_status_chip.dart';
 import 'package:rizqmart/features/presentation/routes/app_routes.dart';
+import 'package:rizqmart/features/domain/utils/product/variant_values.dart';
+import 'package:rizqmart/features/presentation/widgets/page_reusable_widgets/image_relate/reusable_image_container.dart';
 
 /// Summary row of one order in the order history.
 class OrderCard extends StatelessWidget {
@@ -25,7 +27,11 @@ class OrderCard extends StatelessWidget {
 
     return Card(
       margin: EdgeInsets.zero,
+      elevation: 0,
       clipBehavior: Clip.antiAlias,
+      shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppSpacing.cardRadius),
+          side: BorderSide(color: context.cs.outlineVariant)),
       child: InkWell(
         onTap: () => Navigator.pushNamed(context, AppRoutes.orderDetails,
             arguments: order),
@@ -53,8 +59,12 @@ class OrderCard extends StatelessWidget {
                   OrderStatusChip(status: order.status),
                 ],
               ),
-              if (names.isNotEmpty) ...[
+              if (order.items.isNotEmpty) ...[
                 const SizedBox(height: AppSpacing.md),
+                _Thumbnails(order: order),
+              ],
+              if (names.isNotEmpty) ...[
+                const SizedBox(height: AppSpacing.sm),
                 Text(names,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
@@ -74,10 +84,56 @@ class OrderCard extends StatelessWidget {
                           color: context.cs.primary)),
                 ],
               ),
+              const Divider(height: AppSpacing.xl),
+              Row(children: [
+                Expanded(
+                  child: Text('View details',
+                      style: context.ts.labelLarge?.copyWith(
+                          color: context.cs.primary,
+                          fontWeight: FontWeight.w700)),
+                ),
+                Icon(Icons.chevron_right_rounded, color: context.cs.primary),
+              ]),
             ],
           ),
         ),
       ),
+    );
+  }
+}
+
+/// First three product photos of the order, then "+N" for the rest.
+class _Thumbnails extends StatelessWidget {
+  final OrderEntities order;
+  const _Thumbnails({required this.order});
+
+  static const double size = 48;
+
+  @override
+  Widget build(BuildContext context) {
+    final items = order.items;
+    final extra = items.length - 3;
+    return ExcludeSemantics(
+      child: Wrap(spacing: AppSpacing.sm, runSpacing: AppSpacing.sm, children: [
+        for (final item in items.take(3))
+          ProductImage(
+              imageUrl: VariantValues.of(item, item.variantIndex).image,
+              fallbackName: item.name,
+              height: size,
+              width: size),
+        if (extra > 0)
+          Container(
+            width: size,
+            height: size,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+                color: context.cs.surfaceContainerHighest,
+                borderRadius: BorderRadius.circular(12)),
+            child: Text('+$extra',
+                style: context.ts.labelLarge
+                    ?.copyWith(fontWeight: FontWeight.w700)),
+          ),
+      ]),
     );
   }
 }

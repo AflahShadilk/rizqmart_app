@@ -1,6 +1,9 @@
 import 'package:dartz/dartz.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:rizqmart/features/domain/entities/main/cart_entities.dart';
+import 'package:rizqmart/features/presentation/pages/main/order/widgets/order_card.dart';
+import 'package:rizqmart/features/presentation/widgets/page_reusable_widgets/image_relate/reusable_image_container.dart';
 import 'package:rizqmart/core/error/failures.dart';
 import 'package:rizqmart/features/domain/entities/main/message_entity.dart';
 import 'package:rizqmart/features/domain/usecase/main/order/cancel_order_usecase.dart';
@@ -164,6 +167,34 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Refunded'), findsOneWidget);
       expect(find.text('Order #OLDCANCE'), findsOneWidget);
+    });
+
+    testWidgets('cards show the first three product photos and a count',
+        (tester) async {
+      final base = fixtureOrder();
+      final item = base.items.first;
+      final order = base.copyWith(items: [
+        for (var i = 0; i < 5; i++)
+          CartEntities(
+              id: 'p$i',
+              name: 'Product $i',
+              brand: item.brand,
+              description: null,
+              variantDetails: item.variantDetails,
+              count: 1,
+              variantIndex: 0,
+              userId: item.userId,
+              priceAtPurchase: 90),
+      ]);
+      final fixtures = OrderFixtures([order]);
+      addTearDown(fixtures.close);
+      await pumpOrders(tester, fixtures);
+      expect(
+          find.descendant(
+              of: find.byType(OrderCard), matching: find.byType(ProductImage)),
+          findsNWidgets(3));
+      expect(find.text('+2'), findsOneWidget);
+      expect(find.text('View details'), findsOneWidget);
     });
 
     testWidgets('empty tab, empty history and load error states',

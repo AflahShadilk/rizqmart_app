@@ -19,33 +19,59 @@ class OrderHeader extends StatelessWidget {
     final paymentStatus = paymentStatusLabel(order);
     final muted =
         context.ts.bodyMedium?.copyWith(color: context.cs.onSurfaceVariant);
-    return Card(
-      margin: EdgeInsets.zero,
+    final progress = OrderProgress.of(order.status);
+    final color = OrderStatusChip.colorFor(context, progress);
+    final icon = switch (progress.group) {
+      OrderGroup.cancelled => Icons.cancel_outlined,
+      OrderGroup.completed => Icons.check_circle_outline_rounded,
+      _ => progress.status == 'pending_payment'
+          ? Icons.hourglass_empty_rounded
+          : Icons.local_shipping_outlined,
+    };
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.08),
+        borderRadius: BorderRadius.circular(AppSpacing.cardRadius),
+        border: Border.all(color: color.withValues(alpha: 0.25)),
+      ),
       child: Padding(
         padding: const EdgeInsets.all(AppSpacing.lg),
-        child: Column(
+        child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Wrap(
-              spacing: AppSpacing.sm,
-              runSpacing: AppSpacing.sm,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: [
-                SelectableText('Order #${shortOrderId(order.orderId)}',
-                    style: context.ts.titleLarge
-                        ?.copyWith(fontWeight: FontWeight.w600)),
-                OrderStatusChip(status: order.status),
-              ],
+            CircleAvatar(
+              radius: 24,
+              backgroundColor: color.withValues(alpha: 0.15),
+              child: Icon(icon, color: color),
             ),
-            const SizedBox(height: AppSpacing.sm),
-            Text('Placed on $placed', style: muted),
-            const SizedBox(height: AppSpacing.xs),
-            Text(
-              [
-                paymentMethodLabel(order.paymentMethod),
-                if (paymentStatus != null) paymentStatus,
-              ].join(' · '),
-              style: muted,
+            const SizedBox(width: AppSpacing.md),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Wrap(
+                    spacing: AppSpacing.sm,
+                    runSpacing: AppSpacing.sm,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      SelectableText('Order #${shortOrderId(order.orderId)}',
+                          style: context.ts.titleLarge
+                              ?.copyWith(fontWeight: FontWeight.w700)),
+                      OrderStatusChip(status: order.status),
+                    ],
+                  ),
+                  const SizedBox(height: AppSpacing.sm),
+                  Text('Placed on $placed', style: muted),
+                  const SizedBox(height: AppSpacing.xs),
+                  Text(
+                    [
+                      paymentMethodLabel(order.paymentMethod),
+                      if (paymentStatus != null) paymentStatus,
+                    ].join(' · '),
+                    style: muted,
+                  ),
+                ],
+              ),
             ),
           ],
         ),

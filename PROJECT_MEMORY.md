@@ -237,7 +237,8 @@ States: skeleton on first load; pull to refresh keeps old content; empty and off
 | M14 | Shared components (`AddToCartControl`, `StickyPurchaseBar`, `SectionHeader`, `PriceText`, `StatusChip`, skeletons, `AppBottomSheet`), product details redesign, Home to slivers with the full lazy catalogue, toggle on Explore/category/wishlist, See all sort row | Highest visible impact; the owner asked for the details Add to cart first. |
 | M15 | Wishlist grid/list, See all sort row, `StatusChip`, shared `QuantityStepper`, cart redesign, real font weights | Done 2026-12-12. |
 | M15B | Checkout, payment method, saved cards and wallet restyle; shared `StickyTotalBar` | Done 2026-12-12. |
-| M16 | Home header (collapsing search pill, category photo strip, bottom bar), `SectionHeader`, `PriceText`, skeletons, `AppBottomSheet`; orders, order details, chat, notifications restyle | |
+| M16 | Orders, order details, chat, notifications restyle | Done 2026-12-12. |
+| M16B | Home header (collapsing search pill, category photo strip, bottom bar), `SectionHeader`, `PriceText`, skeletons, `AppBottomSheet` | Waiting on the owner's answer about the laptop session's versions of these. |
 | M17 | Auth, onboarding, splash (native splash colour), account, address, settings/help/about, Rizq AI restyle | |
 | M18 | Motion pass (transitions, hero, haptics, reduce-motion), profile-mode performance check on the reference phone, dark-mode and 320 px/200% text audit of every page | Record frame times per page. |
 
@@ -361,12 +362,14 @@ Allowed statuses: `NOT_STARTED`, `IN_PROGRESS`, `BLOCKED`, `IMPLEMENTED_UNVERIFI
 | M13 | Home grid/list view, product card, image and scroll smoothness | `ui/m13-home-grid-performance` | MERGED | [PR #14](https://github.com/AflahShadilk/rizqmart_app/pull/14), merge b8a438b; integration analysis clean and all 269 tests pass. Phone profile-mode check NOT_RUN. |
 | M14 | Add to cart control, product details redesign, lazy Home catalogue, list view in Explore | `ui/m14-details-cart-control` | MERGED | [PR #15](https://github.com/AflahShadilk/rizqmart_app/pull/15), merge 3fa4421; integration analysis clean and all 270 tests pass. Phone check NOT_RUN. |
 | M15 | Wishlist grid/list, All products sort, cart redesign, real bold fonts | `ui/m15-wishlist-sort-cart` | MERGED | [PR #16](https://github.com/AflahShadilk/rizqmart_app/pull/16), merge 62f26f7; integration analysis clean and all 274 tests pass. Phone check NOT_RUN. |
-| M15B | Checkout, payment method, saved cards and wallet restyle | `ui/m15b-checkout-payment` | VERIFIED | Analysis clean and all 278 tests pass; PR into integration pending merge. Payment method page has no widget test (needs Firebase/GetIt); phone check NOT_RUN. |
-| M16–M18 | Modern polish of remaining pages (see section 2A.5) | `ui/m16-…` onwards | NOT_STARTED | NOT_RUN |
+| M15B | Checkout, payment method, saved cards and wallet restyle | `ui/m15b-checkout-payment` | MERGED | [PR #17](https://github.com/AflahShadilk/rizqmart_app/pull/17), merge a523099; integration analysis clean and all 278 tests pass. Payment method page has no widget test (needs Firebase/GetIt); phone check NOT_RUN. |
+| M16 | Orders, order details, support chat and notifications restyle | `ui/m16-orders-chat-notifications` | VERIFIED | Analysis clean and all 280 tests pass; PR into integration pending merge. Phone check NOT_RUN. |
+| M16B | Home header (search pill, category photo strip), bottom bar, SectionHeader, PriceText, skeletons, AppBottomSheet | `ui/m16b-home-header` | NOT_STARTED | Waiting on the owner: whether to stop the laptop session and rebuild its Home header/bottom bar ideas here. |
+| M17–M18 | Modern polish of remaining pages (see section 2A.5) | `ui/m17-…` onwards | NOT_STARTED | NOT_RUN |
 
-**Next module:** M16 — Home header polish (collapsing search pill, category photo strip, bottom bar), remaining shared components (SectionHeader, PriceText, skeletons, AppBottomSheet), then orders, order details, chat and notifications (section 2A.5). Release blockers from M12 still stand before any main merge.
-**Active module:** M15B — checkout, payment, wallet (`ui/m15b-checkout-payment`, from integration 62f26f7).
-**Integration branch:** `feature/rizqmart-v2-ui`, M15 merge 62f26f7.
+**Next module:** M16B (Home header, bottom bar, remaining shared components) once the owner answers about the laptop session; otherwise M17 (auth, onboarding, splash, account, address, settings, Rizq AI). Release blockers from M12 still stand before any main merge.
+**Active module:** M16 — orders, chat, notifications (`ui/m16-orders-chat-notifications`, from integration a523099).
+**Integration branch:** `feature/rizqmart-v2-ui`, M15B merge a523099.
 **Owner pace (2026-12-11 22:25 IST):** "do not wait, continue one after one" — run the remaining modules back to back.
 **Owner merge policy (2026-12-11):** merge each verified module PR into the integration branch without asking, then continue with the next module. Never merge into main.
 **Known blockers:** M01 source gate blockers are resolved. Android emulator startup requires a hypervisor driver; the Android debug build failed from insufficient disk space. Android runtime, authenticated service integration and release checks remain outstanding; Chrome validation does not certify Android.
@@ -1699,6 +1702,32 @@ Initial test failures were test-side (lazy rows off screen, an extra matching ch
 | Not run | Payment method page rendering (no widget test: it reads Firebase Auth and GetIt directly); phone check. |
 
 **Next action:** merge M15B into integration, then start M16.
+
+### 2026-12-12 — M15B integration and M16 orders, chat and notifications
+
+**M15B integration:** PR #17 merged as `a523099`; integration analysis clean, 278 tests. main unchanged at `b57ebe1`.
+
+**Branch:** `ui/m16-orders-chat-notifications` from integration a523099. Home header and bottom bar were split out to M16B because the owner has not yet answered whether to stop the laptop session (which built its own versions on the unmerged branch) and rebuild its ideas here.
+
+**Completed**
+- Orders: outlined cards with the first three product photos and "+N", names, item count, payment, total, and a "View details" row.
+- Order details: status header tinted by status colour with an icon (delivery truck, check, cancel, hourglass for unpaid); sections are outlined cards with bold titles. Timeline, bill, actions and all M09 rules unchanged.
+- Support chat: 18 px bubbles with a small tail corner and more padding; input is a filled rounded pill with a soft top shadow.
+- Notifications page: "Today" / "Earlier" headers; unread rows have a green dot (screen readers hear "Unread, title") instead of the "Unread" text; swiping an unread row right marks it read without opening it.
+
+**Changed files:** `order/widgets/order_card.dart`, `order_header.dart`, `order_section.dart`, `chat/widgets/chat_bubble.dart`, `chat_input_section.dart`, `dashboard/notifications_page.dart`, `dashboard/widgets/notification_item.dart`; tests `order_support_test.dart` (+1), `home_dashboard_test.dart` (+1).
+
+**Verification**
+
+| Check | Actual result |
+|---|---|
+| Baseline (integration a523099) | PASS: analysis clean, 278 tests. |
+| flutter analyze | PASS: no issues. |
+| flutter test | PASS: all 280. |
+| Scenarios | PASS: order card shows 3 photos and "+2" for 5 products; notifications grouped Today/Earlier, unread label for screen readers, swipe marks read and keeps the row; existing orders, order details (incl. 320 px / 200% text light/dark), chat and notification flows. |
+| Not run | Phone check; visual golden run for these pages. |
+
+**Next action:** merge M16 into integration; then M16B if the owner wants the laptop's Home ideas rebuilt here, else M17.
 
 ---
 

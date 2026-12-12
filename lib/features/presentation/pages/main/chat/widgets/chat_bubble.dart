@@ -17,7 +17,8 @@ class ChatBubble extends StatelessWidget {
     final background =
         isMe ? context.cs.primary : context.cs.surfaceContainerHighest;
     final foreground = isMe ? context.cs.onPrimary : context.cs.onSurface;
-    const radius = Radius.circular(AppSpacing.cardRadius);
+    const radius = Radius.circular(18);
+    const tail = Radius.circular(6);
     return Semantics(
       label: '${isMe ? 'You' : 'Support'}, $time: ${message.text}',
       excludeSemantics: true,
@@ -32,14 +33,14 @@ class ChatBubble extends StatelessWidget {
               margin: const EdgeInsets.symmetric(
                   horizontal: AppSpacing.lg, vertical: AppSpacing.xs),
               padding: const EdgeInsets.symmetric(
-                  horizontal: AppSpacing.md, vertical: AppSpacing.sm),
+                  horizontal: AppSpacing.lg, vertical: AppSpacing.md - 2),
               decoration: BoxDecoration(
                 color: background,
                 borderRadius: BorderRadius.only(
                   topLeft: radius,
                   topRight: radius,
-                  bottomLeft: isMe ? radius : Radius.zero,
-                  bottomRight: isMe ? Radius.zero : radius,
+                  bottomLeft: isMe ? radius : tail,
+                  bottomRight: isMe ? tail : radius,
                 ),
               ),
               child: Column(
