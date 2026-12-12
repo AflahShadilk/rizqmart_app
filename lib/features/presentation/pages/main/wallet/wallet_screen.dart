@@ -3,6 +3,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:rizqmart/di/register.dart';
+import 'package:rizqmart/core/theme/app_spacing.dart';
 import 'package:rizqmart/core/theme/context_theme.dart';
 import 'package:rizqmart/features/presentation/bloc/wallet/wallet_bloc.dart';
 import 'package:rizqmart/features/presentation/bloc/wallet/wallet_event.dart';
@@ -11,7 +12,6 @@ import 'package:rizqmart/features/presentation/pages/main/wallet/withdraw_screen
 import 'package:rizqmart/features/presentation/pages/main/wallet/widgets/wallet_balance_card.dart';
 import 'package:rizqmart/features/presentation/pages/main/wallet/widgets/wallet_transaction_list.dart';
 import 'package:rizqmart/features/presentation/widgets/common/app_state_view.dart';
-import 'package:rizqmart/features/presentation/widgets/extensions/sized_box.dart';
 
 // ---------------- Wallet Screen ----------------
 
@@ -45,20 +45,7 @@ class WalletScreen extends StatelessWidget {
     return BlocProvider(
       create: (context) => sl<WalletBloc>()..add(LoadWalletDataEvent(userId)),
       child: Scaffold(
-        backgroundColor: context.cs.surface,
-        appBar: AppBar(
-          title: Text(
-            'My Wallet',
-            style: context.ts.headlineMedium,
-          ),
-          backgroundColor: context.cs.surface,
-          elevation: 0,
-          leading: IconButton(
-            tooltip: 'Back',
-            icon: Icon(Icons.arrow_back, color: context.cs.onSurface),
-            onPressed: () => Navigator.pop(context),
-          ),
-        ),
+        appBar: AppBar(title: const Text('My Wallet')),
         body: BlocConsumer<WalletBloc, WalletState>(
           listener: (context, state) {
             if (state.errorMessage != null && state.wallet != null) {
@@ -92,7 +79,7 @@ class WalletScreen extends StatelessWidget {
                 context.read<WalletBloc>().add(LoadWalletDataEvent(userId));
               },
               child: ListView(
-                padding: const EdgeInsets.all(16.0),
+                padding: context.pagePadding,
                 children: [
                   // ---------------- Wallet Balance Card ----------------
                   WalletBalanceCard(
@@ -101,7 +88,7 @@ class WalletScreen extends StatelessWidget {
                         ? () => _navigateToWithdraw(context)
                         : null,
                   ),
-                  24.h,
+                  const SizedBox(height: AppSpacing.xl),
 
                   // ---------------- Transaction History ----------------
                   WalletTransactionList(

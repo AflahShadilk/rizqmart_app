@@ -5,6 +5,7 @@ import 'package:rizqmart/core/theme/context_theme.dart';
 import 'package:rizqmart/features/domain/utils/cart/cart_line.dart';
 import 'package:rizqmart/features/presentation/cubits/checkout/checkout_calculation_cubit.dart';
 import 'package:rizqmart/features/presentation/cubits/coupon/coupon_engine.dart';
+import 'package:rizqmart/features/presentation/widgets/common/sticky_total_bar.dart';
 
 /// Cart totals before coupons. Rows with a stock or price problem are left
 /// out until they are fixed; delivery uses the checkout's own rule.
@@ -121,66 +122,19 @@ class CartSummaryBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final blocked = bill.blocked;
-    final info = Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text('Total',
-            style: context.ts.labelMedium
-                ?.copyWith(color: context.cs.onSurfaceVariant)),
-        Text(rupees(bill.total),
-            style:
-                context.ts.titleLarge?.copyWith(fontWeight: FontWeight.bold)),
-        if (blocked > 0)
-          Text(
-              blocked == 1
-                  ? 'Fix 1 item to continue'
-                  : 'Fix $blocked items to continue',
-              style: context.ts.bodySmall?.copyWith(color: context.cs.error))
-        else if (bill.savings > 0.004)
-          Text('You save ${rupees(bill.savings)}',
-              style: context.ts.bodySmall?.copyWith(color: context.cs.success)),
-      ],
-    );
-    final button = FilledButton(
+    return StickyTotalBar(
+      label: 'Total',
+      amount: bill.total,
+      note: blocked > 0
+          ? (blocked == 1
+              ? 'Fix 1 item to continue'
+              : 'Fix $blocked items to continue')
+          : bill.savings > 0.004
+              ? 'You save ${rupees(bill.savings)}'
+              : null,
+      noteColor: blocked > 0 ? context.cs.error : context.cs.success,
       onPressed: blocked > 0 ? null : onCheckout,
-      style: FilledButton.styleFrom(
-          minimumSize: const Size(160, 52), shape: const StadiumBorder()),
-      child: const Text('Checkout'),
-    );
-
-    return DecoratedBox(
-      decoration: BoxDecoration(color: context.cs.surface, boxShadow: [
-        BoxShadow(
-            color: context.cs.shadow.withValues(alpha: 0.08),
-            blurRadius: 16,
-            offset: const Offset(0, -4)),
-      ]),
-      child: SafeArea(
-        top: false,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(
-              AppSpacing.lg, AppSpacing.md, AppSpacing.lg, AppSpacing.md),
-          child: LayoutBuilder(builder: (context, constraints) {
-            final scale = MediaQuery.textScalerOf(context).scale(14) / 14;
-            if (constraints.maxWidth / scale < 300) {
-              return Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    info,
-                    const SizedBox(height: AppSpacing.sm),
-                    button
-                  ]);
-            }
-            return Row(children: [
-              Expanded(child: info),
-              const SizedBox(width: AppSpacing.md),
-              button,
-            ]);
-          }),
-        ),
-      ),
+      action: const Text('Checkout'),
     );
   }
 }

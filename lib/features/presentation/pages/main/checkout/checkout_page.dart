@@ -30,6 +30,7 @@ import 'package:rizqmart/features/presentation/pages/main/checkout/widgets/check
 import 'package:rizqmart/features/presentation/pages/main/payment/payment_selection_page.dart';
 import 'package:rizqmart/features/presentation/routes/app_routes.dart';
 import 'package:rizqmart/features/presentation/widgets/common/app_state_view.dart';
+import 'package:rizqmart/features/presentation/widgets/common/sticky_total_bar.dart';
 import 'package:rizqmart/features/presentation/widgets/page_reusable_widgets/responsive_wrapper.dart';
 
 /// Review address, items, coupon and bill before choosing a payment method.
@@ -200,6 +201,7 @@ class _CheckoutViewState extends State<_CheckoutView> {
         ),
         const SizedBox(height: AppSpacing.md),
         CheckoutSection(
+          step: 4,
           title: 'Delivery instructions',
           child: TextFormField(
             initialValue: context.read<CheckoutCubit>().state.deliveryNotes,
@@ -233,51 +235,19 @@ class _CheckoutViewState extends State<_CheckoutView> {
                   ? 'Add a delivery address to continue'
                   : null;
           final enabled = hint == null && !checkout.preparing;
-          return Material(
-            color: context.cs.surfaceContainer,
-            child: SafeArea(
-              top: false,
-              child: Padding(
-                padding: const EdgeInsets.all(AppSpacing.lg),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    if (hint != null)
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: AppSpacing.sm),
-                        child: Text(hint,
-                            style: context.ts.bodySmall
-                                ?.copyWith(color: context.cs.error)),
-                      ),
-                    Wrap(
-                      alignment: WrapAlignment.spaceBetween,
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      spacing: AppSpacing.sm,
-                      children: [
-                        Text('To pay', style: context.ts.bodyMedium),
-                        Text(rupees(totals.totalCost),
-                            style: context.ts.titleLarge
-                                ?.copyWith(fontWeight: FontWeight.bold)),
-                      ],
-                    ),
-                    const SizedBox(height: AppSpacing.sm),
-                    FilledButton(
-                      onPressed: enabled ? () => _continue(items) : null,
-                      style: FilledButton.styleFrom(
-                          minimumSize:
-                              const Size.fromHeight(AppSpacing.touchTarget)),
-                      child: checkout.preparing
-                          ? const SizedBox.square(
-                              dimension: 20,
-                              child: CircularProgressIndicator(
-                                  strokeWidth: 2,
-                                  semanticsLabel: 'Preparing order'))
-                          : const Text('Continue to payment'),
-                    ),
-                  ],
-                ),
-              ),
-            ),
+          return StickyTotalBar(
+            label: 'To pay',
+            amount: totals.totalCost,
+            note: hint,
+            noteColor: context.cs.error,
+            actionMinWidth: 200,
+            onPressed: enabled ? () => _continue(items) : null,
+            action: checkout.preparing
+                ? const SizedBox.square(
+                    dimension: 20,
+                    child: CircularProgressIndicator(
+                        strokeWidth: 2, semanticsLabel: 'Preparing order'))
+                : const Text('Continue to payment'),
           );
         },
       ),

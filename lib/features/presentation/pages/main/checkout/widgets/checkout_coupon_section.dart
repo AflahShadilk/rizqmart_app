@@ -31,6 +31,7 @@ class CheckoutCouponSection extends StatelessWidget {
   Widget build(BuildContext context) {
     final coupon = applied;
     return CheckoutSection(
+      step: 3,
       title: 'Offers',
       child: coupon == null
           ? ListTile(

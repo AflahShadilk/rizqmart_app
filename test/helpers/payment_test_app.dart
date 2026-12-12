@@ -111,6 +111,7 @@ class WalletFixtureRepository implements WalletRepository {
   Failure? loadFailure;
   final debits = <double>[];
   final withdrawals = <double>[];
+  List<WalletTransactionEntity> transactions = const [];
   WalletFixtureRepository(this.balance);
 
   WalletTransactionEntity _tx(double amount, TransactionType type) =>
@@ -136,7 +137,7 @@ class WalletFixtureRepository implements WalletRepository {
   @override
   Future<Either<Failure, List<WalletTransactionEntity>>> getTransactions(
           String userId) async =>
-      const Right([]);
+      Right(transactions);
 
   @override
   Future<Either<Failure, WalletTransactionEntity>> debitWallet(
