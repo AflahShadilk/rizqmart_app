@@ -8,6 +8,7 @@ import 'package:rizqmart/features/presentation/bloc/main/wishlist/wish_list_stat
 import 'package:rizqmart/core/theme/app_spacing.dart';
 import 'package:rizqmart/features/domain/entities/main/product_entities.dart';
 import 'package:rizqmart/features/presentation/widgets/common/app_state_view.dart';
+import 'package:rizqmart/features/presentation/widgets/buttons/product_layout_toggle.dart';
 import 'widgets/product_grid.dart';
 
 class AllProductsPage extends StatelessWidget {
@@ -38,7 +39,11 @@ class AllProductsPage extends StatelessWidget {
             }),
           ],
           child: Scaffold(
-            appBar: AppBar(title: const Text('All products')),
+            appBar: AppBar(title: const Text('All products'), actions: const [
+              Padding(
+                  padding: EdgeInsets.only(right: 12),
+                  child: ProductLayoutToggle()),
+            ]),
             body: products.isEmpty
                 ? const AppStateView(
                     icon: Icons.shopping_basket_outlined,

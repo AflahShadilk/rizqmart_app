@@ -27,6 +27,7 @@ import 'package:rizqmart/features/presentation/bloc/main/order/order_bloc.dart';
 import 'package:rizqmart/features/presentation/bloc/main/payment/payment_bloc.dart';
 import 'package:rizqmart/features/presentation/bloc/main/wishlist/wish_list_bloc.dart';
 import 'package:rizqmart/features/presentation/bloc/main/chat/chat_bloc.dart';
+import 'package:rizqmart/features/presentation/cubits/product_layout/product_layout_cubit.dart';
 import 'package:rizqmart/features/presentation/bloc/payment/saved_cards/saved_cards_bloc.dart';
 import 'package:rizqmart/features/presentation/bloc/notification/notification_bloc.dart';
 import 'package:rizqmart/features/presentation/bloc/main/review/review_bloc.dart';
@@ -45,6 +46,7 @@ class BlocProviders extends StatelessWidget {
         BlocProvider(
           create: (_) => ThemeCubit()..restore(),
         ),
+        BlocProvider(create: (_) => ProductLayoutCubit()..restore()),
         BlocProvider(
           create: (context) => SignupBloc(sl()),
         ),

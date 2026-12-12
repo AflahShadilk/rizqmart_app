@@ -35,6 +35,8 @@ class FilteredProductGrid extends StatelessWidget {
           key: scrollKey,
           controller: controller,
           padding: padding,
+          // Builds a screen ahead so images start loading before they show.
+          cacheExtent: 800,
           itemCount: rows,
           separatorBuilder: (_, __) => const SizedBox(height: AppSpacing.md),
           itemBuilder: (context, row) => Row(
@@ -47,11 +49,13 @@ class FilteredProductGrid extends StatelessWidget {
               }
               final item = items[index];
               return Expanded(
-                child: ProductCard(
-                  key: ValueKey('${item.product.id}_${item.variantIndex}'),
-                  product: item.product,
-                  variantIndex: item.variantIndex,
-                  auth: auth,
+                child: RepaintBoundary(
+                  child: ProductCard(
+                    key: ValueKey('${item.product.id}_${item.variantIndex}'),
+                    product: item.product,
+                    variantIndex: item.variantIndex,
+                    auth: auth,
+                  ),
                 ),
               );
             }),
