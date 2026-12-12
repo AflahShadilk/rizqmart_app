@@ -132,8 +132,16 @@ class _ProductDetailsPageState extends State<ProductDetailsPage> {
                   ? selected
                   : 0;
           final values = VariantValues.of(product, index);
-          final gallery = ProductImageGallery(
-              images: _images(values), productName: product.name);
+          ProductImageGallery gallery(
+                  {double height = 300, bool edge = false}) =>
+              ProductImageGallery(
+                  images: _images(values),
+                  productName: product.name,
+                  height: height,
+                  borderRadius: edge
+                      ? BorderRadius.zero
+                      : const BorderRadius.all(
+                          Radius.circular(AppSpacing.cardRadius)));
           final details =
               _details(product, index, values, refreshFailed: refreshFailed);
           return Scaffold(
@@ -160,7 +168,7 @@ class _ProductDetailsPageState extends State<ProductDetailsPage> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Expanded(
-                            child: Padding(padding: padding, child: gallery)),
+                            child: Padding(padding: padding, child: gallery())),
                         Expanded(
                           child: ListView(
                               key: const PageStorageKey('product-details'),
@@ -172,13 +180,30 @@ class _ProductDetailsPageState extends State<ProductDetailsPage> {
                   ),
                 );
               }
+              // Phones: an edge-to-edge square photo, then the details on
+              // a rounded sheet that overlaps the photo slightly.
+              final photo = constraints.maxWidth.clamp(240.0, 480.0);
               return ListView(
                 key: const PageStorageKey('product-details'),
-                padding: padding,
+                padding: EdgeInsets.zero,
                 children: [
-                  gallery,
-                  const SizedBox(height: AppSpacing.lg),
-                  ...details
+                  gallery(height: photo, edge: true),
+                  Transform.translate(
+                    offset: const Offset(0, -AppSpacing.lg),
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        color: Theme.of(context).scaffoldBackgroundColor,
+                        borderRadius: const BorderRadius.vertical(
+                            top: Radius.circular(AppSpacing.dialogRadius)),
+                      ),
+                      child: Padding(
+                        padding: padding.copyWith(top: AppSpacing.xl),
+                        child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: details),
+                      ),
+                    ),
+                  ),
                 ],
               );
             }),

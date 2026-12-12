@@ -51,6 +51,9 @@ void main() {
 
     testWidgets('switches Home between grid and list, and See all follows',
         (tester) async {
+      tester.view.physicalSize = const Size(800, 2400);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
       await tester.pumpWidget(HomeTestApp(fixtures: fixtures));
       await tester.pumpAndSettle();
       expect(find.byType(ProductCard), findsNWidgets(2));
@@ -74,6 +77,9 @@ void main() {
     });
 
     testWidgets('list rows open details and add to cart', (tester) async {
+      tester.view.physicalSize = const Size(800, 2400);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
       final visited = <RouteSettings>[];
       await fixtures.layout.select(ProductLayout.list);
       await tester

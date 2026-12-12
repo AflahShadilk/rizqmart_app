@@ -167,6 +167,7 @@ class ProductTestApp extends StatelessWidget {
             BlocProvider.value(value: fixtures.home.wishlist),
             BlocProvider.value(value: fixtures.home.coupons),
             BlocProvider.value(value: fixtures.home.navigation),
+            BlocProvider.value(value: fixtures.home.layout),
           ],
           child: MaterialApp(
               theme: dark ? AppTheme.dark : AppTheme.light,

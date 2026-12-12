@@ -211,6 +211,7 @@ class ExploreTestApp extends StatelessWidget {
             BlocProvider.value(value: fixtures.cart),
             BlocProvider.value(value: fixtures.wishlist),
             BlocProvider.value(value: fixtures.navigation),
+            BlocProvider.value(value: fixtures.layout),
           ],
           child: MaterialApp(
               theme: dark ? AppTheme.dark : AppTheme.light,

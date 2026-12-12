@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:rizqmart/core/theme/app_spacing.dart';
 import 'package:rizqmart/features/presentation/cubits/productbycategory/filter_cubit.dart';
 import 'package:rizqmart/features/presentation/cubits/productbycategory/filter_state.dart';
+import 'package:rizqmart/features/presentation/widgets/buttons/product_layout_toggle.dart';
 
 /// Result count, sort, filter entry point and removable active filters.
 class DiscoveryFilterBar extends StatelessWidget {
@@ -37,7 +38,8 @@ class DiscoveryFilterBar extends StatelessWidget {
                 style: theme.textTheme.titleSmall,
               ),
             ),
-            Row(mainAxisSize: MainAxisSize.min, children: [
+            Wrap(crossAxisAlignment: WrapCrossAlignment.center, children: [
+              const ProductLayoutToggle(),
               PopupMenuButton<ProductSort>(
                 tooltip: 'Sort products, ${filters.sort.label}',
                 initialValue: filters.sort,

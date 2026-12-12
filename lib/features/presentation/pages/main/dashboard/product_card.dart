@@ -78,6 +78,7 @@ class ProductCard extends StatelessWidget {
                         auth: auth,
                         variantIndex: variantIndex,
                         showQuantity: true,
+                        expand: true,
                         availableQuantity: values.stock,
                         enabled:
                             values.price != null && values.variant != null),

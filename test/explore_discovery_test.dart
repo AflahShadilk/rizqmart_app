@@ -275,4 +275,19 @@ void main() {
     final second = tester.getTopLeft(find.byType(ProductCard).at(1));
     expect(first.dy, second.dy);
   });
+
+  testWidgets('category products switch to list rows and keep sorting',
+      (tester) async {
+    await pumpPhone(
+        tester,
+        ExploreTestApp(
+            fixtures: fixtures, repository: repository, category: 'Fruits'));
+    await tapAndSettle(tester, find.byTooltip('List view'));
+    expect(find.byType(ProductListTile), findsNWidgets(3));
+    expect(find.byType(ProductCard), findsNothing);
+    expect(find.text('3 products'), findsOneWidget);
+    await tapAndSettle(tester, find.byTooltip('Grid view'));
+    expect(shownProducts(tester), ['apple', 'banana', 'mango']);
+    expect(tester.takeException(), isNull);
+  });
 }
