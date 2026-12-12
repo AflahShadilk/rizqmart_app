@@ -1,96 +1,81 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:rizqmart/core/theme/app_spacing.dart';
 import 'package:rizqmart/core/theme/context_theme.dart';
-import 'package:rizqmart/features/presentation/bloc/main/profile/user_profile_bloc.dart';
-import 'package:rizqmart/features/presentation/routes/app_routes.dart';
-import 'package:rizqmart/features/presentation/widgets/extensions/sized_box.dart';
+import 'package:rizqmart/features/domain/entities/main/user_profile_entities.dart';
 import 'package:rizqmart/features/presentation/widgets/page_reusable_widgets/image_relate/reusable_image_container.dart';
 
-// ---------------- Profile Header Widget ----------------
-
+/// Photo, name and contact details at the top of the account page.
 class ProfileHeader extends StatelessWidget {
-  final String photoUrl;
-  final String name;
-  final String email;
+  final UserProfileEntities profile;
+  final VoidCallback onEdit;
 
-  const ProfileHeader({
-    super.key,
-    required this.photoUrl,
-    required this.name,
-    required this.email,
-  });
-
-  // ---------------- Build Method ----------------
+  const ProfileHeader({super.key, required this.profile, required this.onEdit});
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(16),
+    final photo = profile.photoUrl?.trim() ?? '';
+    final phone = profile.phoneNumber?.trim() ?? '';
+    final muted =
+        context.ts.bodyMedium?.copyWith(color: context.cs.onSurfaceVariant);
+    return DecoratedBox(
       decoration: BoxDecoration(
-        color: context.cs.surfaceContainerHighest,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(AppSpacing.cardRadius),
+        gradient: LinearGradient(
+          colors: [
+            context.cs.primaryContainer.withValues(alpha: 0.7),
+            context.cs.primaryContainer.withValues(alpha: 0.25),
+          ],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
       ),
-      child: Row(
-        children: [
-          GestureDetector(
-            onTap: () {
-              Navigator.pushNamed(
-                context,
-                AppRoutes.profileDetails,
-                arguments: context.read<UserProfileBloc>(),
-              );
-            },
-            child: Stack(
-              children: [
-                ProductImage(
-                  imageUrl: photoUrl.isEmpty ? null : photoUrl,
-                  width: 80,
-                  height: 80,
-                  borderRadius: BorderRadius.circular(50),
-                  fallbackName: name,
-                ),
-                Positioned(
-                  bottom: 0,
-                  right: 0,
-                  child: Container(
-                    padding: const EdgeInsets.all(4),
-                    decoration: BoxDecoration(
-                      color: context.cs.primary,
-                      shape: BoxShape.circle,
-                      border: Border.all(color: context.cs.surfaceContainerHighest, width: 2),
-                    ),
-                    child: Icon(
-                      Icons.edit,
-                      size: 14,
-                      color: context.cs.onPrimary,
-                    ),
-                  ),
-                ),
-              ],
+      child: Padding(
+        padding: const EdgeInsets.all(AppSpacing.lg),
+        child: Row(
+          children: [
+            DecoratedBox(
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                border: Border.all(color: context.cs.surface, width: 3),
+              ),
+              child: ProductImage(
+                imageUrl: photo.isEmpty ? null : photo,
+                width: 64,
+                height: 64,
+                borderRadius: BorderRadius.circular(32),
+                fallbackName: profile.name,
+              ),
             ),
-          ),
-          16.w,
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  name,
-                  style: context.ts.titleLarge,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                4.h,
-                Text(
-                  email,
-                  style: context.ts.bodySmall,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ],
+            const SizedBox(width: AppSpacing.lg),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(profile.name.trim().isEmpty ? 'Your name' : profile.name,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: context.ts.titleLarge
+                          ?.copyWith(fontWeight: FontWeight.w800)),
+                  const SizedBox(height: AppSpacing.xs),
+                  Text(profile.email,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: muted),
+                  if (phone.isNotEmpty)
+                    Text(phone,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: muted),
+                ],
+              ),
             ),
-          ),
-        ],
+            IconButton.filledTonal(
+              tooltip: 'Edit profile',
+              onPressed: onEdit,
+              icon: const Icon(Icons.edit_outlined),
+            ),
+          ],
+        ),
       ),
     );
   }

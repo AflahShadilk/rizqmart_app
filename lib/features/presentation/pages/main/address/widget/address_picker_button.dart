@@ -1,5 +1,3 @@
-
-
 // ignore_for_file: deprecated_member_use, invalid_use_of_protected_member, invalid_use_of_visible_for_testing_member
 
 import 'package:flutter/material.dart';
@@ -84,8 +82,8 @@ class LocationPickerButton extends StatelessWidget {
                       Container(
                         padding: const EdgeInsets.all(12),
                         decoration: BoxDecoration(
-                          color:
-                              context.cs.primaryContainer.withValues(alpha: 0.3),
+                          color: context.cs.primaryContainer
+                              .withValues(alpha: 0.3),
                           borderRadius: BorderRadius.circular(8),
                         ),
                         child: Row(
@@ -114,8 +112,8 @@ class LocationPickerButton extends StatelessWidget {
                       Container(
                         padding: const EdgeInsets.all(12),
                         decoration: BoxDecoration(
-                          color:
-                              context.cs.primaryContainer.withValues(alpha: 0.5),
+                          color: context.cs.primaryContainer
+                              .withValues(alpha: 0.5),
                           borderRadius: BorderRadius.circular(8),
                         ),
                         child: Column(
@@ -197,7 +195,7 @@ class LocationPickerButton extends StatelessWidget {
                     12.h,
                     SizedBox(
                       width: double.infinity,
-                      child: ElevatedButton.icon(
+                      child: OutlinedButton.icon(
                         onPressed: isLoadingLocation
                             ? null
                             : () {
@@ -211,7 +209,6 @@ class LocationPickerButton extends StatelessWidget {
                                 height: 18,
                                 child: CircularProgressIndicator(
                                   strokeWidth: 2,
-                                  color: Colors.white,
                                 ),
                               )
                             : const Icon(Icons.gps_fixed, size: 18),
@@ -220,14 +217,8 @@ class LocationPickerButton extends StatelessWidget {
                               ? 'Getting Location...'
                               : 'Use Current Location',
                         ),
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: context.cs.primary,
-                          foregroundColor: context.cs.onPrimary,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(8),
-                          ),
-                          elevation: 0,
-                        ),
+                        style: OutlinedButton.styleFrom(
+                            minimumSize: const Size(0, 48)),
                       ),
                     ),
                   ],
@@ -240,7 +231,6 @@ class LocationPickerButton extends StatelessWidget {
     );
   }
 
-
   // ---------------- Helper Methods ----------------
 
   void _autoFillAddressFromCoordinates(
@@ -251,7 +241,6 @@ class LocationPickerButton extends StatelessWidget {
     final formCubit = context.read<AddressFormCubit>();
 
     try {
-      
       final placemarks = await placemarkFromCoordinates(latitude, longitude);
 
       if (placemarks.isNotEmpty) {
@@ -264,17 +253,14 @@ class LocationPickerButton extends StatelessWidget {
         final country = place.country ?? 'India';
         final pincode = place.postalCode ?? '';
 
-        
         if (formCubit.state.city.isEmpty && city.isNotEmpty) {
           formCubit.updateCity(city);
         }
 
-        
         if (formCubit.state.state.isEmpty && state.isNotEmpty) {
           formCubit.updateState(state);
         }
 
-        
         if (formCubit.state.country.isEmpty && country.isNotEmpty) {
           formCubit.updateCountry(country);
         }
@@ -283,7 +269,6 @@ class LocationPickerButton extends StatelessWidget {
           formCubit.updatePincode(pincode);
         }
       } else {
-        
         if (formCubit.state.city.isEmpty) {
           formCubit.updateCity('');
         }
@@ -298,7 +283,6 @@ class LocationPickerButton extends StatelessWidget {
         }
       }
     } catch (e) {
-      
       if (formCubit.state.country.isEmpty) {
         formCubit.updateCountry('India');
       }
@@ -308,12 +292,10 @@ class LocationPickerButton extends StatelessWidget {
 
 extension AddressFormCubitExtension on AddressFormCubit {
   void clearLocation() {
-    
     emit(state.copyWith(latitude: null, longitude: null));
   }
 
   void updateCountry(String country) {
-    
     emit(state.copyWith(country: country));
   }
 }

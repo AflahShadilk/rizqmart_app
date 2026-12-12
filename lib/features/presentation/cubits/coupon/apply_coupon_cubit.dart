@@ -38,11 +38,13 @@ class ApplyCouponCubit extends Cubit<ApplyCouponState> {
   void revalidate(List<CartEntities> cartItems, double deliveryFee) {
     if (state.appliedCoupon == null) return;
 
-    final result =
-        CouponEngine.computeResult(state.appliedCoupon!, cartItems, deliveryFee);
+    final result = CouponEngine.computeResult(
+        state.appliedCoupon!, cartItems, deliveryFee);
 
     if (!result.isValid) {
-      emit(const ApplyCouponState.initial());
+      // Keep the reason so the page can explain why the coupon was removed.
+      emit(ApplyCouponState(
+          error: '${state.appliedCoupon!.name} removed: ${result.error}'));
       return;
     }
 

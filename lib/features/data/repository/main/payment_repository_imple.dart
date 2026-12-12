@@ -29,59 +29,54 @@ class PaymentRepositoryImpl implements PaymentRepository {
   Future<Either<Failure, OrderEntities>> createOrder(OrderEntities order) {
     return ErrorHandler.executeApiCall(() async {
       final authenticatedUserId = orderDataSource.currentUserId;
-      if (authenticatedUserId.isEmpty) throw Exception('User not authenticated');
+      if (authenticatedUserId.isEmpty) {
+        throw Exception('User not authenticated');
+      }
 
-      final orderId = await orderDataSource.placeOrder(
-        OrderFirestoreModel(
-          orderId: '',
-          userId: authenticatedUserId,
-          items: order.items,
-          subtotal: order.subtotal,
-          deliveryFee: order.deliveryFee,
-          discount: order.discount,
-          totalCost: order.totalCost,
-          deliveryMethod: order.deliveryMethod,
-          paymentMethod: order.paymentMethod,
-          promoCode: order.promoCode,
-          status: 'pending_payment',
-          createdAt: DateTime.now(),
-          deliveryAddress: order.deliveryAddress,
-          userName: order.userName,
-          userEmail: order.userEmail,
-          userPhone: order.userPhone,
-          deliveryNotes: order.deliveryNotes,
-        ),
-      );
+      // Prepaid orders (Stripe/wallet) are saved after the payment succeeds,
+      // so they must not be written back as awaiting payment.
+      final paid = order.paymentStatus == 'success';
+      OrderFirestoreModel model(String orderId) => OrderFirestoreModel(
+            orderId: orderId,
+            userId: authenticatedUserId,
+            items: order.items,
+            subtotal: order.subtotal,
+            deliveryFee: order.deliveryFee,
+            discount: order.discount,
+            totalCost: order.totalCost,
+            deliveryMethod: order.deliveryMethod,
+            paymentMethod: order.paymentMethod,
+            promoCode: order.promoCode,
+            status: paid ? 'confirmed' : 'pending_payment',
+            paymentStatus: order.paymentStatus,
+            createdAt: DateTime.now(),
+            deliveryAddress: order.deliveryAddress,
+            userName: order.userName,
+            userEmail: order.userEmail,
+            userPhone: order.userPhone,
+            deliveryNotes: order.deliveryNotes,
+            couponId: order.couponId,
+            couponName: order.couponName,
+            discountAmount: order.discountAmount,
+          );
 
-      return OrderFirestoreModel(
-        orderId: orderId,
-        userId: authenticatedUserId,
-        items: order.items,
-        subtotal: order.subtotal,
-        deliveryFee: order.deliveryFee,
-        discount: order.discount,
-        totalCost: order.totalCost,
-        deliveryMethod: order.deliveryMethod,
-        paymentMethod: order.paymentMethod,
-        promoCode: order.promoCode,
-        status: 'pending_payment',
-        createdAt: DateTime.now(),
-        deliveryAddress: order.deliveryAddress,
-        userName: order.userName,
-        userEmail: order.userEmail,
-        userPhone: order.userPhone,
-        deliveryNotes: order.deliveryNotes,
-      );
+      final orderId = await orderDataSource.placeOrder(model(order.orderId));
+      return model(orderId);
     });
   }
 
   @override
-  Future<Either<Failure, PaymentEntity>> payWithStripe(OrderEntities order, {SavedCardEntity? savedCard}) {
+  Future<Either<Failure, PaymentEntity>> payWithStripe(OrderEntities order,
+      {SavedCardEntity? savedCard}) {
     return ErrorHandler.executeApiCall(() async {
-      if (order.orderId.isEmpty) throw Exception('Order ID is required for Stripe payment');
+      if (order.orderId.isEmpty) {
+        throw Exception('Order ID is required for Stripe payment');
+      }
 
       final authenticatedUserId = orderDataSource.currentUserId;
-      if (authenticatedUserId.isEmpty) throw Exception('User not authenticated');
+      if (authenticatedUserId.isEmpty) {
+        throw Exception('User not authenticated');
+      }
 
       final paymentIntent = await StripeService.createPaymentIntent(
         amount: order.totalCost,
@@ -89,28 +84,32 @@ class PaymentRepositoryImpl implements PaymentRepository {
         orderId: order.orderId,
       );
 
-      if (!paymentIntent['success']) throw Exception('Failed to create payment intent');
+      if (!paymentIntent['success']) {
+        throw Exception('Failed to create payment intent');
+      }
 
       Map<String, dynamic> confirmation;
       final String paymentIntentId = paymentIntent['paymentIntentId'];
 
       if (savedCard != null) {
-         confirmation = await StripeService.confirmPaymentWithSavedCard(
-           clientSecret: paymentIntent['clientSecret'],
-           paymentMethodId: savedCard.paymentMethodId,
-         );
+        confirmation = await StripeService.confirmPaymentWithSavedCard(
+          clientSecret: paymentIntent['clientSecret'],
+          paymentMethodId: savedCard.paymentMethodId,
+        );
       } else {
-         // presentPaymentSheet now throws on failure/cancellation
-         await StripeService.presentPaymentSheet(
-           clientSecret: paymentIntent['clientSecret'],
-           merchantDisplayName: 'RizqMart',
-           customerId: paymentIntent['customerId'],
-           ephemeralKey: paymentIntent['ephemeralKey'],
-         );
-         confirmation = await StripeService.confirmPayment(paymentIntentId);
+        // presentPaymentSheet now throws on failure/cancellation
+        await StripeService.presentPaymentSheet(
+          clientSecret: paymentIntent['clientSecret'],
+          merchantDisplayName: 'RizqMart',
+          customerId: paymentIntent['customerId'],
+          ephemeralKey: paymentIntent['ephemeralKey'],
+        );
+        confirmation = await StripeService.confirmPayment(paymentIntentId);
       }
 
-      if (confirmation['success'] != true) throw Exception('Payment verification failed');
+      if (confirmation['success'] != true) {
+        throw Exception('Payment verification failed');
+      }
 
       final payment = PaymentFirestoreModel(
         paymentId: paymentIntentId,
@@ -140,10 +139,14 @@ class PaymentRepositoryImpl implements PaymentRepository {
   @override
   Future<Either<Failure, PaymentEntity>> payWithCOD(OrderEntities order) {
     return ErrorHandler.executeApiCall(() async {
-      if (order.orderId.isEmpty) throw Exception('Order ID is required for COD payment');
+      if (order.orderId.isEmpty) {
+        throw Exception('Order ID is required for COD payment');
+      }
 
       final authenticatedUserId = orderDataSource.currentUserId;
-      if (authenticatedUserId.isEmpty) throw Exception('User not authenticated');
+      if (authenticatedUserId.isEmpty) {
+        throw Exception('User not authenticated');
+      }
 
       final payment = PaymentFirestoreModel(
         paymentId: '',
@@ -183,26 +186,28 @@ class PaymentRepositoryImpl implements PaymentRepository {
     return ErrorHandler.executeApiCall(() async {
       final orderSnapshot = await orderDataSource.getOrderById(orderId);
       if (!orderSnapshot.exists) throw Exception('Order not found');
-      
+
       final orderData = orderSnapshot.data() as Map<String, dynamic>;
       final status = orderData['status'] as String? ?? '';
 
       // If the order is completely stuck in 'pending_payment' and no payment was generated (due to failure)
       if (status == 'pending_payment') {
-         await orderDataSource.deleteOrder(orderId);
-         return PaymentEntity(
-            paymentId: '',
-            orderId: orderId,
-            userId: orderData['userId'] ?? '',
-            amount: (orderData['totalCost'] ?? 0).toDouble(),
-            method: 'none',
-            status: 'deleted',
-            createdAt: DateTime.now(),
-         );
+        await orderDataSource.deleteOrder(orderId);
+        return PaymentEntity(
+          paymentId: '',
+          orderId: orderId,
+          userId: orderData['userId'] ?? '',
+          amount: (orderData['totalCost'] ?? 0).toDouble(),
+          method: 'none',
+          status: 'deleted',
+          createdAt: DateTime.now(),
+        );
       }
 
       final payment = await paymentDataSource.getPaymentByOrderId(orderId);
-      if (payment == null) throw Exception('Payment not found for order: $orderId');
+      if (payment == null) {
+        throw Exception('Payment not found for order: $orderId');
+      }
 
       await orderDataSource.cancelOrder(orderId);
 
@@ -229,10 +234,13 @@ class PaymentRepositoryImpl implements PaymentRepository {
   }
 
   @override
-  Future<Either<Failure, PaymentEntity>> refundOrder(String orderId, double amount) {
+  Future<Either<Failure, PaymentEntity>> refundOrder(
+      String orderId, double amount) {
     return ErrorHandler.executeApiCall(() async {
       final payment = await paymentDataSource.getPaymentByOrderId(orderId);
-      if (payment == null) throw Exception('Payment not found for order: $orderId');
+      if (payment == null) {
+        throw Exception('Payment not found for order: $orderId');
+      }
 
       if (payment.method == 'stripe') {
         final refunded = await StripeService.refundPayment(

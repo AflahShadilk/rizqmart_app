@@ -1,4 +1,3 @@
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:rizqmart/features/domain/entities/main/user_profile_entities.dart';
 import 'package:rizqmart/features/presentation/cubits/profile/edit_profile_form_state.dart';
@@ -21,32 +20,21 @@ class EditProfileFormCubit extends Cubit<EditProfileFormState> {
     required DateTime? dateOfBirth,
     required String? gender,
   }) {
-    final currentUser = FirebaseAuth.instance.currentUser;
-
-    if (currentUser == null) {
-      emit(const EditProfileFormError('Error: User not authenticated'));
+    final current = profileBloc.state;
+    if (current is! UserProfileLoadedState || current.profile.userId.isEmpty) {
+      emit(const EditProfileFormError('Your profile is not loaded yet.'));
       return;
     }
-
-    final userId = currentUser.uid;
-
-    if (userId.isEmpty) {
-      emit(const EditProfileFormError('Error: User ID is missing'));
-      return;
-    }
-
-    String? photoUrl;
-    if (profileBloc.state is UserProfileLoadedState) {
-      photoUrl = (profileBloc.state as UserProfileLoadedState).profile.photoUrl;
-    }
+    final userId = current.profile.userId;
+    final photoUrl = current.profile.photoUrl;
 
     final updatedProfile = UserProfileEntities(
       userId: userId,
-      name: name,
+      name: name.trim(),
       email: email,
-      phoneNumber: phone.isEmpty ? null : phone,
+      phoneNumber: phone.trim().isEmpty ? null : phone.trim(),
       photoUrl: photoUrl,
-      bio: bio.isEmpty ? null : bio,
+      bio: bio.trim().isEmpty ? null : bio.trim(),
       dateOfBirth: dateOfBirth,
       gender: gender,
       updatedAt: DateTime.now(),

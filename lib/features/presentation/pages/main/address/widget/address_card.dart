@@ -1,16 +1,17 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:rizqmart/core/theme/app_spacing.dart';
 import 'package:rizqmart/core/theme/context_theme.dart';
 import 'package:rizqmart/features/domain/entities/main/address_entities.dart';
 import 'package:rizqmart/features/presentation/bloc/main/address/address_bloc.dart';
 import 'package:rizqmart/features/presentation/bloc/main/address/address_event.dart';
-import 'package:rizqmart/features/presentation/widgets/extensions/sized_box.dart';
+import 'package:rizqmart/features/presentation/widgets/common/status_chip.dart';
 
-/// A card widget displaying user address details with options to set as default, edit, or delete the address.
+enum _AddressAction { makeDefault, edit, delete }
+
+/// Address card: label chip, default badge, name, phone and address, with
+/// set-default, edit and delete in a menu.
 class AddressCard extends StatelessWidget {
-
-  // ---------------- Variables ----------------
-
   final AddressEntities address;
   final String userId;
   final VoidCallback onEdit;
@@ -22,173 +23,116 @@ class AddressCard extends StatelessWidget {
     required this.onEdit,
   });
 
-  // ---------------- Build Method ----------------
+  void _onAction(BuildContext context, _AddressAction action) {
+    switch (action) {
+      case _AddressAction.makeDefault:
+        context
+            .read<AddressBloc>()
+            .add(SetDefaultAddressEvent(userId: userId, addressId: address.id));
+      case _AddressAction.edit:
+        onEdit();
+      case _AddressAction.delete:
+        _showDeleteDialog(context);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      decoration: BoxDecoration(
-        color: context.cs.surfaceContainerHighest,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(
-          color: address.isDefault
-              ? context.cs.primary
-              : context.cs.outlineVariant,
-          width: address.isDefault ? 2 : 1,
-        ),
+    final cs = context.cs;
+    final muted = context.ts.bodyMedium?.copyWith(color: cs.onSurfaceVariant);
+    final lines = [
+      [address.address1, address.address2]
+          .where((part) => part.trim().isNotEmpty)
+          .join(', '),
+      '${address.city}, ${address.state} - ${address.pincode}',
+    ];
+    return Material(
+      color: cs.surface,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(AppSpacing.cardRadius),
+        side: BorderSide(
+            color: address.isDefault ? cs.primary : cs.outlineVariant,
+            width: address.isDefault ? 1.5 : 1),
       ),
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 6,
-                  ),
-                  decoration: BoxDecoration(
-                    color: address.isDefault
-                        ? context.cs.primaryContainer
-                        : context.cs.secondaryContainer,
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onEdit,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(
+              AppSpacing.lg, AppSpacing.md, AppSpacing.xs, AppSpacing.lg),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Padding(
+                padding: const EdgeInsets.only(top: AppSpacing.xs),
+                child: CircleAvatar(
+                  radius: 20,
+                  backgroundColor: cs.primaryContainer.withValues(alpha: 0.7),
+                  child: Icon(_getLabelIcon(address.label),
+                      size: 20, color: cs.onPrimaryContainer),
+                ),
+              ),
+              const SizedBox(width: AppSpacing.md),
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.only(top: AppSpacing.xs),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Icon(
-                        _getLabelIcon(address.label),
-                        size: 16,
-                        color: address.isDefault
-                            ? context.cs.onPrimaryContainer
-                            : context.cs.onSecondaryContainer,
+                      Wrap(
+                        spacing: AppSpacing.sm,
+                        runSpacing: AppSpacing.xs,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          Text(address.fullName,
+                              style: context.ts.titleSmall
+                                  ?.copyWith(fontWeight: FontWeight.w700)),
+                          if (address.label.trim().isNotEmpty)
+                            StatusChip(label: address.label),
+                          if (address.isDefault)
+                            const StatusChip(
+                                label: 'Default', tone: StatusTone.success),
+                        ],
                       ),
-                      6.w,
-                      Text(
-                        address.label,
-                        style: context.ts.labelMedium?.copyWith(
-                          color: address.isDefault
-                              ? context.cs.onPrimaryContainer
-                              : context.cs.onSecondaryContainer,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
+                      const SizedBox(height: AppSpacing.sm),
+                      for (final line in lines)
+                        Text(line, style: context.ts.bodyMedium),
+                      const SizedBox(height: AppSpacing.xs),
+                      Text('Phone: ${address.phoneNumber}', style: muted),
                     ],
                   ),
                 ),
-                const Spacer(),
-                if (address.isDefault)
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 8,
-                      vertical: 4,
-                    ),
-                    decoration: BoxDecoration(
-                      color: context.cs.primary,
-                      borderRadius: BorderRadius.circular(6),
-                    ),
-                    child: Text(
-                      'DEFAULT',
-                      style: context.ts.labelSmall?.copyWith(
-                        color: context.cs.onPrimary,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                  ),
-              ],
-            ),
-            16.h,
-            Text(
-              address.fullName,
-              style: context.ts.titleMedium?.copyWith(
-                fontWeight: FontWeight.w600,
               ),
-            ),
-            4.h,
-            Text(
-              address.phoneNumber,
-              style: context.ts.bodyMedium?.copyWith(
-                color: context.cs.onSurfaceVariant,
+              PopupMenuButton<_AddressAction>(
+                tooltip: 'Address options for ${address.fullName}',
+                icon: const Icon(Icons.more_vert_rounded),
+                onSelected: (action) => _onAction(context, action),
+                itemBuilder: (_) => [
+                  if (!address.isDefault)
+                    const PopupMenuItem(
+                        value: _AddressAction.makeDefault,
+                        child: ListTile(
+                            leading: Icon(Icons.check_circle_outline),
+                            title: Text('Set as default'))),
+                  const PopupMenuItem(
+                      value: _AddressAction.edit,
+                      child: ListTile(
+                          leading: Icon(Icons.edit_outlined),
+                          title: Text('Edit'))),
+                  PopupMenuItem(
+                      value: _AddressAction.delete,
+                      child: ListTile(
+                          leading: Icon(Icons.delete_outline, color: cs.error),
+                          title: Text('Delete',
+                              style: TextStyle(color: cs.error)))),
+                ],
               ),
-            ),
-            12.h,
-            Text(
-              '${address.address1}, ${address.address2}',
-              style: context.ts.bodyMedium,
-            ),
-            4.h,
-            Text(
-              '${address.city}, ${address.state} - ${address.pincode}',
-              style: context.ts.bodyMedium,
-            ),
-            16.h,
-            Row(
-              children: [
-                if (!address.isDefault)
-                  Expanded(
-                    child: OutlinedButton.icon(
-                      onPressed: () {
-                        context.read<AddressBloc>().add(
-                              SetDefaultAddressEvent(
-                                userId: userId,
-                                addressId: address.id,
-                              ),
-                            );
-                      },
-                      icon: const Icon(Icons.check_circle_outline, size: 18),
-                      label: const Text('Set Default'),
-                      style: OutlinedButton.styleFrom(
-                        textStyle: TextStyle(
-                            fontSize: 11, fontWeight: FontWeight.w800),
-                        foregroundColor: context.cs.primary,
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 10, vertical: 6),
-                        minimumSize: const Size(0, 32),
-                        side: BorderSide(color: context.cs.primary),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                      ),
-                    ),
-                  ),
-                if (!address.isDefault) 12.w,
-                Expanded(
-                  child: OutlinedButton.icon(
-                    onPressed: onEdit,
-                    icon: const Icon(Icons.edit_outlined, size: 18),
-                    label: const Text('Edit'),
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: context.cs.onSurface,
-                      side: BorderSide(color: context.cs.outlineVariant),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                    ),
-                  ),
-                ),
-                12.w,
-                OutlinedButton(
-                  onPressed: () => _showDeleteDialog(context),
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: context.cs.error,
-                    side: BorderSide(color: context.cs.error),
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                  ),
-                  child: const Icon(Icons.delete_outline, size: 18),
-                ),
-              ],
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
   }
-
 
   // ---------------- Helper Methods ----------------
 
@@ -209,8 +153,9 @@ class AddressCard extends StatelessWidget {
     showDialog(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('Delete Address'),
-        content: const Text('Are you sure you want to delete this address?'),
+        title: const Text('Delete address?'),
+        content: Text(
+            'Remove ${address.label.trim().isEmpty ? 'this address' : 'your ${address.label} address'} from your account?'),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogContext),

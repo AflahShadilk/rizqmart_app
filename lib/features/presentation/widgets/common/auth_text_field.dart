@@ -11,6 +11,12 @@ class TextFormFLogin extends StatefulWidget {
   final bool? obscureText;
   final Function(String)? onChanged;
   final int? maxLength;
+  final bool enabled;
+  final String? label;
+  final Iterable<String>? autofillHints;
+  final TextInputAction? textInputAction;
+  final ValueChanged<String>? onFieldSubmitted;
+  final TextCapitalization textCapitalization;
 
   const TextFormFLogin({
     super.key,
@@ -23,6 +29,12 @@ class TextFormFLogin extends StatefulWidget {
     this.obscureText,
     this.onChanged,
     this.maxLength,
+    this.enabled = true,
+    this.label,
+    this.autofillHints,
+    this.textInputAction,
+    this.onFieldSubmitted,
+    this.textCapitalization = TextCapitalization.none,
   });
 
   @override
@@ -48,9 +60,15 @@ class _TextFormFLoginState extends State<TextFormFLogin> {
 
   @override
   Widget build(BuildContext context) {
-    final activeColor = widget.iconnColor ?? context.cs.primary;
-
     return TextFormField(
+      enabled: widget.enabled,
+      autofillHints: widget.autofillHints,
+      textInputAction: widget.textInputAction,
+      onFieldSubmitted: widget.onFieldSubmitted,
+      textCapitalization: widget.textCapitalization,
+      autocorrect: widget.obscureText != true &&
+          widget.keyboardType != TextInputType.emailAddress,
+      enableSuggestions: widget.obscureText != true,
       controller: widget.controller,
       validator: widget.validator,
       autovalidateMode: AutovalidateMode.onUserInteraction,
@@ -59,35 +77,26 @@ class _TextFormFLoginState extends State<TextFormFLogin> {
       maxLength: widget.maxLength,
       onChanged: widget.onChanged,
       decoration: InputDecoration(
+        labelText: widget.label,
+        errorMaxLines: 4,
         hintText: widget.hint,
-        labelStyle: context.ts.bodyMedium,
-        prefixIcon: widget.iconn != null
-            ? Icon(widget.iconn, color: activeColor)
-            : null,
+        prefixIcon: widget.iconn == null ? null : Icon(widget.iconn),
+        prefixIconColor: widget.enabled ? widget.iconnColor : null,
         suffixIcon: widget.obscureText == true
             ? IconButton(
+                tooltip: _obscureText ? 'Show password' : 'Hide password',
                 icon: Icon(
-                  _obscureText ? Icons.visibility_off : Icons.visibility,
-                  color: context.cs.onSurfaceVariant,
+                  _obscureText
+                      ? Icons.visibility_off_outlined
+                      : Icons.visibility_outlined,
                 ),
-                onPressed: () {
-                  setState(() {
-                    _obscureText = !_obscureText;
-                  });
-                },
+                onPressed: widget.enabled
+                    ? () => setState(() => _obscureText = !_obscureText)
+                    : null,
               )
             : null,
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-        ),
-        focusedBorder: OutlineInputBorder(
-          borderSide: BorderSide(color: activeColor, width: 1.8),
-          borderRadius: BorderRadius.circular(12),
-        ),
-        filled: true,
-        fillColor: context.cs.surfaceContainerHighest,
       ),
-      style: context.ts.bodyMedium,
+      style: context.ts.bodyLarge,
     );
   }
 }

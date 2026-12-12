@@ -1,55 +1,80 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import 'package:rizqmart/core/theme/app_spacing.dart';
 import 'package:rizqmart/core/theme/context_theme.dart';
 import 'package:rizqmart/features/domain/entities/main/order_entities.dart';
-import 'package:rizqmart/features/presentation/widgets/extensions/sized_box.dart';
+import 'package:rizqmart/features/domain/utils/order/order_progress.dart';
+import 'package:rizqmart/features/presentation/pages/main/order/widgets/order_status_chip.dart';
 
-// ---------------- Order Header ----------------
-
+/// Order number, status, placement time and payment state.
 class OrderHeader extends StatelessWidget {
-  // ---------------- Variables ----------------
   final OrderEntities order;
 
-  // ---------------- Constructor ----------------
   const OrderHeader({super.key, required this.order});
 
-  // ---------------- Build Method ----------------
   @override
   Widget build(BuildContext context) {
-    final String formattedOrderId = '#${order.orderId.substring(0, 8).toUpperCase()}';
-    final String formattedDate = DateFormat('dd MMM, yyyy').format(order.createdAt);
-
-    return Container(
-      padding: const EdgeInsets.all(16),
+    final placed =
+        DateFormat('d MMM yyyy, h:mm a').format(order.createdAt.toLocal());
+    final paymentStatus = paymentStatusLabel(order);
+    final muted =
+        context.ts.bodyMedium?.copyWith(color: context.cs.onSurfaceVariant);
+    final progress = OrderProgress.of(order.status);
+    final color = OrderStatusChip.colorFor(context, progress);
+    final icon = switch (progress.group) {
+      OrderGroup.cancelled => Icons.cancel_outlined,
+      OrderGroup.completed => Icons.check_circle_outline_rounded,
+      _ => progress.status == 'pending_payment'
+          ? Icons.hourglass_empty_rounded
+          : Icons.local_shipping_outlined,
+    };
+    return DecoratedBox(
       decoration: BoxDecoration(
-        color: context.cs.surfaceContainerHighest.withAlpha(77),
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: context.cs.outlineVariant),
+        color: color.withValues(alpha: 0.08),
+        borderRadius: BorderRadius.circular(AppSpacing.cardRadius),
+        border: Border.all(color: color.withValues(alpha: 0.25)),
       ),
-      child: Column(
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text('Order ID', style: context.ts.bodyMedium),
-              Text(
-                formattedOrderId,
-                style: context.ts.titleMedium?.copyWith(fontWeight: FontWeight.bold),
+      child: Padding(
+        padding: const EdgeInsets.all(AppSpacing.lg),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            CircleAvatar(
+              radius: 24,
+              backgroundColor: color.withValues(alpha: 0.15),
+              child: Icon(icon, color: color),
+            ),
+            const SizedBox(width: AppSpacing.md),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Wrap(
+                    spacing: AppSpacing.sm,
+                    runSpacing: AppSpacing.sm,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      SelectableText('Order #${shortOrderId(order.orderId)}',
+                          style: context.ts.titleLarge
+                              ?.copyWith(fontWeight: FontWeight.w700)),
+                      OrderStatusChip(status: order.status),
+                    ],
+                  ),
+                  const SizedBox(height: AppSpacing.sm),
+                  Text('Placed on $placed', style: muted),
+                  const SizedBox(height: AppSpacing.xs),
+                  Text(
+                    [
+                      paymentMethodLabel(order.paymentMethod),
+                      if (paymentStatus != null) paymentStatus,
+                    ].join(' · '),
+                    style: muted,
+                  ),
+                ],
               ),
-            ],
-          ),
-          8.h,
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text('Date', style: context.ts.bodyMedium),
-              Text(
-                formattedDate,
-                style: context.ts.bodyMedium?.copyWith(fontWeight: FontWeight.bold),
-              ),
-            ],
-          ),
-        ],
+            ),
+          ],
+        ),
       ),
     );
   }

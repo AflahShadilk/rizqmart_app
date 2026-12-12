@@ -14,20 +14,24 @@ import 'package:rizqmart/features/presentation/cubits/address/select_address_cub
 import 'package:rizqmart/features/presentation/pages/main/address/address_list_view_page.dart';
 import 'package:rizqmart/features/presentation/pages/main/address/widget/empty_address.dart';
 import 'package:rizqmart/features/presentation/widgets/page_reusable_widgets/main_heading.dart';
+import 'package:rizqmart/features/presentation/widgets/common/app_state_view.dart';
 import 'package:rizqmart/features/presentation/widgets/common/show_toast_actions.dart';
 
 /// Address display page — shows addresses for viewing or selection
 class AddressDisplayPage extends StatelessWidget {
-
   // ---------------- Variables ----------------
 
   final String userId;
   final bool isSelecting;
 
+  /// Address to pre-select when [isSelecting]; defaults to the default one.
+  final String? initialSelectedId;
+
   const AddressDisplayPage({
     super.key,
     required this.userId,
     this.isSelecting = false,
+    this.initialSelectedId,
   });
 
   // ---------------- Build Method ----------------
@@ -58,22 +62,26 @@ class AddressDisplayPage extends StatelessWidget {
           create: (_) => AddressSelectionCubit(),
         ),
       ],
-      child: _AddressDisplayView(userId: userId, isSelecting: isSelecting),
+      child: _AddressDisplayView(
+          userId: userId,
+          isSelecting: isSelecting,
+          initialSelectedId: initialSelectedId),
     );
   }
 }
 
 /// Internal view that renders the address list with bloc state conditions to show loading, empty, and loaded views.
 class _AddressDisplayView extends StatelessWidget {
-
   // ---------------- Variables ----------------
 
   final String userId;
   final bool isSelecting;
+  final String? initialSelectedId;
 
   const _AddressDisplayView({
     required this.userId,
     required this.isSelecting,
+    this.initialSelectedId,
   });
 
   // ---------------- Build Method ----------------
@@ -91,6 +99,19 @@ class _AddressDisplayView extends StatelessWidget {
         if (state is AddressDefaultSet) {
           showToast(context, state.message);
         }
+        if (state is AddressPageLoaded && isSelecting) {
+          final selection = context.read<AddressSelectionCubit>();
+          final current = selection.state.selectedAddress;
+          final match = state.addresses
+                  .where((a) => a.id == (current?.id ?? initialSelectedId))
+                  .firstOrNull ??
+              state.addresses.where((a) => a.isDefault).firstOrNull;
+          if (match != null) {
+            selection.selectAddress(match);
+          } else {
+            selection.clearSelection();
+          }
+        }
       },
       child: Scaffold(
         backgroundColor: context.cs.surface,
@@ -107,6 +128,18 @@ class _AddressDisplayView extends StatelessWidget {
               return const Center(child: CircularProgressIndicator());
             }
 
+            if (state is AddressPageError) {
+              return AppStateView(
+                icon: Icons.cloud_off_outlined,
+                title: 'Unable to load addresses',
+                message: state.message,
+                isError: true,
+                actionLabel: 'Retry',
+                onAction: () =>
+                    context.read<AddressPageCubit>().loadAddresses(),
+              );
+            }
+
             if (state is AddressPageEmpty) {
               return EmptyAddressView(
                 onAddAddress: () => _navigateToAddAddress(context),
@@ -116,7 +149,8 @@ class _AddressDisplayView extends StatelessWidget {
             if (state is AddressPageLoaded) {
               if (isSelecting) {
                 // Reuse same card design with selection outline
-                return BlocBuilder<AddressSelectionCubit, AddressSelectionState>(
+                return BlocBuilder<AddressSelectionCubit,
+                    AddressSelectionState>(
                   builder: (context, selectionState) {
                     return AddressListView(
                       addresses: state.addresses,
@@ -124,7 +158,9 @@ class _AddressDisplayView extends StatelessWidget {
                       isSelecting: true,
                       selectedAddressId: selectionState.selectedAddress?.id,
                       onSelect: (address) {
-                        context.read<AddressSelectionCubit>().selectAddress(address);
+                        context
+                            .read<AddressSelectionCubit>()
+                            .selectAddress(address);
                       },
                       onAddAddress: () => _navigateToAddAddress(context),
                     );
@@ -143,9 +179,8 @@ class _AddressDisplayView extends StatelessWidget {
               );
             }
 
-            return EmptyAddressView(
-              onAddAddress: () => _navigateToAddAddress(context),
-            );
+            // Deleted/default-set states are followed by a reload.
+            return const Center(child: CircularProgressIndicator());
           },
         ),
         // FAB to add address
@@ -211,8 +246,7 @@ class _AddressDisplayView extends StatelessWidget {
               Navigator.pop(dialogContext);
               context.read<AddressPageCubit>().deleteAddress(address.id);
             },
-            child: Text('Delete',
-                style: TextStyle(color: context.cs.error)),
+            child: Text('Delete', style: TextStyle(color: context.cs.error)),
           ),
         ],
       ),

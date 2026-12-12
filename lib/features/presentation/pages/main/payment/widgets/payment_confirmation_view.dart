@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:rizqmart/core/theme/color_getter.dart';
 import 'package:rizqmart/core/theme/context_theme.dart';
 import 'package:rizqmart/features/domain/entities/main/order_entities.dart';
+import 'package:rizqmart/features/domain/entities/main/saved_card_entity.dart';
 import 'package:rizqmart/features/presentation/cubits/payment/peyment_terms-cubit.dart';
 import 'package:rizqmart/features/presentation/cubits/payment/payment_terms_state.dart';
 import 'package:rizqmart/features/presentation/bloc/main/payment/payment_bloc.dart';
@@ -16,10 +17,12 @@ import 'package:rizqmart/features/presentation/widgets/extensions/sized_box.dart
 /// The main confirmation UI showing order summary, selected method, terms, and payment button.
 class PaymentConfirmationView extends StatelessWidget {
   final PaymentMethodSelectedState state;
+  final SavedCardEntity? savedCard;
 
   const PaymentConfirmationView({
     super.key,
     required this.state,
+    this.savedCard,
   });
 
   // ---------------- Build Method ----------------
@@ -27,6 +30,8 @@ class PaymentConfirmationView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isCOD = state.paymentMethod == 'cod';
+    final isStripe =
+        state.paymentMethod == 'stripe' || state.paymentMethod == 'saved_card';
 
     return SingleChildScrollView(
       padding: const EdgeInsets.all(20),
@@ -38,11 +43,11 @@ class PaymentConfirmationView extends StatelessWidget {
           24.h,
 
           // ---------------- Payment Method Card ----------------
-          _PaymentMethodCard(method: state.paymentMethod),
+          _PaymentMethodCard(method: state.paymentMethod, savedCard: savedCard),
           24.h,
 
           // ---------------- Secure Payment Info ----------------
-          if (!isCOD) ...[
+          if (isStripe) ...[
             _SecurePaymentInfo(),
             24.h,
           ],
@@ -54,18 +59,6 @@ class PaymentConfirmationView extends StatelessWidget {
           // ---------------- Payment Action Button ----------------
           _PaymentActionButton(state: state, isCOD: isCOD),
           16.h,
-
-          // ---------------- Supported Methods Info ----------------
-          if (!isCOD)
-            Center(
-              child: Text(
-                'Supports Cards, UPI, Wallets & Net Banking',
-                style: context.ts.bodySmall?.copyWith(
-                  color: context.cs.onSurface.withValues(alpha: 0.6),
-                ),
-                textAlign: TextAlign.center,
-              ),
-            ),
         ],
       ),
     );
@@ -103,37 +96,46 @@ class _OrderSummaryCard extends StatelessWidget {
                   color: context.cs.primary,
                 ),
                 8.w,
-                Text(
-                  'Order Summary',
-                  style: context.ts.titleMedium?.copyWith(
-                    fontWeight: FontWeight.bold,
+                Expanded(
+                  child: Text(
+                    'Order Summary',
+                    style: context.ts.titleMedium?.copyWith(
+                      fontWeight: FontWeight.bold,
+                    ),
                   ),
                 ),
               ],
             ),
             16.h,
-            _CostRow(label: 'Subtotal', amount: order.subtotal),
-            8.h,
-            _CostRow(label: 'Delivery', amount: order.deliveryFee),
-            if (order.discount > 0) ...[
+            // Subtotal already includes product discounts; only the coupon
+            // is subtracted here.
+            _CostRow(label: 'Items', amount: order.subtotal),
+            if ((order.discountAmount ?? 0) > 0) ...[
               8.h,
               _CostRow(
-                  label: 'Discount',
-                  amount: -order.discount,
+                  label:
+                      'Coupon${order.couponName == null ? '' : ' (${order.couponName})'}',
+                  amount: -(order.discountAmount ?? 0),
                   isDiscount: true),
             ],
+            8.h,
+            _CostRow(
+                label: 'Delivery',
+                amount: order.deliveryFee,
+                freeWhenZero: true),
             12.h,
             Divider(color: context.cs.outlineVariant),
             12.h,
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text(
+                Expanded(
+                    child: Text(
                   'Total Amount',
                   style: context.ts.titleMedium?.copyWith(
                     fontWeight: FontWeight.bold,
                   ),
-                ),
+                )),
                 Text(
                   '₹${order.totalCost.toStringAsFixed(2)}',
                   style: context.ts.titleMedium?.copyWith(
@@ -156,11 +158,13 @@ class _CostRow extends StatelessWidget {
   final String label;
   final double amount;
   final bool isDiscount;
+  final bool freeWhenZero;
 
   const _CostRow({
     required this.label,
     required this.amount,
     this.isDiscount = false,
+    this.freeWhenZero = false,
   });
 
   @override
@@ -168,9 +172,11 @@ class _CostRow extends StatelessWidget {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        Text(label, style: context.ts.bodyMedium),
+        Expanded(child: Text(label, style: context.ts.bodyMedium)),
         Text(
-          '₹${amount.abs().toStringAsFixed(2)}',
+          freeWhenZero && amount == 0
+              ? 'Free'
+              : '${isDiscount ? '-' : ''}₹${amount.abs().toStringAsFixed(2)}',
           style: context.ts.bodyMedium?.copyWith(
             color: isDiscount ? context.cs.success : context.cs.onSurface,
             fontWeight: FontWeight.w500,
@@ -185,15 +191,27 @@ class _CostRow extends StatelessWidget {
 
 class _PaymentMethodCard extends StatelessWidget {
   final String method;
+  final SavedCardEntity? savedCard;
 
-  const _PaymentMethodCard({required this.method});
+  const _PaymentMethodCard({required this.method, this.savedCard});
 
   @override
   Widget build(BuildContext context) {
-    final isCOD = method == 'cod';
-    final icon = isCOD ? Icons.money : Icons.credit_card;
-    final title = isCOD ? 'Cash on Delivery' : 'Stripe Payment';
-    final subtitle = isCOD ? 'Pay when you receive' : 'Secure payment via Stripe';
+    final card = savedCard;
+    final (IconData icon, String title, String subtitle) = switch (method) {
+      'cod' => (Icons.money, 'Cash on Delivery', 'Pay when you receive'),
+      'wallet' => (
+          Icons.account_balance_wallet_outlined,
+          'Wallet',
+          'Paid from your wallet balance'
+        ),
+      'saved_card' when card != null => (
+          Icons.credit_card,
+          '${card.brand} •••• ${card.last4}',
+          'Saved card, charged via Stripe'
+        ),
+      _ => (Icons.credit_card, 'Card', 'Secure payment via Stripe'),
+    };
 
     return Card(
       elevation: 0,
@@ -316,9 +334,7 @@ class _TermsCheckbox extends StatelessWidget {
             Checkbox(
               value: state.termsAccepted,
               onChanged: (value) {
-                context
-                    .read<PaymentTermsCubit>()
-                    .toggleTerms(value ?? false);
+                context.read<PaymentTermsCubit>().toggleTerms(value ?? false);
               },
             ),
             Expanded(

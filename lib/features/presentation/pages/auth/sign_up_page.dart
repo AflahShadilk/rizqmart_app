@@ -1,240 +1,180 @@
-
-
-// ignore_for_file: use_build_context_synchronously
-
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:google_fonts/google_fonts.dart';
-import 'package:rizqmart/features/presentation/routes/app_routes.dart';
 import 'package:rizqmart/features/presentation/bloc/auth/signUp/signup_bloc.dart';
 import 'package:rizqmart/features/presentation/bloc/auth/signUp/signup_event.dart';
 import 'package:rizqmart/features/presentation/bloc/auth/signUp/signup_state.dart';
+import 'package:rizqmart/features/presentation/pages/auth/widgets/auth_page_layout.dart';
 import 'package:rizqmart/features/presentation/pages/validators/email_validator.dart';
 import 'package:rizqmart/features/presentation/pages/validators/name_validator.dart';
 import 'package:rizqmart/features/presentation/pages/validators/password_validator.dart';
-import 'package:rizqmart/features/presentation/widgets/common/app_logo.dart';
-import 'package:rizqmart/features/presentation/widgets/common/auth_decoration_names.dart';
+import 'package:rizqmart/features/presentation/routes/app_navigation.dart';
+import 'package:rizqmart/features/presentation/routes/auth_navigation.dart';
+import 'package:rizqmart/features/presentation/widgets/buttons/reusable_main_button.dart';
 import 'package:rizqmart/features/presentation/widgets/common/auth_text_field.dart';
-import 'package:rizqmart/features/presentation/widgets/buttons/elevated_buttons.dart';
-import 'package:rizqmart/features/presentation/widgets/buttons/text_button.dart';
-import 'package:rizqmart/features/presentation/widgets/extensions/sized_box.dart';
-import 'package:rizqmart/features/presentation/widgets/common/page_responsive.dart';
-import 'package:rizqmart/features/presentation/widgets/page_reusable_widgets/responsive_wrapper.dart';
 
-/// A page widget that provides a registration form for new users to create an account.
 class SignUpPage extends StatefulWidget {
   const SignUpPage({super.key});
-
   @override
   State<SignUpPage> createState() => _SignUpPageState();
 }
 
 class _SignUpPageState extends State<SignUpPage> {
-  final GlobalKey<FormState> createAccount = GlobalKey<FormState>();
-  final TextEditingController nameField = TextEditingController();
-  final TextEditingController email = TextEditingController();
-  final TextEditingController password = TextEditingController();
-  final TextEditingController cpassword = TextEditingController();
+  final _formKey = GlobalKey<FormState>();
+  final _name = TextEditingController();
+  final _email = TextEditingController();
+  final _password = TextEditingController();
+  final _confirmation = TextEditingController();
+  bool _submitting = false;
+  bool _complete = false;
+  String? _error;
+  bool get _busy =>
+      _submitting || context.read<SignupBloc>().state is SignUploading;
+
+  void _submit() {
+    if (_busy || _complete || !(_formKey.currentState?.validate() ?? false)) {
+      return;
+    }
+    FocusScope.of(context).unfocus();
+    setState(() {
+      _submitting = true;
+      _error = null;
+    });
+    context.read<SignupBloc>().add(SignupSubmitted(
+        name: _name.text.trim(),
+        email: _email.text.trim(),
+        password: _password.text,
+        conformPass: _confirmation.text));
+  }
+
   @override
   void dispose() {
-    nameField.dispose();
-    email.dispose();
-    password.dispose();
-    cpassword.dispose();
+    _name.dispose();
+    _email.dispose();
+    _password.dispose();
+    _confirmation.dispose();
     super.dispose();
   }
 
   @override
-  Widget build(BuildContext context) {
-    final double fontSize;
-
-    if (Responsive.isTablet(context)) {
-      fontSize = 22;
-    } else {
-      fontSize = 18;
-    }
-
-    return BlocConsumer<SignupBloc, SignUpState>(
-      listener: (context, state) {
-        if (state is SignUpSuccess) {
-          showDialog(
-            context: context,
-            barrierDismissible: false,
-            builder: (context) => AlertDialog(
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(20),
-              ),
-              content: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  TweenAnimationBuilder<double>(
-                    tween: Tween(begin: 0, end: 1),
-                    duration: const Duration(milliseconds: 600),
-                    builder: (context, value, child) {
-                      return Transform.scale(
-                        scale: value,
-                        child: Icon(
-                          Icons.check_circle,
-                          color: Colors.green,
-                          size: 60,
-                        ),
-                      );
-                    },
-                  ),
-                  16.h,
-                  Text(
-                    state.message,
-                    textAlign: TextAlign.center,
-                    style: GoogleFonts.poppins(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w600,
-                      color: Colors.black87,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          );
-          Future.delayed(const Duration(seconds: 2), () {
-            if (mounted) {
-              Navigator.pop(context);
-              Navigator.pushReplacementNamed(context, AppRoutes.login);
-            }
-          });
-        } else if (state is SignupFailure) {
-          ScaffoldMessenger.of(context)
-              .showSnackBar(SnackBar(content: Text(state.message)));
-        }
-      },
-      builder: (context, state) {
-        final keyboardHeight = MediaQuery.of(context).viewInsets.bottom;
-        final isKeyboardVisible = keyboardHeight > 0;
-        return ResponsiveWrapper(child: Scaffold(
-          backgroundColor: Colors.green.shade100,
-          resizeToAvoidBottomInset: true,
-          body: SafeArea(
-            child: Stack(
-              children: [
-                Column(
-                  children: [
-                    25.h,
-                    Center(child: CommonAppLogo()),
-                    5.h,
-                  ],
-                ),
-                AnimatedPositioned(
-                  duration: Duration(milliseconds: 200),
-                  top: isKeyboardVisible
-                      ? MediaQuery.of(context).size.height * 0.15
-                      : MediaQuery.of(context).size.height * 0.41,
-                  left: 0,
-                  right: 0,
-                  bottom: 0,
-                  child: Container(
-                    width: double.infinity,
-                    margin: const EdgeInsets.symmetric(
-                        horizontal: 16, vertical: 10),
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(24),
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black12,
-                          blurRadius: 12,
-                          offset: const Offset(0, 6),
-                        )
-                      ],
-                    ),
-                    child: SingleChildScrollView(
-                      child: Form(
-                        key: createAccount,
+  Widget build(BuildContext context) => BlocConsumer<SignupBloc, SignUpState>(
+        listener: (context, state) {
+          if (state is SignupFailure) {
+            setState(() {
+              _submitting = false;
+              _error = state.message;
+            });
+          }
+          if (state is SignUpSuccess) {
+            TextInput.finishAutofillContext();
+            _password.clear();
+            _confirmation.clear();
+            setState(() {
+              _submitting = false;
+              _complete = true;
+            });
+          }
+        },
+        builder: (context, state) {
+          final busy = _busy;
+          return PopScope(
+              canPop: !busy,
+              child: AuthPageLayout(
+                title: _complete ? 'Account created' : 'Create your account',
+                subtitle: _complete
+                    ? 'You are ready to start shopping.'
+                    : 'Your groceries, organised around you.',
+                showBack: true,
+                onBack: busy ? null : () => returnToSignIn(context),
+                child: _complete
+                    ? Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                            const AuthStatusMessage(
+                                message:
+                                    'Your account is ready. Sign in to continue.'),
+                            MainButton(
+                                label: 'Continue to sign in',
+                                onPress: () =>
+                                    AppNavigation.showSignIn(context)),
+                          ])
+                    : Form(
+                        key: _formKey,
                         child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
-                            Center(
-                              child: Text(
-                                'Create Account',
-                                style: GoogleFonts.poppins(
-                                  fontSize: fontSize,
-                                  fontWeight: FontWeight.bold,
-                                  color: Colors.black87,
-                                ),
-                              ),
-                            ),
-                            5.h,
-                            fieldCatogoryName(context, 'Full Name'),
+                            if (_error != null)
+                              AuthStatusMessage(
+                                  message: _error!, isError: true),
                             TextFormFLogin(
-                              controller: nameField,
-                              hint: 'Enter your full name',
-                              validator: nameFieldValidator,
-                            ),
-                            5.h,
-                            fieldCatogoryName(context, 'Email'),
+                                controller: _name,
+                                label: 'Full name',
+                                validator: nameFieldValidator,
+                                enabled: !busy,
+                                textCapitalization: TextCapitalization.words,
+                                autofillHints: const [AutofillHints.name],
+                                textInputAction: TextInputAction.next),
+                            const SizedBox(height: 16),
                             TextFormFLogin(
-                              controller: email,
-                              hint: 'Enter your email',
-                              validator: emailValidator,
-                              keyboardType: TextInputType.emailAddress,
-                            ),
-                            5.h,
-                            fieldCatogoryName(context, 'Password'),
+                                controller: _email,
+                                label: 'Email',
+                                hint: 'you@example.com',
+                                validator: emailValidator,
+                                enabled: !busy,
+                                keyboardType: TextInputType.emailAddress,
+                                autofillHints: const [AutofillHints.email],
+                                textInputAction: TextInputAction.next),
+                            const SizedBox(height: 16),
                             TextFormFLogin(
-                              controller: password,
-                              hint: 'Enter password',
-                              validator: passwordValidator,
-                              obscureText: true,
-                            ),
-                            5.h,
-                            fieldCatogoryName(context, 'Confirm Password'),
-                            TextFormFLogin(
-                              controller: cpassword,
-                              hint: 'Re-enter password',
-                              validator: passwordValidator,
-                              obscureText: true,
-                            ),
-                            15.h,
-                            Center(
-                              child: CustomElevatedButton(
-                                fontSize: fontSize,
-                                onPress: () {
-                                  if (createAccount.currentState!.validate()) {
-                                    context.read<SignupBloc>().add(
-                                        SignupSubmitted(
-                                            name: nameField.text.trim(),
-                                            email: email.text.trim(),
-                                            password: password.text.trim(),
-                                            conformPass: cpassword.text.trim()));
+                                controller: _password,
+                                label: 'Password',
+                                validator: passwordValidator,
+                                enabled: !busy,
+                                obscureText: true,
+                                autofillHints: const [
+                                  AutofillHints.newPassword
+                                ],
+                                textInputAction: TextInputAction.next,
+                                onChanged: (_) {
+                                  if (_confirmation.text.isNotEmpty) {
+                                    _formKey.currentState?.validate();
                                   }
-                                },
-                                color: Colors.green,
-                                padding: const EdgeInsets.symmetric(
-                                    horizontal: 80, vertical: 14),
-                                content: 'Get Started',
-                              ),
-                            ),
-                            10.h,
-                            Center(
-                              child: AuthTextButton(
-                                onPress: () {
-                                  Navigator.pushReplacementNamed(context, AppRoutes.login);
-                                },
-                                content: "Already have an account?Login",
-                                color: Colors.black,
-                              ),
-                            ),
+                                }),
+                            const SizedBox(height: 8),
+                            Text(
+                                'Use 8 or more characters, with uppercase, lowercase, a number and a special character.',
+                                style: Theme.of(context).textTheme.bodySmall),
+                            const SizedBox(height: 16),
+                            TextFormFLogin(
+                                controller: _confirmation,
+                                label: 'Confirm password',
+                                enabled: !busy,
+                                obscureText: true,
+                                autofillHints: const [
+                                  AutofillHints.newPassword
+                                ],
+                                textInputAction: TextInputAction.done,
+                                onFieldSubmitted: (_) => _submit(),
+                                validator: (value) =>
+                                    value == null || value.isEmpty
+                                        ? 'Confirm your password'
+                                        : value != _password.text
+                                            ? 'Passwords do not match'
+                                            : null),
+                            const SizedBox(height: 24),
+                            MainButton(
+                                label: 'Create account',
+                                onPress: busy ? null : _submit,
+                                isLoading: busy),
+                            const SizedBox(height: 16),
+                            TextButton(
+                                onPressed:
+                                    busy ? null : () => returnToSignIn(context),
+                                child: const Text(
+                                    'Already have an account? Sign in')),
                           ],
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ));
-      },
-    );
-  }
+                        )),
+              ));
+        },
+      );
 }

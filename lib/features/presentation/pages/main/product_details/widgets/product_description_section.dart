@@ -1,73 +1,34 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:google_fonts/google_fonts.dart';
-import 'package:rizqmart/features/domain/utils/product/access_product_variant_details.dart';
-import 'package:rizqmart/features/domain/entities/main/show_product_entities.dart';
+import 'package:rizqmart/core/theme/app_spacing.dart';
 import 'package:rizqmart/features/presentation/cubits/description/desicription_cubit.dart';
-import 'package:rizqmart/features/presentation/widgets/extensions/sized_box.dart';
 
 class ProductDescriptionSection extends StatelessWidget {
-  final ShowProductEntities product;
+  final String description;
 
-  const ProductDescriptionSection({
-    super.key,
-    required this.product,
-  });
+  const ProductDescriptionSection({super.key, required this.description});
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-    final description = getDescription(product);
-    
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          'Description',
-          style: GoogleFonts.poppins(
-            fontSize: 16,
-            fontWeight: FontWeight.w600,
-          ),
-        ),
-        8.h,
-        BlocBuilder<DesicriptionCubit, bool>(
-          builder: (context, isExpanded) {
-            return Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  description,
-                  style: GoogleFonts.poppins(
-                    fontSize: 14,
-                    color: colorScheme.onSurface.withValues(alpha: 0.7),
-                    height: 1.5,
-                  ),
-                  maxLines: isExpanded ? null : 3,
-                  overflow:
-                      isExpanded ? TextOverflow.visible : TextOverflow.ellipsis,
-                ),
-                if (description.length > 100)
-                  GestureDetector(
-                    onTap: () {
-                      context.read<DesicriptionCubit>().toggle();
-                    },
-                    child: Padding(
-                      padding: const EdgeInsets.only(top: 4),
-                      child: Text(
-                        isExpanded ? 'Read Less' : 'Read More',
-                        style: GoogleFonts.poppins(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w600,
-                          color: colorScheme.primary,
-                        ),
-                      ),
-                    ),
-                  ),
-              ],
-            );
-          },
-        ),
-      ],
+    final theme = Theme.of(context);
+    return BlocBuilder<DesicriptionCubit, bool>(
+      builder: (context, expanded) => Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('About this product', style: theme.textTheme.titleMedium),
+          const SizedBox(height: AppSpacing.sm),
+          Text(description,
+              maxLines: expanded ? null : 4,
+              overflow: expanded ? TextOverflow.visible : TextOverflow.ellipsis,
+              style: theme.textTheme.bodyMedium
+                  ?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+          if (description.length > 160)
+            TextButton(
+              onPressed: context.read<DesicriptionCubit>().toggle,
+              child: Text(expanded ? 'Show less' : 'Read more'),
+            ),
+        ],
+      ),
     );
   }
 }

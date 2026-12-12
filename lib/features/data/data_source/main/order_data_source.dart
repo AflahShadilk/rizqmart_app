@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:rizqmart/features/data/model/main/order_firestore_model.dart';
+import 'package:rizqmart/features/domain/utils/order/order_progress.dart';
 
 /// Remote data source for handling order placement, retrieval, and status updates via Firestore.
 class OrderDataSource {
@@ -26,10 +27,9 @@ class OrderDataSource {
         'userPhone': order.userPhone,
         'deliveryNotes': order.deliveryNotes,
       }, SetOptions(merge: true));
-      
+
       return docRef.id;
     } catch (e) {
-
       throw Exception('Failed to place order: $e');
     }
   }
@@ -70,9 +70,7 @@ class OrderDataSource {
 
       return snapshot.docs;
     } catch (e) {
-      if (e.toString().contains('requires an index')) {
-
-      }
+      if (e.toString().contains('requires an index')) {}
       throw Exception('Failed to get orders: $e');
     }
   }
@@ -85,6 +83,8 @@ class OrderDataSource {
     }
   }
 
+  /// Marks the order cancelled only while it is still in a cancellable
+  /// status. Refunds are credited separately by the cancel use case.
   Future<void> cancelOrder(String orderId) async {
     try {
       await firestore.runTransaction((transaction) async {
@@ -96,30 +96,17 @@ class OrderDataSource {
         }
 
         final orderData = orderDoc.data() as Map<String, dynamic>;
-        final currentStatus = orderData['status'] as String? ?? 'unknown';
+        final currentStatus =
+            (orderData['status'] as String? ?? '').trim().toLowerCase();
 
-        if (currentStatus == 'cancelled') {
-          throw Exception('Order is already cancelled');
+        if (!OrderProgress.cancellableStatuses.contains(currentStatus)) {
+          throw Exception('Order can no longer be cancelled');
         }
-
-        final userId = orderData['userId'] as String;
-        final totalCost = (orderData['totalCost'] as num).toDouble();
-
-        
-        final userRef = firestore.collection('users').doc(userId);
-        final userDoc = await transaction.get(userRef);
 
         transaction.update(orderRef, {
           'status': 'cancelled',
           'cancelledAt': FieldValue.serverTimestamp(),
         });
-
-        if (userDoc.exists) {
-          final currentBalance = (userDoc.data() as Map<String, dynamic>)['walletBalance'] as num? ?? 0.0;
-          transaction.update(userRef, {
-            'walletBalance': currentBalance + totalCost,
-          });
-        }
       });
     } catch (e) {
       throw Exception('Failed to cancel order: $e');

@@ -1,79 +1,87 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:google_fonts/google_fonts.dart';
-import 'package:rizqmart/features/domain/utils/product/access_product_variant_details.dart';
+import 'package:rizqmart/core/theme/app_spacing.dart';
 import 'package:rizqmart/features/domain/entities/main/show_product_entities.dart';
-import 'package:rizqmart/features/presentation/cubits/image/image_index_cubit.dart';
-import 'package:rizqmart/features/presentation/cubits/variantselection/variant_selection_cubit.dart';
-import 'package:rizqmart/features/presentation/widgets/extensions/sized_box.dart';
+import 'package:rizqmart/features/domain/utils/product/variant_values.dart';
 
+/// Pack sizes as selectable cards: size, price, and stock when sold out.
 class ProductVariantSelector extends StatelessWidget {
   final ShowProductEntities product;
-  final int count;
   final int selectedIndex;
+  final ValueChanged<int> onSelected;
 
   const ProductVariantSelector({
     super.key,
     required this.product,
-    required this.count,
     required this.selectedIndex,
+    required this.onSelected,
   });
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-    
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          'Available Variants',
-          style: GoogleFonts.poppins(
-            fontSize: 16,
-            fontWeight: FontWeight.w600,
-          ),
-        ),
-        12.h,
-        Wrap(
-          spacing: 12,
-          runSpacing: 12,
-          children: List.generate(count, (index) {
-            final isSelected = selectedIndex == index;
-            final variantName = getVariantName(product, index);
-            return GestureDetector(
-              onTap: () {
-                context.read<VariantSelectionCubit>().selectVariant(index);
-                context.read<ImageIndexCubit>().change(0);
-              },
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                decoration: BoxDecoration(
-                  color: isSelected
-                      ? colorScheme.primary.withValues(alpha: 0.1)
-                      : colorScheme.surface,
-                  borderRadius: BorderRadius.circular(8),
-                  border: Border.all(
-                    color: isSelected
-                        ? colorScheme.primary
-                        : colorScheme.outline.withValues(alpha: 0.3),
-                    width: isSelected ? 2 : 1,
-                  ),
-                ),
-                child: Text(
-                  variantName,
-                  style: GoogleFonts.poppins(
-                    fontSize: 14,
-                    fontWeight: isSelected ? FontWeight.w600 : FontWeight.w400,
-                    color: isSelected
-                        ? colorScheme.primary
-                        : colorScheme.onSurface,
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Text('Choose a pack size', style: theme.textTheme.titleMedium),
+      const SizedBox(height: AppSpacing.sm),
+      Wrap(
+        spacing: AppSpacing.sm,
+        runSpacing: AppSpacing.sm,
+        children: List.generate(product.variantDetails.length, (index) {
+          final values = VariantValues.of(product, index);
+          final selected = index == selectedIndex;
+          final soldOut = values.stock == 0;
+          final unit =
+              values.unit.isEmpty ? 'Option ${index + 1}' : values.unit;
+          final price = values.price == null
+              ? 'Price unavailable'
+              : '₹${values.price!.toStringAsFixed(2)}';
+          final muted = soldOut ? scheme.onSurfaceVariant : null;
+          return Semantics(
+            key: ValueKey('variant-$index'),
+            button: true,
+            selected: selected,
+            label: [unit, price, if (soldOut) 'Out of stock'].join(', '),
+            excludeSemantics: true,
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 200),
+              constraints: const BoxConstraints(minWidth: 96),
+              decoration: BoxDecoration(
+                color: selected ? scheme.primaryContainer : scheme.surface,
+                borderRadius: BorderRadius.circular(AppSpacing.radius),
+                border: Border.all(
+                    color: selected ? scheme.primary : scheme.outlineVariant,
+                    width: selected ? 2 : 1),
+              ),
+              child: Material(
+                type: MaterialType.transparency,
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(AppSpacing.radius),
+                  onTap: () => onSelected(index),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: AppSpacing.md, vertical: AppSpacing.sm),
+                    child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(unit,
+                              style: theme.textTheme.titleSmall?.copyWith(
+                                  fontWeight: FontWeight.w700, color: muted)),
+                          Text(price,
+                              style: theme.textTheme.bodySmall
+                                  ?.copyWith(color: muted)),
+                          if (soldOut)
+                            Text('Out of stock',
+                                style: theme.textTheme.labelSmall
+                                    ?.copyWith(color: scheme.error)),
+                        ]),
                   ),
                 ),
               ),
-            );
-          }),
-        ),
-      ],
-    );
+            ),
+          );
+        }),
+      ),
+    ]);
   }
 }

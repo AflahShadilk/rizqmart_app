@@ -1,135 +1,79 @@
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
-import 'package:rizqmart/features/presentation/routes/app_routes.dart';
 import 'package:rizqmart/features/presentation/bloc/main/profile/user_profile_bloc.dart';
 import 'package:rizqmart/features/presentation/pages/main/profile/widget/profile_menu_item.dart';
 import 'package:rizqmart/features/presentation/pages/main/wallet/wallet_screen.dart';
-import 'package:rizqmart/features/presentation/widgets/extensions/sized_box.dart';
-import 'package:rizqmart/features/presentation/widgets/common/show_toast_actions.dart';
+import 'package:rizqmart/features/presentation/routes/app_routes.dart';
 
-// ---------------- Profile Options List ----------------
-
-class ProfileOptionsList extends StatefulWidget {
+/// Account menu grouped by shopping, payments, personal and support.
+class ProfileOptionsList extends StatelessWidget {
   final UserProfileBloc profileBloc;
+  final String userId;
 
-  const ProfileOptionsList({super.key, required this.profileBloc});
-
-  @override
-  State<ProfileOptionsList> createState() => _ProfileOptionsListState();
-}
-
-class _ProfileOptionsListState extends State<ProfileOptionsList> {
-
-  // ---------------- Variables ----------------
-
-  late final String userId;
-
-  // ---------------- Init State ----------------
-
-  @override
-  void initState() {
-    super.initState();
-    userId = FirebaseAuth.instance.currentUser?.uid ?? '';
-  }
-
-  // ---------------- Helper Methods ----------------
-
-  List<Widget> _buildMenuItems(BuildContext context) {
-    return [
-      ProfileMenuItem(
-        icon: Icons.shopping_bag,
-        title: 'Orders',
-        onTap: () {
-          Navigator.pushNamed(context, AppRoutes.orders);
-        },
-      ),
-      ProfileMenuItem(
-        icon: Icons.person_outline,
-        title: 'My Details',
-        onTap: () {
-          Navigator.pushNamed(
-            context,
-            AppRoutes.profileDetails,
-            arguments: widget.profileBloc,
-          );
-        },
-      ),
-      ProfileMenuItem(
-        icon: Icons.location_on,
-        title: 'Delivery Address',
-        onTap: () {
-          if (userId.isEmpty) {
-            showToast(context, 'User not authenticated');
-            return;
-          }
-          Navigator.pushNamed(
-            context,
-            AppRoutes.userAddress,
-            arguments: userId,
-          );
-        },
-      ),
-      ProfileMenuItem(
-        icon: Icons.payment_outlined,
-        title: 'Payment Method',
-        onTap: () {
-          Navigator.pushNamed(context, AppRoutes.savedCards);
-        },
-      ),
-      ProfileMenuItem(
-        icon: Icons.account_balance_wallet_outlined,
-        title: 'My Wallet',
-        onTap: () {
-          if (userId.isEmpty) {
-            showToast(context, 'User not authenticated');
-            return;
-          }
-          Navigator.of(context).push(
-            MaterialPageRoute(
-              builder: (context) => WalletScreen(userId: userId),
-            ),
-          );
-        },
-      ),
-      ProfileMenuItem(
-        icon: Icons.local_offer_outlined,
-        title: 'Promo code',
-        onTap: () {},
-      ),
-      ProfileMenuItem(
-        icon: Icons.settings_outlined,
-        title: 'Settings',
-        onTap: () {
-          Navigator.pushNamed(context, AppRoutes.settings);
-        },
-      ),
-      ProfileMenuItem(
-        icon: Icons.help_outline,
-        title: 'Help',
-        onTap: () {
-          Navigator.pushNamed(context, AppRoutes.help);
-        },
-      ),
-      ProfileMenuItem(
-        icon: Icons.info_outline,
-        title: 'About',
-        onTap: () {
-          Navigator.pushNamed(context, AppRoutes.aboutUs);
-        },
-      ),
-    ];
-  }
-
-  // ---------------- Build Method ----------------
+  const ProfileOptionsList(
+      {super.key, required this.profileBloc, required this.userId});
 
   @override
   Widget build(BuildContext context) {
-    final menuItems = _buildMenuItems(context);
-    
-    return ListView.separated(
-      itemCount: menuItems.length,
-      separatorBuilder: (context, index) => 8.h,
-      itemBuilder: (context, index) => menuItems[index],
+    void open(String route, [Object? arguments]) =>
+        Navigator.pushNamed(context, route, arguments: arguments);
+
+    return Column(
+      children: [
+        ProfileMenuGroup(title: 'Shopping', children: [
+          ProfileMenuItem(
+              icon: Icons.receipt_long_outlined,
+              title: 'My orders',
+              subtitle: 'Track, cancel or get help with an order',
+              onTap: () => open(AppRoutes.orders)),
+          ProfileMenuItem(
+              icon: Icons.favorite_border,
+              title: 'Wishlist',
+              onTap: () => open(AppRoutes.wishList)),
+          ProfileMenuItem(
+              icon: Icons.location_on_outlined,
+              title: 'Delivery addresses',
+              onTap: () => open(AppRoutes.userAddress, userId)),
+        ]),
+        ProfileMenuGroup(title: 'Payments', children: [
+          ProfileMenuItem(
+              icon: Icons.account_balance_wallet_outlined,
+              title: 'Rizq wallet',
+              subtitle: 'Balance, refunds and withdrawals',
+              onTap: () => Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                      builder: (_) => WalletScreen(userId: userId)))),
+          ProfileMenuItem(
+              icon: Icons.credit_card_outlined,
+              title: 'Saved cards',
+              onTap: () => open(AppRoutes.savedCards)),
+        ]),
+        ProfileMenuGroup(title: 'Personal', children: [
+          ProfileMenuItem(
+              icon: Icons.person_outline,
+              title: 'My details',
+              onTap: () => open(AppRoutes.profileDetails, profileBloc)),
+          ProfileMenuItem(
+              icon: Icons.notifications_outlined,
+              title: 'Notifications',
+              onTap: () => open(AppRoutes.notifications)),
+          ProfileMenuItem(
+              icon: Icons.settings_outlined,
+              title: 'Settings',
+              subtitle: 'Appearance',
+              onTap: () => open(AppRoutes.settings)),
+        ]),
+        ProfileMenuGroup(title: 'Support', children: [
+          ProfileMenuItem(
+              icon: Icons.help_outline,
+              title: 'Help & support',
+              onTap: () => open(AppRoutes.help)),
+          ProfileMenuItem(
+              icon: Icons.info_outline,
+              title: 'About RizqMart',
+              onTap: () => open(AppRoutes.aboutUs)),
+        ]),
+      ],
     );
   }
 }

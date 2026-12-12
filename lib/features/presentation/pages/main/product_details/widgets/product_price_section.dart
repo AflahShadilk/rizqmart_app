@@ -1,169 +1,91 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:google_fonts/google_fonts.dart';
-import 'package:rizqmart/features/domain/utils/product/access_product_variant_details.dart';
-import 'package:rizqmart/features/domain/entities/main/show_product_entities.dart';
-import 'package:rizqmart/features/presentation/cubits/counter/counter_cubit.dart';
-import 'package:rizqmart/features/presentation/widgets/extensions/sized_box.dart';
+import 'package:rizqmart/core/theme/app_spacing.dart';
+import 'package:rizqmart/features/domain/utils/product/variant_values.dart';
 
 class ProductPriceSection extends StatelessWidget {
-  final ShowProductEntities product;
-  final int selectedVariantIndex;
+  final VariantValues values;
 
-  const ProductPriceSection({
-    super.key,
-    required this.product,
-    required this.selectedVariantIndex,
-  });
+  const ProductPriceSection({super.key, required this.values});
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-    double price = getPrice(product, selectedVariantIndex);
-    final discount = product.discount;
-    final hasDiscount = discount != null && discount > 0;
-
-    double finalPrice = price;
-    if (hasDiscount) {
-      finalPrice = price - (price * discount / 100);
-    }
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        16.h,
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.end,
-          children: [
-            Padding(
-              padding: const EdgeInsets.only(left: 15),
-              child: Text(
-                '₹${finalPrice.toStringAsFixed(2)}',
-                style: GoogleFonts.poppins(
-                  fontSize: 24,
-                  fontWeight: FontWeight.bold,
-                  color: colorScheme.primary,
-                ),
-              ),
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final stock = values.stock;
+    final price = values.price;
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Wrap(
+        spacing: AppSpacing.sm,
+        runSpacing: AppSpacing.xs,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        children: [
+          Text(
+              price == null
+                  ? 'Price unavailable'
+                  : '₹${price.toStringAsFixed(2)}',
+              style: theme.textTheme.headlineSmall?.copyWith(
+                  fontWeight: FontWeight.w700, color: scheme.primary)),
+          if (values.hasOffer) ...[
+            Text('₹${values.mrp!.toStringAsFixed(2)}',
+                semanticsLabel: 'MRP ₹${values.mrp!.toStringAsFixed(2)}',
+                style: theme.textTheme.bodyLarge?.copyWith(
+                    color: scheme.onSurfaceVariant,
+                    decoration: TextDecoration.lineThrough)),
+            Container(
+              padding: const EdgeInsets.symmetric(
+                  horizontal: AppSpacing.sm, vertical: AppSpacing.xs),
+              decoration: BoxDecoration(
+                  color: scheme.primaryContainer,
+                  borderRadius: BorderRadius.circular(AppSpacing.sm)),
+              child: Text('${values.discount.toStringAsFixed(0)}% off',
+                  style: theme.textTheme.labelMedium
+                      ?.copyWith(color: scheme.onPrimaryContainer)),
             ),
-            if (hasDiscount) ...[
-              12.w,
-              Text(
-                '₹${price.toStringAsFixed(2)}',
-                style: GoogleFonts.poppins(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w500,
-                  color: colorScheme.onSurface.withValues(alpha: 0.5),
-                  decoration: TextDecoration.lineThrough,
-                  decorationColor: colorScheme.onSurface.withValues(alpha: 0.5),
-                ),
-              ),
-              8.w,
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                decoration: BoxDecoration(
-                  color: colorScheme.error.withValues(alpha: 0.1),
-                  borderRadius: BorderRadius.circular(6),
-                ),
-                child: Text(
-                  '-${discount.toStringAsFixed(0)}%',
-                  style: GoogleFonts.poppins(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                    color: colorScheme.error,
-                  ),
-                ),
-              ),
-            ],
           ],
-        ),
-        16.h,
-        Padding(
-          padding: const EdgeInsets.only(left: 15),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(
-                'Quantity',
-                style: GoogleFonts.poppins(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-              BlocBuilder<CounterCubit, int>(
-                builder: (context, state) {
-                  return Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
-                    decoration: BoxDecoration(
-                      color: colorScheme.surface,
-                      borderRadius: BorderRadius.circular(8),
-                      border: Border.all(
-                        color: colorScheme.outline.withValues(alpha: 0.3),
-                      ),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        InkWell(
-                          onTap: () {
-                            context.read<CounterCubit>().decreament();
-                          },
-                          borderRadius: BorderRadius.circular(6),
-                          child: Container(
-                            padding: const EdgeInsets.all(4),
-                            decoration: BoxDecoration(
-                              color: state > 1
-                                  ? colorScheme.primary.withValues(alpha: 0.1)
-                                  : colorScheme.onSurface.withValues(alpha: 0.05),
-                              borderRadius: BorderRadius.circular(6),
-                            ),
-                            child: Icon(
-                              Icons.remove_rounded,
-                              size: 20,
-                              color: state > 1
-                                  ? colorScheme.primary
-                                  : colorScheme.onSurface.withValues(alpha: 0.4),
-                            ),
-                          ),
-                        ),
-                        SizedBox(
-                          width: 36,
-                          child: Text(
-                            state.toString(),
-                            textAlign: TextAlign.center,
-                            style: GoogleFonts.poppins(
-                              fontSize: 16,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        ),
-                        InkWell(
-                          onTap: () {
-                            context.read<CounterCubit>().increament();
-                          },
-                          borderRadius: BorderRadius.circular(6),
-                          child: Container(
-                            padding: const EdgeInsets.all(4),
-                            decoration: BoxDecoration(
-                              color: colorScheme.primary.withValues(alpha: 0.1),
-                              borderRadius: BorderRadius.circular(6),
-                            ),
-                            child: Icon(
-                              Icons.add_rounded,
-                              size: 20,
-                              color: colorScheme.primary,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  );
-                },
-              ),
-            ],
-          ),
-        ),
+        ],
+      ),
+      if (values.unit.isNotEmpty) ...[
+        const SizedBox(height: AppSpacing.xs),
+        Text(values.unit, style: theme.textTheme.bodyMedium),
       ],
-    );
+      const SizedBox(height: AppSpacing.sm),
+      // Stock as a tonal status chip: red when sold out, green otherwise.
+      DecoratedBox(
+        decoration: BoxDecoration(
+            color: stock == 0 ? scheme.errorContainer : scheme.primaryContainer,
+            borderRadius: BorderRadius.circular(AppSpacing.lg)),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.md, vertical: AppSpacing.xs),
+          child: Row(mainAxisSize: MainAxisSize.min, children: [
+            Icon(
+                stock == null
+                    ? Icons.help_outline
+                    : stock == 0
+                        ? Icons.remove_shopping_cart_outlined
+                        : Icons.check_circle_outline,
+                size: 16,
+                color: stock == 0
+                    ? scheme.onErrorContainer
+                    : scheme.onPrimaryContainer),
+            const SizedBox(width: AppSpacing.xs),
+            Flexible(
+              child: Text(
+                  stock == null
+                      ? 'Availability unavailable'
+                      : stock == 0
+                          ? 'Out of stock'
+                          : stock <= 5
+                              ? 'Only $stock left'
+                              : 'In stock',
+                  style: theme.textTheme.labelLarge?.copyWith(
+                      color: stock == 0
+                          ? scheme.onErrorContainer
+                          : scheme.onPrimaryContainer)),
+            ),
+          ]),
+        ),
+      ),
+    ]);
   }
 }

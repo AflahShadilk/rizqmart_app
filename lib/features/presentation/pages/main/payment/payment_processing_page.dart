@@ -9,8 +9,10 @@ import 'package:rizqmart/features/presentation/bloc/main/payment/payment_bloc.da
 import 'package:rizqmart/features/presentation/bloc/main/payment/payment_event.dart';
 import 'package:rizqmart/features/presentation/bloc/main/payment/payment_state.dart';
 import 'package:rizqmart/features/presentation/pages/main/payment/widgets/payment_processing_loading_state.dart';
-import 'package:rizqmart/features/presentation/pages/main/payment/widgets/payment_success_state.dart' as success_widget;
-import 'package:rizqmart/features/presentation/pages/main/payment/widgets/payment_error_state.dart' as error_widget;
+import 'package:rizqmart/features/presentation/pages/main/payment/widgets/payment_success_state.dart'
+    as success_widget;
+import 'package:rizqmart/features/presentation/pages/main/payment/widgets/payment_error_state.dart'
+    as error_widget;
 import 'package:rizqmart/features/presentation/pages/main/payment/widgets/payment_confirmation_view.dart';
 
 // ---------------- Payment Processing Page ----------------
@@ -33,7 +35,6 @@ class PaymentProcessingPage extends StatefulWidget {
 }
 
 class _PaymentProcessingPageState extends State<PaymentProcessingPage> {
-
   // ---------------- Variables ----------------
 
   bool _isInitialized = false;
@@ -109,54 +110,65 @@ class _PaymentProcessingPageState extends State<PaymentProcessingPage> {
             );
           }
         },
-        child: Scaffold(
-          appBar: AppBar(
-            title: const Text('Complete Payment'),
-            centerTitle: true,
-            elevation: 0,
-            leading: BlocBuilder<PaymentBloc, PaymentState>(
-              builder: (context, state) {
-                final isProcessing = state is PaymentLoadingState;
-                return IconButton(
-                  icon: const Icon(Icons.arrow_back),
-                  onPressed:
-                      isProcessing ? null : () => Navigator.pop(context),
-                );
-              },
+        child: BlocBuilder<PaymentBloc, PaymentState>(
+          buildWhen: (a, b) =>
+              (a is PaymentLoadingState) != (b is PaymentLoadingState),
+          builder: (context, state) => PopScope(
+            // Leaving mid-payment would hide the result of a charge.
+            canPop: state is! PaymentLoadingState,
+            child: Scaffold(
+              appBar: AppBar(
+                title: const Text('Complete Payment'),
+                centerTitle: true,
+                elevation: 0,
+                leading: BlocBuilder<PaymentBloc, PaymentState>(
+                  builder: (context, state) {
+                    final isProcessing = state is PaymentLoadingState;
+                    return IconButton(
+                      tooltip: 'Back',
+                      icon: const Icon(Icons.arrow_back),
+                      onPressed:
+                          isProcessing ? null : () => Navigator.pop(context),
+                    );
+                  },
+                ),
+              ),
+              body: BlocBuilder<PaymentBloc, PaymentState>(
+                builder: (context, state) {
+                  // ---------------- Loading State ----------------
+                  if (state is PaymentLoadingState) {
+                    return PaymentProcessingLoadingState(
+                        message: state.message);
+                  }
+
+                  // ---------------- Confirmation State ----------------
+                  if (state is PaymentMethodSelectedState) {
+                    return PaymentConfirmationView(
+                        state: state, savedCard: widget.savedCard);
+                  }
+
+                  // ---------------- Success State ----------------
+                  if (state is PaymentSuccessState) {
+                    return success_widget.PaymentSuccessState(
+                        orderId: state.orderId);
+                  }
+
+                  // ---------------- Error State ----------------
+                  if (state is PaymentFailedState) {
+                    return error_widget.PaymentErrorState(
+                      message: state.message,
+                      onRetry: state.paymentTaken ? null : _retryPayment,
+                      onGoHome: _goHome,
+                    );
+                  }
+
+                  // ---------------- Default State ----------------
+                  return Center(
+                    child: CircularProgressIndicator(color: context.cs.primary),
+                  );
+                },
+              ),
             ),
-          ),
-          body: BlocBuilder<PaymentBloc, PaymentState>(
-            builder: (context, state) {
-              // ---------------- Loading State ----------------
-              if (state is PaymentLoadingState) {
-                return PaymentProcessingLoadingState(message: state.message);
-              }
-
-              // ---------------- Confirmation State ----------------
-              if (state is PaymentMethodSelectedState) {
-                return PaymentConfirmationView(state: state);
-              }
-
-              // ---------------- Success State ----------------
-              if (state is PaymentSuccessState) {
-                return success_widget.PaymentSuccessState(
-                    orderId: state.orderId);
-              }
-
-              // ---------------- Error State ----------------
-              if (state is PaymentFailedState) {
-                return error_widget.PaymentErrorState(
-                  message: state.message,
-                  onRetry: _retryPayment,
-                  onGoHome: _goHome,
-                );
-              }
-
-              // ---------------- Default State ----------------
-              return Center(
-                child: CircularProgressIndicator(color: context.cs.primary),
-              );
-            },
           ),
         ),
       ),

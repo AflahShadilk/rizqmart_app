@@ -8,13 +8,15 @@ import 'package:rizqmart/features/presentation/widgets/extensions/sized_box.dart
 /// A visual error display with retry and navigation options after a payment failure.
 class PaymentErrorState extends StatelessWidget {
   final String message;
-  final VoidCallback onRetry;
+
+  /// Null when retrying could charge the customer again.
+  final VoidCallback? onRetry;
   final VoidCallback onGoHome;
 
   const PaymentErrorState({
     super.key,
     required this.message,
-    required this.onRetry,
+    this.onRetry,
     required this.onGoHome,
   });
 
@@ -46,7 +48,7 @@ class PaymentErrorState extends StatelessWidget {
 
               // ---------------- Error Title ----------------
               Text(
-                'Payment Failed',
+                onRetry == null ? 'Order not saved' : 'Payment Failed',
                 style: context.ts.headlineSmall?.copyWith(
                   color: context.cs.error,
                   fontWeight: FontWeight.bold,
@@ -73,16 +75,17 @@ class PaymentErrorState extends StatelessWidget {
               24.h,
 
               // ---------------- Retry Button ----------------
-              SizedBox(
-                width: double.infinity,
-                height: 56,
-                child: MainButton(
-                  label: 'Try Again',
-                  onPress: onRetry,
-                  color: context.cs.primary,
-                  textColor: context.cs.surface,
+              if (onRetry != null)
+                SizedBox(
+                  width: double.infinity,
+                  height: 56,
+                  child: MainButton(
+                    label: 'Try Again',
+                    onPress: onRetry,
+                    color: context.cs.primary,
+                    textColor: context.cs.surface,
+                  ),
                 ),
-              ),
               12.h,
 
               // ---------------- Go Home Button ----------------

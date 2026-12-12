@@ -3,8 +3,12 @@ import 'package:firebase_auth/firebase_auth.dart';
 
 /// Data source handling all shopping cart interactions with Firebase Firestore.
 class CartDataSource {
-  final FirebaseFirestore fireStore = FirebaseFirestore.instance;
-  final FirebaseAuth auth = FirebaseAuth.instance;
+  final FirebaseFirestore fireStore;
+  final FirebaseAuth auth;
+
+  CartDataSource({FirebaseFirestore? fireStore, FirebaseAuth? auth})
+      : fireStore = fireStore ?? FirebaseFirestore.instance,
+        auth = auth ?? FirebaseAuth.instance;
 
   String get currentUserId => auth.currentUser?.uid ?? '';
 
@@ -41,10 +45,8 @@ class CartDataSource {
       };
       final collection = cartCollectionReference(userId);
       if (collection == null) throw Exception('User not logged in');
-      
-      await collection
-          .doc(cartItemId)
-          .set(cartData, SetOptions(merge: true));
+
+      await collection.doc(cartItemId).set(cartData, SetOptions(merge: true));
     } catch (e) {
       throw Exception('Failed to add to cart:$e');
     }
@@ -54,7 +56,7 @@ class CartDataSource {
     try {
       final collection = cartCollectionReference(userId);
       if (collection == null) return Stream.value([]);
-      
+
       return collection
           .orderBy('addedAt', descending: true)
           .snapshots()
@@ -97,54 +99,52 @@ class CartDataSource {
     }
   }
 
-Future<void> incrementQuantity(
-    {required String userId, required String cartItemId}) async {
-  try {
-    final collection = cartCollectionReference(userId);
-    if (collection == null) throw Exception('User not logged in');
+  Future<void> incrementQuantity(
+      {required String userId, required String cartItemId}) async {
+    try {
+      final collection = cartCollectionReference(userId);
+      if (collection == null) throw Exception('User not logged in');
 
-    final doc = await collection.doc(cartItemId).get();
-    if (doc.exists) {
-      final data = doc.data() as Map<String, dynamic>?;
-      final currentCount = (data?['count'] ?? 1) as int;
-      if (currentCount < 20) {
-        await collection.doc(cartItemId).update({
-          'count': FieldValue.increment(1),
-          'updatedAt': FieldValue.serverTimestamp()
-        });
+      final doc = await collection.doc(cartItemId).get();
+      if (doc.exists) {
+        final data = doc.data() as Map<String, dynamic>?;
+        final currentCount = (data?['count'] ?? 1) as int;
+        if (currentCount < 20) {
+          await collection.doc(cartItemId).update({
+            'count': FieldValue.increment(1),
+            'updatedAt': FieldValue.serverTimestamp()
+          });
+        }
       }
+    } catch (e) {
+      throw Exception('Failed to increment quantity: $e');
     }
-  } catch (e) {
-    throw Exception('Failed to increment quantity: $e');
   }
-}
 
-Future<void> decrementQuantity(
-    {required String userId, required String cartItemId}) async {
-  try {
-    final collection = cartCollectionReference(userId);
-    if (collection == null) throw Exception('User not logged in');
+  Future<void> decrementQuantity(
+      {required String userId, required String cartItemId}) async {
+    try {
+      final collection = cartCollectionReference(userId);
+      if (collection == null) throw Exception('User not logged in');
 
-    final doc = await collection.doc(cartItemId).get();
-    if (doc.exists) {
-      final data = doc.data() as Map<String, dynamic>?;
-      final currentCount = (data?['count'] ?? 1) as int;
-      
-      if (currentCount <= 1) {
-        await removeFromCart(userId: userId, cartItemId: cartItemId);
-      } else {
-        await collection.doc(cartItemId).update({
-          'count': FieldValue.increment(-1),
-          'updatedAt': FieldValue.serverTimestamp(),
-        });
-      }
+      final doc = await collection.doc(cartItemId).get();
+      if (doc.exists) {
+        final data = doc.data() as Map<String, dynamic>?;
+        final currentCount = (data?['count'] ?? 1) as int;
+
+        if (currentCount <= 1) {
+          await removeFromCart(userId: userId, cartItemId: cartItemId);
+        } else {
+          await collection.doc(cartItemId).update({
+            'count': FieldValue.increment(-1),
+            'updatedAt': FieldValue.serverTimestamp(),
+          });
+        }
+      } else {}
+    } catch (e) {
+      throw Exception('Failed to decrement quantity: $e');
     }
- else {
-    }
-  } catch (e) {
-    throw Exception('Failed to decrement quantity: $e');
   }
-}
 
   Future<void> clearCart(String userId) async {
     try {

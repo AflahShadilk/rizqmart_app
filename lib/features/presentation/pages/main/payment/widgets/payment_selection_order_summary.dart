@@ -1,58 +1,42 @@
 import 'package:flutter/material.dart';
+import 'package:rizqmart/core/theme/app_spacing.dart';
 import 'package:rizqmart/core/theme/context_theme.dart';
-import 'package:rizqmart/features/presentation/widgets/extensions/sized_box.dart';
+import 'package:rizqmart/features/domain/utils/cart/cart_line.dart';
 
-// ---------------- Payment Selection Order Summary ----------------
-
-/// Displays a compact order total summary card on the payment selection screen.
+/// Tonal card with the order total at the top of the payment method page.
 class PaymentSelectionOrderSummary extends StatelessWidget {
   final double totalCost;
 
-  const PaymentSelectionOrderSummary({
-    super.key,
-    required this.totalCost,
-  });
-
-  // ---------------- Build Method ----------------
+  const PaymentSelectionOrderSummary({super.key, required this.totalCost});
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(16),
+    return DecoratedBox(
       decoration: BoxDecoration(
-        color: context.cs.surface,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(
-          color: context.cs.outlineVariant.withValues(alpha: 0.3),
-        ),
+        color: context.cs.primaryContainer.withValues(alpha: 0.5),
+        borderRadius: BorderRadius.circular(AppSpacing.cardRadius),
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            'Order Summary',
-            style: context.ts.bodySmall?.copyWith(
-              color: context.cs.onSurface.withValues(alpha: 0.6),
+      child: Padding(
+        padding: const EdgeInsets.all(AppSpacing.lg),
+        child: Row(children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('Amount to pay',
+                    style: context.ts.labelLarge
+                        ?.copyWith(color: context.cs.onSurfaceVariant)),
+                const SizedBox(height: AppSpacing.xs),
+                Text(rupees(totalCost),
+                    style: context.ts.headlineSmall?.copyWith(
+                        fontWeight: FontWeight.w800,
+                        color: context.cs.onPrimaryContainer)),
+              ],
             ),
           ),
-          8.h,
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(
-                'Total Amount',
-                style: context.ts.bodyMedium,
-              ),
-              Text(
-                '₹${totalCost.toStringAsFixed(2)}',
-                style: context.ts.bodyMedium?.copyWith(
-                  fontWeight: FontWeight.bold,
-                  color: context.cs.primary,
-                ),
-              ),
-            ],
-          ),
-        ],
+          Icon(Icons.verified_user_outlined,
+              color: context.cs.onPrimaryContainer),
+        ]),
       ),
     );
   }

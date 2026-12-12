@@ -1,66 +1,40 @@
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
-import 'package:responsive_display/responsive_display.dart';
-import 'package:rizqmart/features/presentation/routes/app_routes.dart';
 import 'package:rizqmart/features/domain/entities/main/product_entities.dart';
-import 'package:rizqmart/features/presentation/pages/main/dashboard/product_card.dart';
-import 'package:rizqmart/features/presentation/widgets/buttons/see_all_button.dart';
-import 'package:rizqmart/features/presentation/widgets/page_reusable_widgets/main_heading.dart';
+import 'package:rizqmart/features/presentation/routes/app_routes.dart';
+import 'package:rizqmart/features/presentation/widgets/buttons/product_layout_toggle.dart';
 
-// ---------------- All Products Section Widget ----------------
-
-/// Section displaying all available products in a responsive grid layout
+/// Heading of Home's product list: title, grid/list switch and See all.
+/// The products themselves are a [SliverProductGrid] below it.
 class AllProductsSection extends StatelessWidget {
   final List<ProductEntities> products;
-
-  const AllProductsSection({
-    super.key,
-    required this.products,
-  });
-
-// ---------------- Build Method ----------------
+  final FirebaseAuth? auth;
+  final bool isSearching;
+  const AllProductsSection(
+      {super.key, required this.products, this.auth, this.isSearching = false});
   @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 25, 16, 12),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+  Widget build(BuildContext context) =>
+      Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 12,
+            runSpacing: 8,
             children: [
-              const AppHeading('Products'),
-              ReusableSeeAllButton(
-                onPress: () {
-                  Navigator.pushNamed(
-                    context,
-                    AppRoutes.allProduct,
-                    arguments: products,
-                  );
-                },
-              ),
-            ],
-          ),
-        ),
-        ResponsiveGrid(
-          xsmallColumns: 2,
-          smallColumns: 2,
-          mediumColumns: 3,
-          largeColumns: 4,
-          xlargeColumns: 4,
-          gap: 12,
-          childAspectRatio: 0.75,
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-          children: List.generate(
-            products.length,
-            (index) => ProductCard(
-              key: ValueKey(products[index].id),
-              product: products[index],
-            ),
-          ),
-        ),
-      ],
-    );
-  }
+              Text(
+                  isSearching
+                      ? 'Search results (${products.length})'
+                      : 'Shop groceries',
+                  style: Theme.of(context).textTheme.titleLarge),
+              Wrap(crossAxisAlignment: WrapCrossAlignment.center, children: [
+                const ProductLayoutToggle(),
+                TextButton(
+                    onPressed: () => Navigator.pushNamed(
+                        context, AppRoutes.allProduct,
+                        arguments: products),
+                    child: const Text('See all')),
+              ]),
+            ]),
+        const SizedBox(height: 12),
+      ]);
 }

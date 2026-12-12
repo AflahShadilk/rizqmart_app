@@ -1,212 +1,254 @@
-
+import 'dart:async';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:google_fonts/google_fonts.dart';
-import 'package:rizqmart/core/theme/app_colors.dart';
+import 'package:rizqmart/core/theme/app_spacing.dart';
 import 'package:rizqmart/features/domain/entities/main/explore_entities.dart';
-import 'package:rizqmart/features/presentation/cubits/productbycategory/filter_cubit.dart';
-import 'package:rizqmart/features/presentation/cubits/productbycategory/filter_state.dart';
+import 'package:rizqmart/features/presentation/bloc/main/cart/cart_bloc.dart';
+import 'package:rizqmart/features/presentation/bloc/main/cart/cart_state.dart';
 import 'package:rizqmart/features/presentation/bloc/main/explore/explore_bloc.dart';
 import 'package:rizqmart/features/presentation/bloc/main/explore/explore_event.dart';
 import 'package:rizqmart/features/presentation/bloc/main/explore/explore_state.dart';
-import 'package:rizqmart/features/presentation/widgets/bloc%20helper/circular_progress.dart';
-import 'package:rizqmart/features/presentation/widgets/extensions/sized_box.dart';
-import 'filter_bottom_sheet.dart';
-import 'package:rizqmart/features/presentation/widgets/page_reusable_widgets/responsive_wrapper.dart';
+import 'package:rizqmart/features/presentation/bloc/main/wishlist/wish_list_bloc.dart';
+import 'package:rizqmart/features/presentation/bloc/main/wishlist/wish_list_state.dart';
+import 'package:rizqmart/features/presentation/cubits/productbycategory/catalog_filter.dart';
+import 'package:rizqmart/features/presentation/cubits/productbycategory/filter_cubit.dart';
+import 'package:rizqmart/features/presentation/cubits/productbycategory/filter_state.dart';
+import 'package:rizqmart/features/presentation/pages/main/explore/filter_bottom_sheet.dart';
+import 'package:rizqmart/features/presentation/pages/main/explore/widgets/category_sidebar.dart';
+import 'package:rizqmart/features/presentation/pages/main/explore/widgets/discovery_filter_bar.dart';
 import 'package:rizqmart/features/presentation/pages/main/explore/widgets/filtered_product_grid.dart';
+import 'package:rizqmart/features/presentation/widgets/common/app_state_view.dart';
+import 'package:rizqmart/features/presentation/widgets/page_reusable_widgets/responsive_wrapper.dart';
+import 'package:rizqmart/features/presentation/widgets/search_helper/search_bar.dart';
 
 class ProductByCategoryPage extends StatefulWidget {
   final String categoryName;
-  const ProductByCategoryPage({super.key, required this.categoryName});
+  final FirebaseAuth? auth;
+  const ProductByCategoryPage(
+      {super.key, required this.categoryName, this.auth});
 
   @override
   State<ProductByCategoryPage> createState() => _ProductByCategoryPageState();
 }
 
 class _ProductByCategoryPageState extends State<ProductByCategoryPage> {
-  late FilterCubit filterCubit;
+  late final FilterCubit _filters =
+      FilterCubit(category: widget.categoryName.trim());
+  final _searchController = TextEditingController();
+  final _scrollController = ScrollController();
+  Timer? _debounce;
+  List<ExploreEntities>? _products;
+  List<CategoryEntity> _categories = const [];
+
   @override
   void initState() {
     super.initState();
-    filterCubit = FilterCubit();
-    context.read<ExploreBloc>().add(
-          GetProductsByCategoryEvent(widget.categoryName),
-        );
+    final explore = context.read<ExploreBloc>();
+    if (explore.state is ExploreLoadedState) {
+      _setCatalog(explore.state as ExploreLoadedState);
+    }
+    // The full catalog is loaded so the sidebar can switch categories without
+    // another route or query.
+    explore.add(GetAllProductsEvent());
   }
 
   @override
   void dispose() {
-    filterCubit.close();
+    _debounce?.cancel();
+    _filters.close();
+    _searchController.dispose();
+    _scrollController.dispose();
     super.dispose();
   }
 
-  void showFilters(List<ExploreEntities> allProducts) {
-    Set<String> brands = {};
-    Set<String> categories = {};
-    Set<String> variants = {};
+  void _setCatalog(ExploreLoadedState state) {
+    _products = state.products;
+    _categories = state.categories;
+  }
 
-    for (var product in allProducts) {
-      if (product.brand.isNotEmpty) brands.add(product.brand);
-      if (product.category.isNotEmpty) categories.add(product.category);
-
-      for (var variant in product.variantDetails) {
-        String variantName =
-            '${variant['unitName'] ?? ''} ${variant['unitType'] ?? ''}'.trim();
-        if (variantName.isNotEmpty) variants.add(variantName);
-      }
+  void _onSearch(String query) {
+    _debounce?.cancel();
+    if (query.trim().isEmpty) {
+      _filters.search('');
+      return;
     }
+    _debounce = Timer(const Duration(milliseconds: 300), () {
+      if (mounted) _filters.search(query);
+    });
+  }
 
-    showModalBottomSheet(
+  void _selectCategory(String category) {
+    _filters.selectCategory(category);
+    if (_scrollController.hasClients) _scrollController.jumpTo(0);
+  }
+
+  void _clearAll() {
+    _debounce?.cancel();
+    _searchController.clear();
+    _filters
+      ..clearFilter()
+      ..search('');
+  }
+
+  void _showError(String message) {
+    if (!(ModalRoute.of(context)?.isCurrent ?? false)) return;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  void _openFilters(List<ExploreEntities> categoryProducts) {
+    showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
-      builder: (context) => BlocProvider.value(
-        value: filterCubit,
-        child: FilterBottomSheet(
-          brands: brands.toList(),
-          categories: categories.toList(),
-          variants: variants.toList(),
-          selectedBrand: filterCubit.state.selectedBrand,
-          selectedCategory: filterCubit.state.selectedCategory,
-          selectedVariant: filterCubit.state.selectedVariant,
-          onApply: (brand, category, variant) {
-            filterCubit.applyFilter(brand, category, variant);
-            
-          },
-        ),
+      showDragHandle: true,
+      builder: (_) => FilterBottomSheet(
+        brands: brandOptions(categoryProducts),
+        variants: variantOptions(categoryProducts),
+        initial: _filters.state,
+        onApply: _filters.applyFilters,
       ),
     );
   }
 
-  List<Map<String, dynamic>> getFilteredVariants(
-      List<ExploreEntities> allProducts, FilterState filterState) {
-    List<Map<String, dynamic>> allVariants = [];
-
-    for (var product in allProducts) {
-      if (product.variantDetails.isEmpty) continue;
-
-      bool matchesBrand = filterState.selectedBrand == null ||
-          product.brand == filterState.selectedBrand;
-      bool matchesCategory = filterState.selectedCategory == null ||
-          product.category == filterState.selectedCategory;
-
-      if (!matchesBrand || !matchesCategory) continue;
-
-      for (int i = 0; i < product.variantDetails.length; i++) {
-        Map<String, dynamic> variant = product.variantDetails[i];
-        String variantName =
-            '${variant['unitName'] ?? ''} ${variant['unitType'] ?? ''}'.trim();
-
-        bool matchesVariant = filterState.selectedVariant == null ||
-            variantName == filterState.selectedVariant;
-
-        if (matchesVariant) {
-          allVariants.add({
-            'product': product,
-            'variantIndex': i,
-          });
-        }
-      }
+  List<CategoryOption> _options(String? selected) {
+    final options = categoryOptions(_categories, _products!);
+    if (selected != null &&
+        !options.any((option) =>
+            normaliseCategory(option.name) == normaliseCategory(selected))) {
+      return [(name: selected, imageUrl: '', productCount: 0), ...options];
     }
-
-    return allVariants;
+    return options;
   }
+
+  Widget _results(FilterState filters) {
+    final categoryProducts =
+        productsInCategory(_products!, filters.selectedCategory);
+    final items = filterCatalog(_products!, filters);
+    final category = filters.selectedCategory ?? 'this category';
+    final Widget body;
+    if (categoryProducts.every((product) => product.variantDetails.isEmpty)) {
+      body = AppStateView(
+          icon: Icons.inventory_2_outlined,
+          title: 'No products in $category yet',
+          message: 'Choose another category or check back soon.');
+    } else if (items.isEmpty) {
+      body = AppStateView(
+          icon: Icons.filter_alt_off_outlined,
+          title: 'No matching products',
+          message: 'Try removing a filter or changing your search.',
+          actionLabel: 'Clear filters and search',
+          onAction: _clearAll);
+    } else {
+      body = FilteredProductGrid(
+          scrollKey: PageStorageKey('category-$category'),
+          controller: _scrollController,
+          items: items,
+          auth: widget.auth);
+    }
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      DiscoveryFilterBar(
+          filters: filters,
+          cubit: _filters,
+          resultCount: items.length,
+          onOpenFilters: () => _openFilters(categoryProducts)),
+      const Divider(height: 1),
+      Expanded(child: body),
+    ]);
+  }
+
+  Widget _browser() => LayoutBuilder(builder: (context, constraints) {
+        final scale = MediaQuery.textScalerOf(context).scale(14) / 14;
+        final useSidebar = constraints.maxWidth >= 360 && scale <= 1.3;
+        return BlocBuilder<FilterCubit, FilterState>(
+          bloc: _filters,
+          builder: (context, filters) {
+            final options = _options(filters.selectedCategory);
+            return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  SearchField(
+                      controller: _searchController,
+                      onChanged: _onSearch,
+                      hint:
+                          'Search in ${filters.selectedCategory ?? 'category'}',
+                      padding: const EdgeInsets.fromLTRB(AppSpacing.lg,
+                          AppSpacing.sm, AppSpacing.lg, AppSpacing.sm)),
+                  if (!useSidebar) ...[
+                    CategoryChipBar(
+                        categories: options,
+                        selected: filters.selectedCategory,
+                        onSelected: _selectCategory),
+                    const SizedBox(height: AppSpacing.xs),
+                  ],
+                  Expanded(
+                    child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          if (useSidebar)
+                            CategorySidebar(
+                                categories: options,
+                                selected: filters.selectedCategory,
+                                onSelected: _selectCategory,
+                                width: constraints.maxWidth >= 600 ? 112 : 88),
+                          Expanded(child: _results(filters)),
+                        ]),
+                  ),
+                ]);
+          },
+        );
+      });
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context).colorScheme;
-    return ResponsiveWrapper(child: Scaffold(
-      backgroundColor: Theme.of(context).colorScheme.surface,
-      appBar: AppBar(
-        backgroundColor: theme.surface,
-        title: Text(
-          widget.categoryName,
-          style: GoogleFonts.poppins(
-            color: theme.onSurface,
-            fontSize: 20,
-            fontWeight: FontWeight.w900,
+    return ResponsiveWrapper(
+      child: MultiBlocListener(
+        listeners: [
+          BlocListener<CartBloc, CartState>(listener: (context, state) {
+            if (state is CartErrorState) _showError(state.message);
+          }),
+          BlocListener<WishListBloc, WishListState>(listener: (context, state) {
+            if (state is FailureWishListState) _showError(state.message);
+          }),
+        ],
+        child: Scaffold(
+          appBar: AppBar(
+            title: BlocBuilder<FilterCubit, FilterState>(
+              bloc: _filters,
+              builder: (context, filters) =>
+                  Text(filters.selectedCategory ?? widget.categoryName),
+            ),
           ),
-        ),
-        centerTitle: true,
-        actions: [
-          IconButton(
-            onPressed: () {
-              final state = context.read<ExploreBloc>().state;
+          body: BlocConsumer<ExploreBloc, ExploreState>(
+            listener: (context, state) {
               if (state is ExploreLoadedState) {
-                showFilters(state.products);
+                setState(() => _setCatalog(state));
+              }
+              if (state is ExploreFailureState && _products != null) {
+                _showError(
+                    'Unable to refresh products. Showing the last list.');
               }
             },
-            icon: Icon(Icons.filter_list_alt, color: theme.primary),
+            builder: (context, state) {
+              if (_products != null) return _browser();
+              if (state is ExploreFailureState) {
+                return AppStateView(
+                    icon: Icons.cloud_off_outlined,
+                    title: 'Unable to load products',
+                    message: 'Please check your connection and try again.',
+                    isError: true,
+                    actionLabel: 'Retry',
+                    onAction: () =>
+                        context.read<ExploreBloc>().add(GetAllProductsEvent()));
+              }
+              return const Center(
+                  child: CircularProgressIndicator(
+                      semanticsLabel: 'Loading products'));
+            },
           ),
-        ],
+        ),
       ),
-      body: BlocBuilder<ExploreBloc, ExploreState>(
-        builder: (context, state) {
-          if (state is ExploreLoadingState) {
-            return Center(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  const CustomCircularProgressIndicator(),
-                  16.h,
-                  const Text('Loading products...'),
-                ],
-              ),
-            );
-          }
-
-          if (state is ExploreFailureState) {
-            return Center(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  const Icon(Icons.error, size: 50, color: AppColors.error500),
-                  16.h,
-                  Text('Error: ${state.message}'),
-                  16.h,
-                  ElevatedButton(
-                    onPressed: () {
-                      context.read<ExploreBloc>().add(
-                            GetProductsByCategoryEvent(widget.categoryName),
-                          );
-                    },
-                    child: const Text('Retry'),
-                  ),
-                ],
-              ),
-            );
-          }
-
-          if (state is ExploreLoadedState) {
-            return BlocBuilder<FilterCubit, FilterState>(
-                bloc: filterCubit,
-                builder: (context, filterState) {
-                  List<Map<String, dynamic>> filteredVariants =
-                      getFilteredVariants(state.products, filterState);
-
-                  if (filteredVariants.isEmpty) {
-                    return Center(
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          const Icon(Icons.shopping_bag_outlined,
-                              size: 80, color: AppColors.grey500),
-                          16.h,
-                          const Text('No products found'),
-                        ],
-                      ),
-                    );
-                  }
-
-                  return FilteredProductGrid(filteredVariants: filteredVariants);
-                });
-          }
-
-          return const Center(child: Text('Loading...'));
-        },
-      ),
-    ));
+    );
   }
 }

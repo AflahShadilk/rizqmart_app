@@ -1,97 +1,74 @@
 import 'package:flutter/material.dart';
+import 'package:rizqmart/core/theme/app_spacing.dart';
 import 'package:rizqmart/core/theme/context_theme.dart';
 import 'package:rizqmart/features/domain/entities/main/cart_entities.dart';
-import 'package:rizqmart/features/presentation/widgets/extensions/sized_box.dart';
-import 'package:rizqmart/features/presentation/widgets/page_reusable_widgets/image_relate/reusable_image_container.dart';
+import 'package:rizqmart/features/domain/utils/cart/cart_line.dart';
+import 'package:rizqmart/features/domain/utils/order/order_progress.dart';
+import 'package:rizqmart/features/domain/utils/product/variant_values.dart';
 import 'package:rizqmart/features/presentation/pages/main/order/widgets/order_review_button.dart';
+import 'package:rizqmart/features/presentation/widgets/page_reusable_widgets/image_relate/reusable_image_container.dart';
 
-// ---------------- Order Product Item ----------------
-
+/// One ordered product with the price it was bought at.
 class OrderProductItem extends StatelessWidget {
-  // ---------------- Variables ----------------
   final CartEntities item;
   final String orderStatus;
 
-  // ---------------- Constructor ----------------
-  const OrderProductItem({super.key, required this.item, required this.orderStatus});
+  const OrderProductItem(
+      {super.key, required this.item, required this.orderStatus});
 
-  // ---------------- Build Method ----------------
   @override
   Widget build(BuildContext context) {
-    String? imageUrl;
-    List<String> details = [];
-    double unitPrice = 0.0;
-
-    if (item.variantDetails.isNotEmpty && item.variantIndex < item.variantDetails.length) {
-      final variant = item.variantDetails[item.variantIndex];
-
-      final imageUrlsRaw = variant['imageUrls'];
-      if (imageUrlsRaw is List) {
-        final firstUrl = imageUrlsRaw
-            .map((e) => e?.toString() ?? '')
-            .firstWhere((e) => e.isNotEmpty, orElse: () => '');
-        if (firstUrl.isNotEmpty) imageUrl = firstUrl;
-      }
-
-      final priceRaw = variant['mrp'];
-      if (priceRaw != null) {
-        unitPrice = (priceRaw as num).toDouble();
-      }
-
-      final unitName = variant['unitName']?.toString() ?? '';
-      if (unitName.isNotEmpty) details.add(unitName);
-    }
-
-    final double totalPrice = unitPrice * item.count;
-    final bool isDelivered = orderStatus.toLowerCase() == 'delivered';
+    final values = VariantValues.of(item, item.variantIndex);
+    final unitPrice = orderUnitPrice(item);
+    final details = [
+      'Qty ${item.count}',
+      if (values.unit.isNotEmpty) values.unit,
+      if (unitPrice != null) '${rupees(unitPrice)} each',
+    ].join(' · ');
 
     return Padding(
-      padding: const EdgeInsets.only(bottom: 16),
+      padding: const EdgeInsets.only(bottom: AppSpacing.md),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.end,
         children: [
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               ProductImage(
-                imageUrl: imageUrl,
-                width: 60,
-                height: 60,
-                borderRadius: BorderRadius.circular(8),
+                imageUrl: values.image,
+                width: 56,
+                height: 56,
+                borderRadius: BorderRadius.circular(AppSpacing.radius),
+                fallbackName: item.name,
               ),
-              12.w,
+              const SizedBox(width: AppSpacing.md),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      item.name,
-                      style: context.ts.bodyMedium?.copyWith(fontWeight: FontWeight.bold),
-                    ),
-                    4.h,
-                    if (details.isNotEmpty)
-                      Text(
-                        '${item.count}x  •  ${details.join(", ")}',
-                        style: context.ts.bodySmall,
-                      )
-                    else
-                      Text('${item.count}x', style: context.ts.bodySmall),
+                    Text(item.name,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: context.ts.bodyLarge
+                            ?.copyWith(fontWeight: FontWeight.w600)),
+                    const SizedBox(height: AppSpacing.xs),
+                    Text(details,
+                        style: context.ts.bodySmall
+                            ?.copyWith(color: context.cs.onSurfaceVariant)),
+                    if (unitPrice != null) ...[
+                      const SizedBox(height: AppSpacing.xs),
+                      Text(rupees(unitPrice * item.count),
+                          style: context.ts.bodyLarge
+                              ?.copyWith(fontWeight: FontWeight.w600)),
+                    ],
                   ],
                 ),
               ),
-              8.w,
-              Text(
-                '₹${totalPrice.toStringAsFixed(2)}',
-                style: context.ts.bodyMedium?.copyWith(fontWeight: FontWeight.bold),
-              ),
             ],
           ),
-          if (isDelivered) ...[
-            8.h,
-            Align(
-              alignment: Alignment.centerRight,
-              child: OrderReviewButton(item: item),
-            ),
+          if (OrderProgress.of(orderStatus).isDelivered) ...[
+            const SizedBox(height: AppSpacing.sm),
+            OrderReviewButton(item: item),
           ],
         ],
       ),

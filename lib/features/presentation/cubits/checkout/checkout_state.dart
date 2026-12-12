@@ -1,44 +1,33 @@
 import 'package:equatable/equatable.dart';
-import 'package:rizqmart/features/domain/entities/main/coupon_entity.dart';
+import 'package:rizqmart/features/domain/entities/main/address_entities.dart';
 
 class CheckoutState extends Equatable {
-  final String? deliveryMethod;
-  final String? deliveryAddress;
-  final String? paymentMethod;
-  final String? promoCode;
-  final CouponEntity? appliedCoupon;
-  final String? userPhone;      
-  final String? deliveryNotes;
+  final AddressEntities? address;
+  final String deliveryNotes;
+  final bool preparing;
+  final String? error;
 
   const CheckoutState({
-    required this.deliveryMethod,
-    required this.deliveryAddress,
-    required this.paymentMethod,
-    required this.promoCode,
-    this.appliedCoupon,
-    this.userPhone,
-    this.deliveryNotes
+    this.address,
+    this.deliveryNotes = '',
+    this.preparing = false,
+    this.error,
   });
 
   CheckoutState copyWith({
-    String? deliveryMethod,
-    String? deliveryAddress,
-    String? paymentMethod,
-    String? promoCode,
-    CouponEntity? appliedCoupon,
-    String? deliveryNotes
+    AddressEntities? Function()? address,
+    String? deliveryNotes,
+    bool? preparing,
+    String? Function()? error,
   }) {
     return CheckoutState(
-      deliveryMethod: deliveryMethod ?? this.deliveryMethod,
-      deliveryAddress: deliveryAddress ?? this.deliveryAddress,
-      paymentMethod: paymentMethod ?? this.paymentMethod,
-      promoCode: promoCode ?? this.promoCode,
-      appliedCoupon: appliedCoupon ?? this.appliedCoupon,
+      address: address == null ? this.address : address(),
       deliveryNotes: deliveryNotes ?? this.deliveryNotes,
+      preparing: preparing ?? this.preparing,
+      error: error == null ? this.error : error(),
     );
   }
 
   @override
-  List<Object?> get props =>
-      [deliveryMethod, deliveryAddress, paymentMethod, promoCode, appliedCoupon, deliveryNotes];
+  List<Object?> get props => [address, deliveryNotes, preparing, error];
 }

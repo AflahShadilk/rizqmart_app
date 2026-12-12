@@ -1,41 +1,18 @@
 import 'package:flutter/material.dart';
-import 'package:rizqmart/core/theme/context_theme.dart';
-import 'package:rizqmart/features/presentation/widgets/extensions/sized_box.dart';
-import 'package:rizqmart/features/presentation/widgets/common/icon_and_name.dart';
 
-// ---------------- App Logo ----------------
-
-/// A composite logo display combining the RizqMart icon and stylized text within a decorative container.
 class CommonAppLogo extends StatelessWidget {
-  
-  // ---------------- Constructor ----------------
-
-  const CommonAppLogo({
-    super.key,
-  });
-
-  // ---------------- Build Method ----------------
+  const CommonAppLogo({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: 200,
-      height: 300,
-      decoration: BoxDecoration(
-        color: context.cs.surfaceContainerHighest.withValues(alpha: 0.3),
-        borderRadius: const BorderRadius.vertical(
-          top: Radius.circular(150),
-          bottom: Radius.circular(150),
-        ),
-      ),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          const IconRizq(),
-          12.h,
-          const RizqMartName(),
-        ],
-      ),
-    );
-  }
+  Widget build(BuildContext context) => Row(children: [
+        Image.asset('assets/icons_and_images/appIcon.png',
+            width: 48, height: 48, excludeFromSemantics: true),
+        const SizedBox(width: 12),
+        Flexible(
+            child: Text('Rizq Mart',
+                style: Theme.of(context)
+                    .textTheme
+                    .titleLarge
+                    ?.copyWith(fontWeight: FontWeight.w700))),
+      ]);
 }

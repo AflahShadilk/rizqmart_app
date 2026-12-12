@@ -23,7 +23,9 @@ class ReviewCard extends StatelessWidget {
                   ? NetworkImage(review.userImage!)
                   : null,
               child: review.userImage == null
-                  ? Text(review.userName.isNotEmpty ? review.userName[0].toUpperCase() : 'U')
+                  ? Text(review.userName.isNotEmpty
+                      ? review.userName[0].toUpperCase()
+                      : 'U')
                   : null,
             ),
             12.w,
@@ -41,15 +43,17 @@ class ReviewCard extends StatelessWidget {
                 ],
               ),
             ),
-            RatingBarIndicator(
-              rating: review.rating,
-              itemBuilder: (context, index) => const Icon(
-                Icons.star,
-                color: Colors.amber,
+            Semantics(
+              label: 'Rated ${review.rating.toStringAsFixed(1)} out of 5',
+              excludeSemantics: true,
+              child: RatingBarIndicator(
+                rating: review.rating,
+                itemBuilder: (context, index) =>
+                    Icon(Icons.star, color: context.cs.tertiary),
+                itemCount: 5,
+                itemSize: 16.0,
+                direction: Axis.horizontal,
               ),
-              itemCount: 5,
-              itemSize: 16.0,
-              direction: Axis.horizontal,
             ),
           ],
         ),

@@ -6,6 +6,8 @@ import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
 import 'package:rizqmart/features/domain/entities/main/order_entities.dart';
+import 'package:rizqmart/features/domain/utils/order/order_progress.dart';
+import 'package:rizqmart/core/constant/support_contact.dart';
 import 'invoice_state.dart';
 
 /// Cubit rendering order data into a formatted PDF invoice for printing/download.
@@ -50,9 +52,8 @@ class InvoiceCubit extends Cubit<InvoiceState> {
                               fontSize: 20, fontWeight: pw.FontWeight.bold)),
                       pw.SizedBox(height: 4),
                       pw.Text(
-                          'Date: ${DateFormat('dd MMM yyyy').format(DateTime.now())}'),
-                      pw.Text(
-                          'Order ID: #${order.orderId.substring(0, 8).toUpperCase()}'),
+                          'Date: ${DateFormat('dd MMM yyyy').format(order.createdAt.toLocal())}'),
+                      pw.Text('Order ID: #${shortOrderId(order.orderId)}'),
                     ],
                   ),
                 ],
@@ -65,21 +66,18 @@ class InvoiceCubit extends Cubit<InvoiceState> {
                     crossAxisAlignment: pw.CrossAxisAlignment.start,
                     children: [
                       pw.Text('Bill To:',
-                          style:
-                              pw.TextStyle(fontWeight: pw.FontWeight.bold)),
+                          style: pw.TextStyle(fontWeight: pw.FontWeight.bold)),
                       pw.SizedBox(height: 4),
                       pw.Text(order.userName ?? 'Customer'),
                       pw.Text(order.userEmail ?? ''),
-                      if (order.userPhone != null)
-                        pw.Text(order.userPhone!),
+                      if (order.userPhone != null) pw.Text(order.userPhone!),
                     ],
                   ),
                   pw.Column(
                     crossAxisAlignment: pw.CrossAxisAlignment.end,
                     children: [
                       pw.Text('Delivery Address:',
-                          style:
-                              pw.TextStyle(fontWeight: pw.FontWeight.bold)),
+                          style: pw.TextStyle(fontWeight: pw.FontWeight.bold)),
                       pw.SizedBox(height: 4),
                       pw.SizedBox(
                         width: 200,
@@ -94,35 +92,21 @@ class InvoiceCubit extends Cubit<InvoiceState> {
               pw.Table.fromTextArray(
                 headers: ['Item', 'Qty', 'Unit Price', 'Total'],
                 data: order.items.map((item) {
-                  double unitPrice = 0.0;
-                  if (item.variantDetails.isNotEmpty &&
-                      item.variantIndex < item.variantDetails.length) {
-                    final variant =
-                        item.variantDetails[item.variantIndex];
-                    final priceAtPurchase = variant['priceAtPurchase'];
-                    final mrpRaw = variant['mrp'];
-                    final priceRaw = variant['price'];
-                    if (priceAtPurchase != null) {
-                      unitPrice = (priceAtPurchase as num).toDouble();
-                    } else if (mrpRaw != null) {
-                      unitPrice = (mrpRaw as num).toDouble();
-                    } else if (priceRaw != null) {
-                      unitPrice = (priceRaw as num).toDouble();
-                    }
-                  }
-                  final double total = unitPrice * item.count;
+                  final unitPrice = orderUnitPrice(item);
                   return [
                     item.name,
                     '${item.count}',
-                    'INR ${unitPrice.toStringAsFixed(2)}',
-                    'INR ${total.toStringAsFixed(2)}',
+                    unitPrice == null
+                        ? '-'
+                        : 'INR ${unitPrice.toStringAsFixed(2)}',
+                    unitPrice == null
+                        ? '-'
+                        : 'INR ${(unitPrice * item.count).toStringAsFixed(2)}',
                   ];
                 }).toList(),
                 headerStyle: pw.TextStyle(
-                    fontWeight: pw.FontWeight.bold,
-                    color: PdfColors.white),
-                headerDecoration:
-                    const pw.BoxDecoration(color: PdfColors.blue),
+                    fontWeight: pw.FontWeight.bold, color: PdfColors.white),
+                headerDecoration: const pw.BoxDecoration(color: PdfColors.blue),
                 cellAlignments: {
                   0: pw.Alignment.centerLeft,
                   1: pw.Alignment.center,
@@ -141,15 +125,10 @@ class InvoiceCubit extends Cubit<InvoiceState> {
                           'Subtotal:   INR ${order.subtotal.toStringAsFixed(2)}'),
                       pw.Text(
                           'Delivery Fee:   INR ${order.deliveryFee.toStringAsFixed(2)}'),
-                      pw.Text(
-                          'Discount:   - INR ${order.discount.toStringAsFixed(2)}',
-                          style:
-                              const pw.TextStyle(color: PdfColors.green)),
                       if ((order.discountAmount ?? 0) > 0)
                         pw.Text(
-                            'Coupon Discount${order.couponName != null ? ' (${order.couponName})' : ''}:   - INR ${order.discountAmount!.toStringAsFixed(2)}',
-                            style:
-                                const pw.TextStyle(color: PdfColors.green)),
+                            'Coupon${order.couponName != null ? ' (${order.couponName})' : ''}:   - INR ${order.discountAmount!.toStringAsFixed(2)}',
+                            style: const pw.TextStyle(color: PdfColors.green)),
                       pw.Divider(),
                       pw.Text(
                         'Grand Total:   INR ${order.totalCost.toStringAsFixed(2)}',
@@ -164,11 +143,10 @@ class InvoiceCubit extends Cubit<InvoiceState> {
               pw.Divider(color: PdfColors.grey300),
               pw.Center(
                 child: pw.Text('Thank you for shopping with RizqMart!',
-                    style:
-                        const pw.TextStyle(color: PdfColors.grey600)),
+                    style: const pw.TextStyle(color: PdfColors.grey600)),
               ),
               pw.Center(
-                child: pw.Text('For support: support@rizqmart.com',
+                child: pw.Text('For support: $supportEmail',
                     style: const pw.TextStyle(
                         fontSize: 10, color: PdfColors.grey500)),
               ),
@@ -179,8 +157,7 @@ class InvoiceCubit extends Cubit<InvoiceState> {
 
       await Printing.layoutPdf(
         onLayout: (PdfPageFormat format) async => pdf.save(),
-        name:
-            'RizqMart_Invoice_${order.orderId.substring(0, 8)}.pdf',
+        name: 'RizqMart_Invoice_${shortOrderId(order.orderId)}.pdf',
       );
 
       emit(InvoiceSuccess());

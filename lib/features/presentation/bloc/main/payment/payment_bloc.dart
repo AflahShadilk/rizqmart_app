@@ -1,5 +1,6 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:rizqmart/features/domain/entities/main/order_entities.dart';
+import 'package:rizqmart/features/domain/entities/main/payment_entity.dart';
 import 'package:rizqmart/features/domain/entities/main/saved_card_entity.dart';
 import 'package:rizqmart/features/domain/usecase/main/payment/cancel_order_usecase.dart';
 import 'package:rizqmart/features/domain/usecase/main/payment/create_order_usecase.dart';
@@ -26,6 +27,9 @@ class PaymentBloc extends Bloc<PaymentEvent, PaymentState> {
   OrderEntities? currentOrder;
   String? selectedPaymentMethod;
   SavedCardEntity? selectedSavedCard;
+  bool _processing = false;
+  final String Function() _newOrderId;
+  final Future<void> Function(String orderId, String userId) _notify;
 
   PaymentBloc({
     required this.createOrderUsecase,
@@ -33,16 +37,22 @@ class PaymentBloc extends Bloc<PaymentEvent, PaymentState> {
     required this.payWithCODUseCase,
     required this.cancelOrderUseCase,
     required this.refundOrderUseCase,
-    required this.payWithWalletUseCase, 
+    required this.payWithWalletUseCase,
     required this.clearCartItemUsecase,
-  }) : super(const PaymentInitialState()) {
+    String Function()? newOrderId,
+    Future<void> Function(String orderId, String userId)? notify,
+  })  : _newOrderId = newOrderId ??
+            (() => FirebaseFirestore.instance.collection('orders').doc().id),
+        _notify = notify ?? _sendSuccessNotification,
+        super(const PaymentInitialState()) {
     on<InitializePaymentEvent>(onInitializePayment);
     on<ProcessPaymentEvent>(onProcessPayment);
     on<CancelPaymentEvent>(onCancelPayment);
     on<RefundPaymentEvent>(onRefundPayment);
   }
 
-  Future<void> _sendSuccessNotification(String orderId, String userId) async {
+  static Future<void> _sendSuccessNotification(
+      String orderId, String userId) async {
     try {
       // ---------------- In-App Notification via Firestore ----------------
       await FirebaseFirestore.instance
@@ -90,121 +100,107 @@ class PaymentBloc extends Bloc<PaymentEvent, PaymentState> {
     ProcessPaymentEvent event,
     Emitter<PaymentState> emit,
   ) async {
-    if (currentOrder == null) {
+    final order = currentOrder;
+    if (order == null) {
       emit(const PaymentFailedState('Order not initialized'));
       return;
     }
-
-    final String transientOrderId = FirebaseFirestore.instance.collection('orders').doc().id;
-    final OrderEntities pendingOrder = currentOrder!.copyWith(
-      orderId: transientOrderId,
-    );
-
-    if (selectedPaymentMethod == 'cod') {
-      emit(const PaymentLoadingState('Processing COD payment...'));
-
-      final createdOrderResult = await createOrderUsecase.call(pendingOrder);
-
-      await createdOrderResult.fold(
-        (failure) async => emit(PaymentFailedState('Failed to create COD order: ${failure.message}')),
-        (createdOrder) async {
-          currentOrder = createdOrder;
-          final paymentResult = await payWithCODUseCase.call(createdOrder);
-
-          await paymentResult.fold(
-            (failure) async {
-              emit(PaymentFailedState('COD payment failed: ${failure.message}'));
-            },
-            (_) async {
-              await clearCartItemUsecase.call();
-              await _sendSuccessNotification(createdOrder.orderId, createdOrder.userId);
-              emit(PaymentSuccessState(
-                orderId: createdOrder.orderId,
-                payment: null,
-                order: createdOrder,
-              ));
-            },
+    // A second tap while a payment is running must not charge twice.
+    if (_processing) return;
+    _processing = true;
+    try {
+      final pendingOrder = order.copyWith(orderId: _newOrderId());
+      switch (selectedPaymentMethod) {
+        case 'cod':
+          await _payCod(pendingOrder, emit);
+        case 'stripe' || 'saved_card':
+          emit(const PaymentLoadingState(
+              'Processing Stripe payment securely...'));
+          final result = await payWithStripeUseCase.call(pendingOrder,
+              savedCard: selectedSavedCard);
+          await result.fold(
+            (failure) async =>
+                emit(PaymentFailedState(_stripeMessage(failure.message))),
+            (payment) => _finalizePaid(pendingOrder, payment, emit),
           );
-        },
-      );
-    } else if (selectedPaymentMethod == 'stripe' || selectedPaymentMethod == 'saved_card') {
-      emit(const PaymentLoadingState('Processing Stripe payment securely...'));
-
-      final paymentResult = await payWithStripeUseCase.call(pendingOrder, savedCard: selectedSavedCard);
-
-      await paymentResult.fold(
-        (failure) async {
-          String errorMsg = failure.message;
-          if (errorMsg.contains('PaymentMethod was previously used')) {
-            errorMsg = 'Payment failed. Please select or add a new card.';
-          } else if (errorMsg.contains('Payment cancelled') || errorMsg.contains('Canceled')) {
-            errorMsg = 'Payment was cancelled by the user.';
-          }
-          
-          emit(PaymentFailedState(errorMsg));
-        },
-        (payment) async {
-          emit(const PaymentLoadingState('Stripe complete. Finalizing order...'));
-          
-          final finalOrder = pendingOrder.copyWith(
-             paymentStatus: 'success',
+        case 'wallet':
+          emit(const PaymentLoadingState('Processing Wallet payment...'));
+          final result = await payWithWalletUseCase(
+            userId: pendingOrder.userId,
+            amount: pendingOrder.totalCost,
+            orderId: pendingOrder.orderId,
           );
-          final createdOrderResult = await createOrderUsecase.call(finalOrder);
-
-          await createdOrderResult.fold(
-            (failure) async => emit(PaymentFailedState('Failed to finalize order: ${failure.message}')),
-            (createdOrder) async {
-              currentOrder = createdOrder;
-              await clearCartItemUsecase.call();
-              await _sendSuccessNotification(createdOrder.orderId, createdOrder.userId);
-              
-              emit(PaymentSuccessState(
-                orderId: createdOrder.orderId,
-                payment: payment,
-                order: createdOrder,
-              ));
-            },
+          await result.fold(
+            (failure) async => emit(PaymentFailedState(
+                'Wallet payment failed: ${failure.message}')),
+            (_) => _finalizePaid(pendingOrder, null, emit),
           );
-        },
-      );
-    } else if (selectedPaymentMethod == 'wallet') {
-      emit(const PaymentLoadingState('Processing Wallet payment...'));
-
-      final result = await payWithWalletUseCase(
-        userId: pendingOrder.userId,
-        amount: pendingOrder.totalCost,
-        orderId: pendingOrder.orderId,
-      );
-
-      await result.fold(
-        (failure) async {
-          emit(PaymentFailedState('Wallet payment failed: ${failure.message}'));
-        },
-        (transaction) async {
-           final finalOrder = pendingOrder.copyWith(
-             paymentStatus: 'success',
-           );
-           final createdOrderResult = await createOrderUsecase.call(finalOrder);
-
-           await createdOrderResult.fold(
-            (failure) async => emit(PaymentFailedState('Failed to finalize Wallet order: ${failure.message}')),
-            (createdOrder) async {
-              currentOrder = createdOrder;
-              await clearCartItemUsecase.call();
-              await _sendSuccessNotification(createdOrder.orderId, createdOrder.userId);
-              
-              emit(PaymentSuccessState(
-                orderId: createdOrder.orderId,
-                payment: null,
-                order: createdOrder,
-              ));
-            },
-          );
-        },
-      );
-    } else {
-      emit(PaymentFailedState('Unknown payment method: $selectedPaymentMethod'));
+        default:
+          emit(PaymentFailedState(
+              'Unknown payment method: $selectedPaymentMethod'));
+      }
+    } finally {
+      _processing = false;
     }
+  }
+
+  String _stripeMessage(String message) {
+    if (message.contains('PaymentMethod was previously used')) {
+      return 'Payment failed. Please select or add a new card.';
+    }
+    if (message.contains('Payment cancelled') || message.contains('Canceled')) {
+      return 'Payment was cancelled by the user.';
+    }
+    return message;
+  }
+
+  Future<void> _payCod(
+      OrderEntities pendingOrder, Emitter<PaymentState> emit) async {
+    emit(const PaymentLoadingState('Processing COD payment...'));
+    final created = await createOrderUsecase.call(pendingOrder);
+    await created.fold(
+      (failure) async => emit(
+          PaymentFailedState('Failed to create COD order: ${failure.message}')),
+      (createdOrder) async {
+        currentOrder = createdOrder;
+        final payment = await payWithCODUseCase.call(createdOrder);
+        await payment.fold(
+          (failure) async => emit(
+              PaymentFailedState('COD payment failed: ${failure.message}')),
+          (_) => _complete(createdOrder, null, emit),
+        );
+      },
+    );
+  }
+
+  /// Saves an order whose payment already succeeded. If saving fails the
+  /// customer has been charged, so retrying must not be offered.
+  Future<void> _finalizePaid(OrderEntities pendingOrder, PaymentEntity? payment,
+      Emitter<PaymentState> emit) async {
+    emit(const PaymentLoadingState('Payment complete. Finalizing order...'));
+    final created = await createOrderUsecase
+        .call(pendingOrder.copyWith(paymentStatus: 'success'));
+    await created.fold(
+      (failure) async => emit(PaymentFailedState(
+        'Your payment went through but the order could not be saved. '
+        'Please do not pay again; contact support with reference '
+        '${pendingOrder.orderId}.',
+        paymentTaken: true,
+      )),
+      (createdOrder) => _complete(createdOrder, payment, emit),
+    );
+  }
+
+  Future<void> _complete(OrderEntities createdOrder, PaymentEntity? payment,
+      Emitter<PaymentState> emit) async {
+    currentOrder = createdOrder;
+    await clearCartItemUsecase.call();
+    await _notify(createdOrder.orderId, createdOrder.userId);
+    emit(PaymentSuccessState(
+      orderId: createdOrder.orderId,
+      payment: payment,
+      order: createdOrder,
+    ));
   }
 
   Future<void> onCancelPayment(
@@ -219,9 +215,10 @@ class PaymentBloc extends Bloc<PaymentEvent, PaymentState> {
     emit(const PaymentLoadingState('Cancelling order...'));
 
     final result = await cancelOrderUseCase.call(currentOrder!.orderId);
-    
+
     result.fold(
-      (failure) => emit(PaymentFailedState('Failed to cancel: ${failure.message}')),
+      (failure) =>
+          emit(PaymentFailedState('Failed to cancel: ${failure.message}')),
       (cancelledPayment) {
         final orderId = currentOrder!.orderId;
         currentOrder = null;
@@ -241,12 +238,13 @@ class PaymentBloc extends Bloc<PaymentEvent, PaymentState> {
     Emitter<PaymentState> emit,
   ) async {
     emit(const PaymentLoadingState('Processing refund...'));
-    // The previous implementation was a placeholder. 
+    // The previous implementation was a placeholder.
     // Usually, we would call refundOrderUseCase.
     final result = await refundOrderUseCase.call(event.orderId, event.amount);
-    
+
     result.fold(
-      (failure) => emit(PaymentFailedState('Refund failed: ${failure.message}')),
+      (failure) =>
+          emit(PaymentFailedState('Refund failed: ${failure.message}')),
       (_) => emit(RefundSuccessState(
         'Refund of ₹${event.amount.toStringAsFixed(2)} processed successfully',
       )),

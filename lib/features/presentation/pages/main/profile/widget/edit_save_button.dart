@@ -1,10 +1,9 @@
 import 'package:flutter/material.dart';
-import 'package:rizqmart/core/theme/context_theme.dart';
 
 // ---------------- Edit Save Button ----------------
 
 class EditSaveButton extends StatelessWidget {
-  final VoidCallback onSave;
+  final VoidCallback? onSave;
 
   const EditSaveButton({
     super.key,
@@ -14,28 +13,12 @@ class EditSaveButton extends StatelessWidget {
   // ---------------- Build Method ----------------
 
   @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      width: double.infinity,
-      child: ElevatedButton(
-        onPressed: onSave,
-        style: ElevatedButton.styleFrom(
-          backgroundColor: context.cs.primary,
-          foregroundColor: context.cs.onPrimary,
-          padding: const EdgeInsets.symmetric(vertical: 14),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
-          ),
-          elevation: 2,
+  Widget build(BuildContext context) => SizedBox(
+        width: double.infinity,
+        child: ElevatedButton(
+          onPressed: onSave,
+          style: ElevatedButton.styleFrom(minimumSize: const Size(0, 52)),
+          child: const Text('Save Changes'),
         ),
-        child: Text(
-          'Save Changes',
-          style: context.ts.labelLarge?.copyWith(
-            color: context.cs.onPrimary,
-            fontWeight: FontWeight.w600,
-          ),
-        ),
-      ),
-    );
-  }
+      );
 }

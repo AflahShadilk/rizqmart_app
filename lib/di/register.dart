@@ -1,3 +1,4 @@
+import 'package:rizqmart/features/presentation/bloc/main/explore/explore_bloc.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:get_it/get_it.dart';
@@ -161,7 +162,6 @@ void setupLocator() {
     ),
   );
 
-  
   sl.registerLazySingleton<CreateAccountAuthrepository>(
     () => SignupRepositoryImpl(sl()),
   );
@@ -171,7 +171,7 @@ void setupLocator() {
   sl.registerLazySingleton<AuthRepository>(
     () => AuthRepositoryImpl(sl()),
   );
-  
+
   sl.registerLazySingleton(() => SignoutUsecase(sl(), sl()));
   sl.registerLazySingleton(
     () => SignupUsecase(sl()),
@@ -198,34 +198,37 @@ void setupLocator() {
     () => GooogleAuthBloc(signInWithGoogle: sl()),
   );
 
-  
   sl.registerLazySingleton<DashboardDataSource>(() => DashboardDataSource());
   sl.registerLazySingleton<ExploreDataSources>(() => ExploreDataSources());
   sl.registerLazySingleton<WishListDataSource>(() => WishListDataSource());
-  sl.registerLazySingleton<CartDataSource>(()=>CartDataSource());
-  sl.registerLazySingleton<OrderDataSource>(()=>OrderDataSource());
-  sl.registerLazySingleton<UserProfileDataSource>(()=>UserProfileDataSource(firestore: sl()));
-  sl.registerLazySingleton<AddressRemoteDataSource>(()=>AddressRemoteDataSource(firestore: sl()));
-  sl.registerLazySingleton<PaymentDataSource>(()=>PaymentDataSource());
-  
-  
-  
+  sl.registerLazySingleton<CartDataSource>(() => CartDataSource());
+  sl.registerLazySingleton<OrderDataSource>(() => OrderDataSource());
+  sl.registerLazySingleton<UserProfileDataSource>(
+      () => UserProfileDataSource(firestore: sl()));
+  sl.registerLazySingleton<AddressRemoteDataSource>(
+      () => AddressRemoteDataSource(firestore: sl()));
+  sl.registerLazySingleton<PaymentDataSource>(() => PaymentDataSource());
 
-  
   sl.registerLazySingleton<DashboardRepository>(
       () => DashboardRepositoryImpl(dataSource: sl()));
   sl.registerLazySingleton<ExploreRepository>(
       () => ExploreRepositoryImple(exploreDataSource: sl()));
   sl.registerLazySingleton<WishListRepository>(
       () => WishListRepositoryImple(dataSource: sl(), auth: sl()));
-  sl.registerLazySingleton<CartRepository>(()=>CartRepositoryImpl(dataSource: sl()));
-  sl.registerLazySingleton<OrderRepository>(()=>OrderRepositoryImpl(dataSource: sl()));
-  sl.registerLazySingleton<UserProfileRepository>(()=>UserProfileRepositoryImpl(remoteDataSource: sl()));
-  sl.registerLazySingleton<AddressRepository>(()=>AddressRepositoryImpl(remoteDataSource: sl()));
-  sl.registerLazySingleton<PaymentRepository>(()=>PaymentRepositoryImpl(paymentDataSource: sl(), orderDataSource: sl(), cartDataSource: sl(),));
+  sl.registerLazySingleton<CartRepository>(
+      () => CartRepositoryImpl(dataSource: sl()));
+  sl.registerLazySingleton<OrderRepository>(
+      () => OrderRepositoryImpl(dataSource: sl()));
+  sl.registerLazySingleton<UserProfileRepository>(
+      () => UserProfileRepositoryImpl(remoteDataSource: sl()));
+  sl.registerLazySingleton<AddressRepository>(
+      () => AddressRepositoryImpl(remoteDataSource: sl()));
+  sl.registerLazySingleton<PaymentRepository>(() => PaymentRepositoryImpl(
+        paymentDataSource: sl(),
+        orderDataSource: sl(),
+        cartDataSource: sl(),
+      ));
 
-  
-  
   sl.registerLazySingleton(() => GetProductUsecase(sl()));
   sl.registerLazySingleton(() => GetProductByIdUseCase(sl()));
   sl.registerLazySingleton(() => GetProductsUsecase(sl()));
@@ -233,51 +236,43 @@ void setupLocator() {
   sl.registerLazySingleton(() => SearchProductsUsecase(sl()));
   sl.registerLazySingleton(() => GetProductbycategoryUsecase(sl()));
 
-  
   sl.registerLazySingleton(() => AddToWishListUsecase(sl()));
   sl.registerLazySingleton(() => DeleteFrmWishListUsecase(sl()));
   sl.registerLazySingleton(() => GetAllWishListUsecase(sl()));
   sl.registerLazySingleton(() => WishListToggleUsecase(sl(), sl(), sl()));
 
-  
+  sl.registerLazySingleton(() => AddToCartUsecase(sl()));
+  sl.registerLazySingleton(() => GetCartItemsUsecase(sl()));
+  sl.registerLazySingleton(() => UpdateCartitemQuantityUsecase(sl()));
+  sl.registerLazySingleton(() => IncrementCartItemUsecase(sl()));
+  sl.registerLazySingleton(() => DecreamentCartItemUsecase(sl()));
+  sl.registerLazySingleton(() => RemoveFromCartUsecase(sl()));
+  sl.registerLazySingleton(() => ClearCartItemUsecase(sl()));
 
-  sl.registerLazySingleton(()=>AddToCartUsecase(sl()));
-  sl.registerLazySingleton(()=>GetCartItemsUsecase(sl()));
-  sl.registerLazySingleton(()=>UpdateCartitemQuantityUsecase(sl()));
-  sl.registerLazySingleton(()=>IncrementCartItemUsecase(sl()));
-  sl.registerLazySingleton(()=>DecreamentCartItemUsecase(sl()));
-  sl.registerLazySingleton(()=>RemoveFromCartUsecase(sl()));
-  sl.registerLazySingleton(()=>ClearCartItemUsecase(sl()));
+  sl.registerLazySingleton(() => PlaceOrderUsecase(sl()));
+  sl.registerLazySingleton(() => GetUserOrdersUsecase(sl()));
+  sl.registerLazySingleton(() => CancelOrderUsecase(sl(), sl()));
 
-  
-  sl.registerLazySingleton(()=>PlaceOrderUsecase(sl()));
-  sl.registerLazySingleton(()=>GetUserOrdersUsecase(sl()));
-  sl.registerLazySingleton(()=>CancelOrderUsecase(sl(), sl()));
+  sl.registerLazySingleton(() => GetUserProfileUsecase(sl()));
+  sl.registerLazySingleton(() => UpdateProfileUsecase(sl()));
+  sl.registerLazySingleton(() => UploadProfilePhotoUsecase(sl()));
+  sl.registerLazySingleton(() => DeleteProfilePhotoUsecase(sl()));
 
-  
-  sl.registerLazySingleton(()=>GetUserProfileUsecase(sl()));
-  sl.registerLazySingleton(()=>UpdateProfileUsecase(sl()));
-  sl.registerLazySingleton(()=>UploadProfilePhotoUsecase(sl()));
-  sl.registerLazySingleton(()=>DeleteProfilePhotoUsecase(sl()));
+  sl.registerLazySingleton(() => GetAddressUsecase(sl()));
+  sl.registerLazySingleton(() => AddAddressUsecase(sl()));
+  sl.registerLazySingleton(() => UpdateAddressUsecase(sl()));
+  sl.registerLazySingleton(() => SetDefaultAddressUsecase(sl()));
+  sl.registerLazySingleton(() => DeleteAddressUsecase(sl()));
+  sl.registerLazySingleton(() => GetCurrentLocationUsecase(sl()));
 
-  
-  sl.registerLazySingleton(()=>GetAddressUsecase(sl()));
-  sl.registerLazySingleton(()=>AddAddressUsecase(sl()));
-  sl.registerLazySingleton(()=>UpdateAddressUsecase(sl()));
-  sl.registerLazySingleton(()=>SetDefaultAddressUsecase(sl()));
-  sl.registerLazySingleton(()=>DeleteAddressUsecase(sl()));
-  sl.registerLazySingleton(()=>GetCurrentLocationUsecase(sl()));
-  
-  
-  sl.registerLazySingleton(()=>CreateOrderUsecase(sl()));
-  sl.registerLazySingleton(()=>PayWithStripeUseCase(sl()));
-  sl.registerLazySingleton(()=>PayWithCODUseCase(sl()));
-  sl.registerLazySingleton(()=>CancelPaymentOrderUseCase(sl()));
-  sl.registerLazySingleton(()=>RefundOrderUseCase(sl()));
- 
+  sl.registerLazySingleton(() => CreateOrderUsecase(sl()));
+  sl.registerLazySingleton(() => PayWithStripeUseCase(sl()));
+  sl.registerLazySingleton(() => PayWithCODUseCase(sl()));
+  sl.registerLazySingleton(() => CancelPaymentOrderUseCase(sl()));
+  sl.registerLazySingleton(() => RefundOrderUseCase(sl()));
 
-  
-  sl.registerLazySingleton<ChatRemoteDataSource>(() => ChatRemoteDataSource(sl()));
+  sl.registerLazySingleton<ChatRemoteDataSource>(
+      () => ChatRemoteDataSource(sl()));
   sl.registerLazySingleton<ChatRepository>(() => ChatRepositoryImpl(sl()));
 
   sl.registerLazySingleton(() => CreateChatRoomUseCase(sl()));
@@ -285,50 +280,52 @@ void setupLocator() {
   sl.registerLazySingleton(() => SendMessageUseCase(sl()));
 
   sl.registerFactory(() => ChatBloc(
-    createChatRoomUseCase: sl(),
-    getMessagesUseCase: sl(),
-    sendMessageUseCase: sl(),
-  ));
+        createChatRoomUseCase: sl(),
+        getMessagesUseCase: sl(),
+        sendMessageUseCase: sl(),
+      ));
 
-  
-  sl.registerLazySingleton<SavedCardRemoteDataSource>(() => SavedCardRemoteDataSource(sl()));
-  sl.registerLazySingleton<SavedCardRepository>(() => SavedCardRepositoryImpl(sl()));
+  sl.registerLazySingleton<SavedCardRemoteDataSource>(
+      () => SavedCardRemoteDataSource(sl()));
+  sl.registerLazySingleton<SavedCardRepository>(
+      () => SavedCardRepositoryImpl(sl()));
 
   sl.registerLazySingleton(() => AddSavedCardUseCase(sl()));
   sl.registerLazySingleton(() => GetSavedCardsUseCase(sl()));
   sl.registerLazySingleton(() => DeleteSavedCardUseCase(sl()));
 
   sl.registerFactory(() => SavedCardsBloc(
-    getSavedCardsUseCase: sl(),
-    addSavedCardUseCase: sl(),
-    deleteSavedCardUseCase: sl(),
-  ));
+        getSavedCardsUseCase: sl(),
+        addSavedCardUseCase: sl(),
+        deleteSavedCardUseCase: sl(),
+      ));
 
-  
-  sl.registerLazySingleton<NotificationDataSource>(() => NotificationDataSourceImpl(sl()));
-  sl.registerLazySingleton<NotificationRepository>(() => NotificationRepositoryImpl(sl()));
+  sl.registerLazySingleton<NotificationDataSource>(
+      () => NotificationDataSourceImpl(sl()));
+  sl.registerLazySingleton<NotificationRepository>(
+      () => NotificationRepositoryImpl(sl()));
   sl.registerFactory(() => NotificationBloc(sl()));
 
-  
-  sl.registerLazySingleton<ReviewRepository>(() => ReviewRepositoryImpl(firestore: sl()));
+  sl.registerLazySingleton<ReviewRepository>(
+      () => ReviewRepositoryImpl(firestore: sl()));
   sl.registerLazySingleton(() => AddReviewUseCase(repository: sl()));
   sl.registerLazySingleton(() => GetReviewsUseCase(repository: sl()));
   sl.registerLazySingleton(() => CheckPurchaseUseCase(repository: sl()));
   sl.registerLazySingleton(() => GetUserReviewUseCase(repository: sl()));
-  
+
   sl.registerFactory(() => ReviewBloc(
-    addReviewUseCase: sl(),
-    getReviewsUseCase: sl(),
-    checkPurchaseUseCase: sl(),
-    getUserReviewUseCase: sl(),
-  ));
+        addReviewUseCase: sl(),
+        getReviewsUseCase: sl(),
+        checkPurchaseUseCase: sl(),
+        getUserReviewUseCase: sl(),
+      ));
 
   sl.registerFactory(() => SingleProductBloc(getProductByIdUseCase: sl()));
 
-  
-  sl.registerLazySingleton<WalletRemoteDataSource>(() => WalletRemoteDataSourceImpl(sl()));
+  sl.registerLazySingleton<WalletRemoteDataSource>(
+      () => WalletRemoteDataSourceImpl(sl()));
   sl.registerLazySingleton<WalletRepository>(() => WalletRepositoryImpl(sl()));
-  
+
   sl.registerLazySingleton(() => GetWalletBalanceUseCase(sl()));
   sl.registerLazySingleton(() => GetWalletTransactionsUseCase(sl()));
   sl.registerLazySingleton(() => RequestWithdrawalUseCase(sl()));
@@ -336,31 +333,38 @@ void setupLocator() {
   sl.registerLazySingleton(() => CreditWalletUseCase(sl()));
 
   sl.registerFactory(() => WalletBloc(
-    getWalletBalance: sl(),
-    getWalletTransactions: sl(),
-    requestWithdrawal: sl(),
-    creditWalletUseCase: sl(),
-  ));
+        getWalletBalance: sl(),
+        getWalletTransactions: sl(),
+        requestWithdrawal: sl(),
+        creditWalletUseCase: sl(),
+      ));
 
   // Coupons
-  sl.registerLazySingleton<CouponDataSource>(() => CouponDataSourceImpl(firestore: sl()));
-  sl.registerLazySingleton<CouponRepository>(() => CouponRepositoryImpl(dataSource: sl()));
+  sl.registerLazySingleton<CouponDataSource>(
+      () => CouponDataSourceImpl(firestore: sl()));
+  sl.registerLazySingleton<CouponRepository>(
+      () => CouponRepositoryImpl(dataSource: sl()));
   sl.registerLazySingleton(() => GetActiveCouponsUseCase(repository: sl()));
   sl.registerFactory(() => AvailableCouponCubit(getActiveCouponsUseCase: sl()));
 
- // Cook Tonight
-sl.registerLazySingleton<http.Client>(() => http.Client());
-sl.registerLazySingleton<GeminiService>(() => GeminiService(sl()));
-sl.registerLazySingleton<CookTonightRemoteDatasource>(
-  () => CookTonightRemoteDatasourceImpl(sl()),
-);
-sl.registerLazySingleton<CookTonightRepository>(
-  () => CookTonightRepositoryImpl(sl()),
-);
-sl.registerLazySingleton(
-  () => GetIngredientsForDishUsecase(sl()),
-);
-sl.registerFactory(
-  () => CookTonightBloc(sl()),
-);
+  // Cook Tonight
+  sl.registerLazySingleton<http.Client>(() => http.Client());
+  sl.registerLazySingleton<GeminiService>(() => GeminiService(sl()));
+  sl.registerLazySingleton<CookTonightRemoteDatasource>(
+    () => CookTonightRemoteDatasourceImpl(sl()),
+  );
+  sl.registerLazySingleton<CookTonightRepository>(
+    () => CookTonightRepositoryImpl(sl()),
+  );
+  sl.registerLazySingleton(
+    () => GetIngredientsForDishUsecase(sl()),
+  );
+  sl.registerFactory(() => ExploreBloc(
+      getProductUsecase: sl(),
+      getProductbycategoryUsecase: sl(),
+      searchProductsUsecase: sl(),
+      getCategoryUsecase: sl()));
+  sl.registerFactory(
+    () => CookTonightBloc(sl()),
+  );
 }

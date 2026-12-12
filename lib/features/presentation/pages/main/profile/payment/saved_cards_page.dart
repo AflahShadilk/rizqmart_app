@@ -8,6 +8,8 @@ import 'package:rizqmart/features/presentation/bloc/payment/saved_cards/saved_ca
 import 'package:rizqmart/features/presentation/pages/main/profile/payment/add_card_page.dart';
 import 'package:rizqmart/features/presentation/pages/main/profile/payment/widgets/user_card_widget.dart';
 import 'package:rizqmart/features/presentation/pages/main/profile/payment/widgets/empty_saved_cards_state.dart';
+import 'package:rizqmart/features/domain/entities/main/saved_card_entity.dart';
+import 'package:rizqmart/features/presentation/widgets/common/app_state_view.dart';
 import 'package:rizqmart/features/presentation/widgets/common/show_toast_actions.dart';
 import 'package:rizqmart/features/presentation/widgets/page_reusable_widgets/responsive_wrapper.dart';
 
@@ -15,17 +17,22 @@ import 'package:rizqmart/features/presentation/widgets/page_reusable_widgets/res
 
 /// A page displaying all of the user's saved payment methods, with options to add or remove them.
 class SavedCardsPage extends StatefulWidget {
-  const SavedCardsPage({super.key});
+  final FirebaseAuth? auth;
+  const SavedCardsPage({super.key, this.auth});
 
   @override
   State<SavedCardsPage> createState() => _SavedCardsPageState();
 }
 
 class _SavedCardsPageState extends State<SavedCardsPage> {
-
   // ---------------- Variables ----------------
 
-  String get currentUserId => FirebaseAuth.instance.currentUser?.uid ?? '';
+  String get currentUserId =>
+      (widget.auth ?? FirebaseAuth.instance).currentUser?.uid ?? '';
+
+  /// Last loaded list, kept while add/remove reloads so the page does not
+  /// flash empty.
+  List<SavedCardEntity>? _cards;
 
   // ---------------- Init State ----------------
 
@@ -48,27 +55,29 @@ class _SavedCardsPageState extends State<SavedCardsPage> {
     );
   }
 
-  void _deleteCard(String cardId) {
-    showDialog(
+  Future<void> _deleteCard(SavedCardEntity card) async {
+    final cards = context.read<SavedCardsBloc>();
+    final remove = await showDialog<bool>(
       context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Delete Card'),
-        content: const Text('Are you sure you want to remove this card?'),
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Remove card?'),
+        content: Text(
+            'Remove the ${card.brand} card ending ${card.last4} from your saved cards?'),
         actions: [
           TextButton(
-            onPressed: () => Navigator.pop(context),
+            onPressed: () => Navigator.pop(dialogContext, false),
             child: const Text('Cancel'),
           ),
           TextButton(
-            onPressed: () {
-              context.read<SavedCardsBloc>().add(DeleteSavedCardEvent(cardId, currentUserId));
-              Navigator.pop(context);
-            },
-            child: Text('Delete', style: TextStyle(color: context.cs.error)),
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: Text('Remove', style: TextStyle(color: context.cs.error)),
           ),
         ],
       ),
     );
+    if (remove ?? false) {
+      cards.add(DeleteSavedCardEvent(card.id, currentUserId));
+    }
   }
 
   // ---------------- Build Method ----------------
@@ -81,7 +90,8 @@ class _SavedCardsPageState extends State<SavedCardsPage> {
           title: const Text('Payment Methods'),
           actions: [
             IconButton(
-              onPressed: _navigateToAddCard,
+              tooltip: 'Add card',
+              onPressed: currentUserId.isEmpty ? null : _navigateToAddCard,
               icon: const Icon(Icons.add),
             ),
           ],
@@ -96,29 +106,58 @@ class _SavedCardsPageState extends State<SavedCardsPage> {
             }
           },
           builder: (context, state) {
-            if (state is SavedCardsLoading) {
-              return const Center(child: CircularProgressIndicator());
-            }
-
-            if (state is SavedCardsLoaded) {
-              if (state.cards.isEmpty) {
-                return EmptySavedCardsState(onAddCard: _navigateToAddCard);
-              }
-
-              return ListView.builder(
-                padding: const EdgeInsets.all(16),
-                itemCount: state.cards.length,
-                itemBuilder: (context, index) {
-                  final card = state.cards[index];
-                  return UserCardWidget(
-                    card: card,
-                    onDelete: () => _deleteCard(card.id),
-                  );
-                },
+            if (state is SavedCardsLoaded) _cards = state.cards;
+            final cards = _cards;
+            if (currentUserId.isEmpty) {
+              return const AppStateView(
+                icon: Icons.credit_card_off_outlined,
+                title: 'Sign in to manage saved cards',
               );
             }
-
-            return const SizedBox.shrink();
+            if (cards == null) {
+              if (state is SavedCardsError) {
+                return AppStateView(
+                  icon: Icons.cloud_off_outlined,
+                  title: 'Unable to load saved cards',
+                  message: 'Please check your connection and try again.',
+                  isError: true,
+                  actionLabel: 'Retry',
+                  onAction: () => context
+                      .read<SavedCardsBloc>()
+                      .add(LoadSavedCardsEvent(currentUserId)),
+                );
+              }
+              return const Center(
+                  child: CircularProgressIndicator(
+                      semanticsLabel: 'Loading saved cards'));
+            }
+            if (cards.isEmpty) {
+              return EmptySavedCardsState(onAddCard: _navigateToAddCard);
+            }
+            return ListView(
+              padding: context.pagePadding,
+              children: [
+                Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Icon(Icons.lock_outline,
+                      size: 18, color: context.cs.onSurfaceVariant),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      'Only the card brand, last 4 digits and expiry are stored. '
+                      'Card numbers are handled by Stripe.',
+                      style: context.ts.bodySmall
+                          ?.copyWith(color: context.cs.onSurfaceVariant),
+                    ),
+                  ),
+                ]),
+                const SizedBox(height: 16),
+                for (final card in cards)
+                  UserCardWidget(
+                    card: card,
+                    onDelete: () => _deleteCard(card),
+                  ),
+              ],
+            );
           },
         ),
       ),

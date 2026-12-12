@@ -1,93 +1,92 @@
 import 'package:flutter/material.dart';
-import 'package:rizqmart/features/presentation/widgets/extensions/sized_box.dart';
 
-// ---------------- Onboarding Page Content ----------------
-
-/// A single onboarding page with an image, title, subtitle, and optional "Get Started" button.
 class OnboardingPageContent extends StatelessWidget {
   final String title;
   final String subtitle;
-  final String imagePath;
-  final Color bgColor;
-  final bool showButton;
-  final VoidCallback? onPress;
-
-  const OnboardingPageContent({
-    super.key,
-    required this.title,
-    required this.subtitle,
-    required this.imagePath,
-    required this.bgColor,
-    this.showButton = false,
-    this.onPress,
-  });
-
-  // ---------------- Build Method ----------------
+  final IconData icon;
+  const OnboardingPageContent(
+      {super.key,
+      required this.title,
+      required this.subtitle,
+      required this.icon});
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      color: bgColor,
-      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 48),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          // ---------------- Onboarding Image ----------------
-          AnimatedContainer(
-            duration: const Duration(milliseconds: 800),
-            curve: Curves.easeOutBack,
-            width: 180,
-            height: 180,
-            child: Image.asset(imagePath),
-          ),
-          32.h,
-
-          // ---------------- Onboarding Title ----------------
-          Text(
-            title,
-            textAlign: TextAlign.center,
-            style: const TextStyle(
-              fontSize: 24,
-              fontWeight: FontWeight.bold,
-              color: Colors.white,
-            ),
-          ),
-          16.h,
-
-          // ---------------- Onboarding Subtitle ----------------
-          Text(
-            subtitle,
-            textAlign: TextAlign.center,
-            style: const TextStyle(
-              fontSize: 16,
-              color: Colors.white70,
-            ),
-          ),
-          const Spacer(),
-
-          // ---------------- Get Started Button ----------------
-          if (showButton)
-            ElevatedButton(
-              onPressed: onPress,
-              style: ElevatedButton.styleFrom(
-                backgroundColor: Colors.white,
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 32, vertical: 16),
-                shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12)),
-              ),
-              child: const Text(
-                'Get Started',
-                style: TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w600,
-                  color: Colors.black,
-                ),
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    return Column(mainAxisSize: MainAxisSize.min, children: [
+      ConstrainedBox(
+        constraints: const BoxConstraints(maxHeight: 300),
+        child: AspectRatio(
+          aspectRatio: 1.1,
+          child: ExcludeSemantics(
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: [
+                        scheme.primaryContainer,
+                        scheme.secondaryContainer,
+                      ]),
+                  borderRadius: BorderRadius.circular(32)),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(32),
+                child: Stack(alignment: Alignment.center, children: [
+                  Positioned(
+                      top: -40,
+                      right: -30,
+                      child: _Circle(
+                          size: 160,
+                          color: scheme.surface.withValues(alpha: 0.25))),
+                  Positioned(
+                      bottom: -50,
+                      left: -40,
+                      child: _Circle(
+                          size: 180,
+                          color: scheme.primary.withValues(alpha: 0.10))),
+                  Container(
+                    width: 128,
+                    height: 128,
+                    decoration: BoxDecoration(
+                        color: scheme.surface,
+                        shape: BoxShape.circle,
+                        boxShadow: [
+                          BoxShadow(
+                              color: scheme.shadow.withValues(alpha: 0.12),
+                              blurRadius: 24,
+                              offset: const Offset(0, 8)),
+                        ]),
+                    child: Icon(icon, size: 64, color: scheme.primary),
+                  ),
+                ]),
               ),
             ),
-          20.h,
-        ],
+          ),
+        ),
       ),
-    );
+      const SizedBox(height: 32),
+      Text(title,
+          textAlign: TextAlign.center,
+          style: theme.textTheme.headlineSmall
+              ?.copyWith(fontWeight: FontWeight.w800)),
+      const SizedBox(height: 12),
+      Text(subtitle,
+          textAlign: TextAlign.center,
+          style: theme.textTheme.bodyLarge
+              ?.copyWith(color: scheme.onSurfaceVariant, height: 1.45)),
+    ]);
   }
+}
+
+class _Circle extends StatelessWidget {
+  final double size;
+  final Color color;
+  const _Circle({required this.size, required this.color});
+
+  @override
+  Widget build(BuildContext context) => Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(color: color, shape: BoxShape.circle));
 }
