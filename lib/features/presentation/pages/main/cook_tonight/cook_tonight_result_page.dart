@@ -19,6 +19,7 @@ import 'package:rizqmart/features/presentation/cubits/cook_tonight/recipe_cart_c
 import 'package:rizqmart/features/presentation/cubits/navigation/navigation_cubit.dart';
 import 'package:rizqmart/features/presentation/routes/app_navigation.dart';
 import 'package:rizqmart/features/presentation/widgets/cook_tonight/empty_result_view.dart';
+import 'package:rizqmart/features/presentation/widgets/common/sticky_total_bar.dart';
 import 'package:rizqmart/features/presentation/widgets/cook_tonight/ingredient_match_card.dart';
 
 /// AI ingredient list matched against the store catalog. Nothing reaches the
@@ -296,10 +297,9 @@ class _MatchedIngredientsState extends State<_MatchedIngredients> {
                 const _AiNotice(),
                 const SizedBox(height: AppSpacing.lg),
                 if (searched)
-                  Text(
-                      '${_matches.where((m) => m.found).length} of '
-                      '${ingredients.length} found in store',
-                      style: Theme.of(context).textTheme.titleSmall)
+                  _FoundSummary(
+                      found: _matches.where((m) => m.found).length,
+                      total: ingredients.length)
                 else if (dash is FailureLoadingProductState)
                   _StoreError(
                       onRetry: () => context
@@ -355,14 +355,24 @@ class _DishHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Card(
-      margin: EdgeInsets.zero,
-      color: theme.colorScheme.primaryContainer,
+    final scheme = theme.colorScheme;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+          gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [scheme.primaryContainer, scheme.secondaryContainer]),
+          borderRadius: BorderRadius.circular(AppSpacing.cardRadius + 4)),
       child: Padding(
         padding: const EdgeInsets.all(AppSpacing.lg),
         child: Row(children: [
-          Icon(Icons.restaurant_rounded,
-              color: theme.colorScheme.onPrimaryContainer),
+          ExcludeSemantics(
+            child: CircleAvatar(
+              radius: 24,
+              backgroundColor: scheme.surface,
+              child: Icon(Icons.restaurant_rounded, color: scheme.primary),
+            ),
+          ),
           const SizedBox(width: AppSpacing.md),
           Expanded(
             child: Column(
@@ -370,12 +380,15 @@ class _DishHeader extends StatelessWidget {
               children: [
                 Text(result.dishName,
                     style: theme.textTheme.titleLarge?.copyWith(
-                        color: theme.colorScheme.onPrimaryContainer)),
+                        fontWeight: FontWeight.w800,
+                        color: scheme.onPrimaryContainer)),
+                const SizedBox(height: 2),
                 Text(
                     '${result.servings} servings · '
                     '${result.ingredients.length} ingredients',
-                    style: theme.textTheme.bodySmall?.copyWith(
-                        color: theme.colorScheme.onPrimaryContainer)),
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                        color:
+                            scheme.onPrimaryContainer.withValues(alpha: 0.8))),
               ],
             ),
           ),
@@ -442,6 +455,34 @@ class _StoreError extends StatelessWidget {
       );
 }
 
+class _FoundSummary extends StatelessWidget {
+  final int found;
+  final int total;
+
+  const _FoundSummary({required this.found, required this.total});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text('$found of $total found in store',
+            style: theme.textTheme.titleSmall
+                ?.copyWith(fontWeight: FontWeight.w700)),
+        const SizedBox(height: AppSpacing.sm),
+        ExcludeSemantics(
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(4),
+            child: LinearProgressIndicator(
+                value: total == 0 ? 0 : found / total, minHeight: 6),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
 class _AddBar extends StatelessWidget {
   final List<RecipeCartPick> picks;
   final bool adding;
@@ -452,51 +493,27 @@ class _AddBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     final total = picks.fold<double>(
         0, (sum, pick) => sum + pick.match.price * pick.quantity);
     final count = picks.length;
-    return Material(
-      elevation: 3,
-      color: theme.colorScheme.surface,
-      child: SafeArea(
-        top: false,
-        child: Padding(
-          padding: const EdgeInsets.all(AppSpacing.lg),
-          child: Wrap(
-            alignment: WrapAlignment.spaceBetween,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            spacing: AppSpacing.md,
-            runSpacing: AppSpacing.sm,
-            children: [
-              Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text('Estimated total', style: theme.textTheme.bodySmall),
-                  Text('₹${total.toStringAsFixed(2)}',
-                      style: theme.textTheme.titleMedium
-                          ?.copyWith(fontWeight: FontWeight.w700)),
-                ],
-              ),
-              FilledButton.icon(
-                onPressed: count > 0 && !adding ? onAdd : null,
-                icon: adding
-                    ? const SizedBox(
-                        width: 18,
-                        height: 18,
-                        child: CircularProgressIndicator(strokeWidth: 2))
-                    : const Icon(Icons.add_shopping_cart),
-                label: Text(adding
-                    ? 'Adding…'
-                    : count == 0
-                        ? 'Select products'
-                        : 'Add $count to cart'),
-              ),
-            ],
-          ),
+    return StickyTotalBar(
+      label: 'Estimated total',
+      amount: total,
+      onPressed: count > 0 && !adding ? onAdd : null,
+      action: Row(mainAxisSize: MainAxisSize.min, children: [
+        adding
+            ? const SizedBox.square(
+                dimension: 18, child: CircularProgressIndicator(strokeWidth: 2))
+            : const Icon(Icons.add_shopping_cart, size: 20),
+        const SizedBox(width: AppSpacing.sm),
+        Flexible(
+          child: Text(adding
+              ? 'Adding…'
+              : count == 0
+                  ? 'Select products'
+                  : 'Add $count to cart'),
         ),
-      ),
+      ]),
     );
   }
 }

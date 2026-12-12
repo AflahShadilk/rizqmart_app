@@ -20,8 +20,10 @@ class InfoCard extends StatelessWidget {
           child: Semantics(
             header: true,
             child: Text(title,
-                style: context.ts.titleSmall?.copyWith(
-                    color: context.cs.primary, fontWeight: FontWeight.w600)),
+                style: context.ts.labelLarge?.copyWith(
+                    color: context.cs.onSurfaceVariant,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 0.4)),
           ),
         ),
         Card(

@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:rizqmart/core/theme/app_spacing.dart';
 import 'package:rizqmart/features/domain/utils/cart/cart_line.dart';
 import 'package:rizqmart/features/presentation/cubits/checkout/checkout_calculation_cubit.dart';
+import 'package:rizqmart/core/theme/context_theme.dart';
 import 'package:rizqmart/features/presentation/pages/main/profile/help&about&setting/widgets/info_card.dart';
+import 'package:rizqmart/features/presentation/pages/main/profile/widget/profile_menu_item.dart';
 import 'package:rizqmart/core/constant/support_contact.dart';
 import 'package:rizqmart/features/presentation/routes/app_routes.dart';
 import 'package:rizqmart/features/presentation/widgets/common/show_toast_actions.dart';
@@ -65,29 +67,39 @@ class HelpPage extends StatelessWidget {
           InfoCard(
             title: 'Questions',
             children: [
-              for (final (question, answer) in faqs)
+              for (var i = 0; i < faqs.length; i++) ...[
+                if (i > 0) const Divider(height: 1),
                 ExpansionTile(
-                  title: Text(question),
+                  shape: const Border(),
+                  collapsedShape: const Border(),
+                  title: Text(faqs[i].$1,
+                      style: context.ts.bodyLarge
+                          ?.copyWith(fontWeight: FontWeight.w600)),
                   childrenPadding: const EdgeInsets.fromLTRB(
                       AppSpacing.lg, 0, AppSpacing.lg, AppSpacing.lg),
                   expandedCrossAxisAlignment: CrossAxisAlignment.start,
-                  children: [Text(answer)],
+                  children: [
+                    Text(faqs[i].$2,
+                        style: context.ts.bodyMedium?.copyWith(
+                            color: context.cs.onSurfaceVariant, height: 1.45)),
+                  ],
                 ),
+              ],
             ],
           ),
           InfoCard(
             title: 'Contact us',
             children: [
               ListTile(
-                leading: const Icon(Icons.receipt_long_outlined),
+                leading: const TonalIcon(Icons.receipt_long_outlined),
                 title: const Text('Help with an order'),
                 subtitle: const Text('Open the order and chat with support'),
                 trailing: const Icon(Icons.chevron_right),
                 onTap: () => Navigator.pushNamed(context, AppRoutes.orders),
               ),
-              const Divider(height: 1),
+              const Divider(height: 1, indent: 72),
               ListTile(
-                leading: const Icon(Icons.mail_outline),
+                leading: const TonalIcon(Icons.mail_outline),
                 title: const Text('Email support'),
                 subtitle: const Text(supportEmail),
                 trailing: const Icon(Icons.open_in_new),
