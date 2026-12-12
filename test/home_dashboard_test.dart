@@ -12,14 +12,22 @@ import 'package:rizqmart/features/presentation/pages/main/navbar/widgets/bottom_
 import 'package:rizqmart/features/presentation/routes/app_routes.dart';
 import 'helpers/home_test_app.dart';
 
-Future<void> homeTap(WidgetTester tester, Finder finder) async {
+/// Home builds product rows lazily, so scroll until [finder] is built.
+Future<void> homeReveal(WidgetTester tester, Finder finder) async {
+  if (finder.evaluate().isNotEmpty) return;
+  tester
+      .state<ScrollableState>(find.byType(Scrollable).first)
+      .position
+      .jumpTo(0);
+  await tester.pumpAndSettle();
   if (finder.evaluate().isEmpty) {
-    tester
-        .state<ScrollableState>(find.byType(Scrollable).first)
-        .position
-        .jumpTo(0);
-    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(finder, 300,
+        scrollable: find.byType(Scrollable).first);
   }
+}
+
+Future<void> homeTap(WidgetTester tester, Finder finder) async {
+  await homeReveal(tester, finder);
   await tester.ensureVisible(finder);
   await tester.pumpAndSettle();
   await tester.tap(finder);
@@ -36,6 +44,10 @@ void main() {
   late HomeFixtures fixtures;
   void homeTestWidgets(String description, WidgetTesterCallback callback) {
     testWidgets(description, (tester) async {
+      // Tall enough that Home's lazily built product rows are on screen.
+      tester.view.physicalSize = const Size(800, 2400);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
       fixtures = HomeFixtures();
       await callback(tester);
     });
@@ -269,7 +281,8 @@ void main() {
     final visited = <RouteSettings>[];
     await tester.pumpWidget(HomeTestApp(fixtures: fixtures, visited: visited));
     await tester.pumpAndSettle();
-    expect(find.byType(ProductCard), findsNWidgets(8));
+    // Home now lists the whole catalogue lazily; See all keeps its own page.
+    expect(find.byType(ProductCard), findsWidgets);
     await homeTap(tester, find.text('See all'));
     expect((visited.last.arguments as List).length, 12);
     await tester.scrollUntilVisible(find.text('Catalog 11'), 400,

@@ -55,7 +55,8 @@ void main() {
       (tester) async {
     await pump(tester, ProductTestApp(fixtures: fixtures));
     expect(fixtures.products.requested, ['oil']);
-    expect(find.text('₹90.00'), findsOneWidget);
+    // Price block, pack-size card and the sticky bar.
+    expect(find.text('₹90.00'), findsNWidgets(3));
     expect(find.text('₹100.00'), findsOneWidget);
     expect(find.text('10% off'), findsOneWidget);
     expect(find.text('Only 3 left'), findsOneWidget);
@@ -71,43 +72,51 @@ void main() {
   testWidgets('variant change updates price and stock and blocks purchase',
       (tester) async {
     await pump(tester, ProductTestApp(fixtures: fixtures));
-    await tapProduct(tester, find.text('1 L · ₹162.00 · Out of stock'));
+    await tapProduct(tester, find.byKey(const ValueKey('variant-1')));
     final add = tester.widget<ButtonStyleButton>(find.ancestor(
         of: find.text('Out of stock').last,
         matching: find.byWidgetPredicate((w) => w is ButtonStyleButton)));
     expect(add.onPressed, isNull);
     await tester.drag(find.byType(Scrollable).first, const Offset(0, 2000));
     await tester.pumpAndSettle();
-    expect(find.text('₹162.00'), findsOneWidget);
-    expect(find.text('Out of stock'), findsNWidgets(2));
+    // Price block, selected pack-size card and the sticky bar.
+    expect(find.text('₹162.00'), findsNWidgets(3));
+    // Stock chip, pack-size card and the disabled bar button.
+    expect(find.text('Out of stock'), findsNWidgets(3));
   });
 
-  testWidgets('quantity is capped by stock and success waits for the cart',
+  testWidgets(
+      'add turns into a stepper capped by stock; success waits for the cart',
       (tester) async {
     await pump(tester, ProductTestApp(fixtures: fixtures));
-    for (var i = 0; i < 4; i++) {
-      final increase = find.ancestor(
-          of: find.byIcon(Icons.add), matching: find.byType(IconButton));
-      if (tester.widget<IconButton>(increase).onPressed == null) break;
-      await tapProduct(tester, increase);
-    }
-    expect(find.bySemanticsLabel('Quantity 3'), findsOneWidget);
-    expect(find.text('Add · ₹270.00'), findsOneWidget);
-    await tapProduct(tester, find.text('Add · ₹270.00'));
+    await tapProduct(tester, find.text('Add to cart'));
     expect(fixtures.home.cartRepository.actions, ['add:oil']);
+    expect(find.text('Added to cart'), findsOneWidget);
+    expect(find.text('1 in your cart'), findsOneWidget);
+    expect(find.text('View cart'), findsWidgets);
+    final increase = find.byTooltip('Increase quantity');
+    await tapProduct(tester, increase);
+    await tapProduct(tester, increase);
     expect(fixtures.home.cartRepository.items.single.count, 3);
-    expect(find.text('Added 3 to cart'), findsOneWidget);
-    expect(find.text('3 already in your cart'), findsOneWidget);
-    expect(find.text('Limit reached in cart'), findsOneWidget);
+    expect(find.text('3 in your cart'), findsOneWidget);
+    expect(find.text('₹270.00'), findsOneWidget);
+    expect(
+        tester
+            .widget<IconButton>(find.ancestor(
+                of: find.byIcon(Icons.add_rounded),
+                matching: find.byType(IconButton)))
+            .onPressed,
+        isNull);
+    await tester.pump(const Duration(seconds: 5));
   });
 
   testWidgets('cart failure never reports success', (tester) async {
     fixtures.home.cartRepository.failWrites = true;
     await pump(tester, ProductTestApp(fixtures: fixtures));
-    await tapProduct(tester, find.text('Add · ₹90.00'));
+    await tapProduct(tester, find.text('Add to cart'));
     expect(find.textContaining('Offline cart update failed'), findsOneWidget);
-    expect(find.text('Added 1 to cart'), findsNothing);
-    expect(find.text('Add · ₹90.00'), findsOneWidget);
+    expect(find.text('Added to cart'), findsNothing);
+    expect(find.text('Add to cart'), findsOneWidget);
   });
 
   testWidgets('wishlist snapshot loads the live product and saved variant',

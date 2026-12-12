@@ -49,29 +49,43 @@ class ProductPriceSection extends StatelessWidget {
         Text(values.unit, style: theme.textTheme.bodyMedium),
       ],
       const SizedBox(height: AppSpacing.sm),
-      Row(children: [
-        Icon(
-            stock == null
-                ? Icons.help_outline
-                : stock == 0
-                    ? Icons.remove_shopping_cart_outlined
-                    : Icons.check_circle_outline,
-            size: 18,
-            color: stock == 0 ? scheme.error : scheme.primary),
-        const SizedBox(width: AppSpacing.xs),
-        Flexible(
-          child: Text(
-              stock == null
-                  ? 'Availability unavailable'
-                  : stock == 0
-                      ? 'Out of stock'
-                      : stock <= 5
-                          ? 'Only $stock left'
-                          : 'In stock',
-              style: theme.textTheme.labelLarge?.copyWith(
-                  color: stock == 0 ? scheme.error : scheme.onSurface)),
+      // Stock as a tonal status chip: red when sold out, green otherwise.
+      DecoratedBox(
+        decoration: BoxDecoration(
+            color: stock == 0 ? scheme.errorContainer : scheme.primaryContainer,
+            borderRadius: BorderRadius.circular(AppSpacing.lg)),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.md, vertical: AppSpacing.xs),
+          child: Row(mainAxisSize: MainAxisSize.min, children: [
+            Icon(
+                stock == null
+                    ? Icons.help_outline
+                    : stock == 0
+                        ? Icons.remove_shopping_cart_outlined
+                        : Icons.check_circle_outline,
+                size: 16,
+                color: stock == 0
+                    ? scheme.onErrorContainer
+                    : scheme.onPrimaryContainer),
+            const SizedBox(width: AppSpacing.xs),
+            Flexible(
+              child: Text(
+                  stock == null
+                      ? 'Availability unavailable'
+                      : stock == 0
+                          ? 'Out of stock'
+                          : stock <= 5
+                              ? 'Only $stock left'
+                              : 'In stock',
+                  style: theme.textTheme.labelLarge?.copyWith(
+                      color: stock == 0
+                          ? scheme.onErrorContainer
+                          : scheme.onPrimaryContainer)),
+            ),
+          ]),
         ),
-      ]),
+      ),
     ]);
   }
 }

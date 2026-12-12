@@ -235,7 +235,7 @@ States: skeleton on first load; pull to refresh keeps old content; empty and off
 |---|---|---|
 | M13 | Home grid/list toggle, new product card and list row, image decoding and placeholder fix, lazy-list preloading | Done 2026-12-12 (this branch). |
 | M14 | Shared components (`AddToCartControl`, `StickyPurchaseBar`, `SectionHeader`, `PriceText`, `StatusChip`, skeletons, `AppBottomSheet`), product details redesign, Home to slivers with the full lazy catalogue, toggle on Explore/category/wishlist, See all sort row | Highest visible impact; the owner asked for the details Add to cart first. |
-| M15 | Cart, checkout, payment, wallet, saved cards restyle | No business-logic changes. |
+| M15 | Remaining M14 items (SectionHeader, PriceText, StatusChip, skeletons, AppBottomSheet, wishlist grid/list, See all sort row), then cart, checkout, payment, wallet, saved cards restyle | No business-logic changes. |
 | M16 | Orders, order details, chat, notifications restyle | |
 | M17 | Auth, onboarding, splash (native splash colour), account, address, settings/help/about, Rizq AI restyle | |
 | M18 | Motion pass (transitions, hero, haptics, reduce-motion), profile-mode performance check on the reference phone, dark-mode and 320 px/200% text audit of every page | Record frame times per page. |
@@ -357,12 +357,13 @@ Allowed statuses: `NOT_STARTED`, `IN_PROGRESS`, `BLOCKED`, `IMPLEMENTED_UNVERIFI
 | M10 | Account, settings, help and about | `ui/m10-account` | MERGED | [PR #11](https://github.com/AflahShadilk/rizqmart_app/pull/11), merge c1a61c3; integration analysis clean and all 243 tests pass. Account deletion, privacy policy and verified support contacts are release blockers (no existing functionality/data). |
 | M11 | Rizq AI interface and existing Cook Tonight | `ui/m11-rizq-ai` | MERGED | [PR #12](https://github.com/AflahShadilk/rizqmart_app/pull/12), merge 800cb2e; integration analysis clean and all 260 tests pass. Live Gemini call NOT_RUN (no key); future AI tools not built (deferred). |
 | M12 | Integration, regression and release readiness | `ui/m12-release-qa` | BLOCKED | QA fixes verified (analysis clean, 261 tests, full web release compile). Android release build, device testing and owner review NOT_RUN; critical security and Play blockers listed in the M12 handover need owner/backend decisions. |
-| M13 | Home grid/list view, product card, image and scroll smoothness | `ui/m13-home-grid-performance` | VERIFIED | Analysis clean and all 269 tests pass; PR into integration pending merge. Phone profile-mode check NOT_RUN. |
-| M14–M18 | Modern polish of every page (see section 2A.5) | `ui/m14-…` onwards | NOT_STARTED | NOT_RUN |
+| M13 | Home grid/list view, product card, image and scroll smoothness | `ui/m13-home-grid-performance` | MERGED | [PR #14](https://github.com/AflahShadilk/rizqmart_app/pull/14), merge b8a438b; integration analysis clean and all 269 tests pass. Phone profile-mode check NOT_RUN. |
+| M14 | Add to cart control, product details redesign, lazy Home catalogue, list view in Explore | `ui/m14-details-cart-control` | VERIFIED | Analysis clean and all 270 tests pass; PR into integration pending merge. Remaining M14 items moved to M15 (see handover). Phone check NOT_RUN. |
+| M15–M18 | Modern polish of remaining pages (see section 2A.5) | `ui/m15-…` onwards | NOT_STARTED | NOT_RUN |
 
-**Next module:** M14 — shared components and product details redesign (section 2A.5). Release blockers from M12 still stand before any main merge.
-**Active module:** M13 — Home grid/list and smoothness (`ui/m13-home-grid-performance`, from integration f8e655c).
-**Integration branch:** `feature/rizqmart-v2-ui`, M12 merge f8e655c.
+**Next module:** M15 — remaining shared components (SectionHeader, PriceText, StatusChip, skeletons, AppBottomSheet), wishlist grid/list, See all sort row, then cart/checkout/payment/wallet restyle (section 2A.5). Release blockers from M12 still stand before any main merge.
+**Active module:** M14 — Add to cart control and product details (`ui/m14-details-cart-control`, from integration b8a438b).
+**Integration branch:** `feature/rizqmart-v2-ui`, M13 merge b8a438b.
 **Owner pace (2026-12-11 22:25 IST):** "do not wait, continue one after one" — run the remaining modules back to back.
 **Owner merge policy (2026-12-11):** merge each verified module PR into the integration branch without asking, then continue with the next module. Never merge into main.
 **Known blockers:** M01 source gate blockers are resolved. Android emulator startup requires a hypervisor driver; the Android debug build failed from insufficient disk space. Android runtime, authenticated service integration and release checks remain outstanding; Chrome validation does not certify Android.
@@ -1605,6 +1606,36 @@ Initial test failures were test-side (lazy rows off screen, an extra matching ch
 | Not run | Profile-mode scroll timing on the phone (no device connected to this run). |
 
 **Next action:** merge M13 into integration, then start M14 (shared `AddToCartControl` and `StickyPurchaseBar`, product details redesign) per section 2A.5.
+
+
+### 2026-12-12 — M13 integration and M14 Add to cart control and product details
+
+**M13 integration:** PR #14 merged as `b8a438b`; integration analysis clean, 269 tests. main unchanged at `b57ebe1`. Owner said "go" to proceed with section 2A as written (not waiting for their local design-token work).
+
+**Branch:** `ui/m14-details-cart-control` from integration b8a438b.
+
+**Completed**
+- `AddToCartButton` is now the single add-to-cart control: a rounded "Add" pill (40 px on cards, 52 px "Add to cart" on details) that animates (200 ms, reduce-motion respected) into a green `– n +` stepper once the cart confirms; delete icon at 1; spinner while waiting; "Unavailable" (cards) or "Out of stock" (details) when it cannot be bought; light haptic on each change. New options: `productId` (wishlist snapshot ids), `large`, `expand`, `onAdded`, `onFailed`. Cards fill the width; list rows use the compact pill.
+- Product details: edge-to-edge square photo on phones with the details on a rounded sheet overlapping it; stock shown as a tonal chip; pack sizes as selectable cards (size, price, sold out); new sticky purchase bar (price or cart total for the item on the left, "N in your cart · View cart", the 52 px control on the right; stacks vertically for large text on narrow phones). The old separate quantity selector and "Add · ₹total" button are gone: add once, then use the stepper. Success ("Added to cart · View cart") and failure messages wait for the cart.
+- Home is now slivers: header content in one sliver and every product in a lazily built `SliverProductGrid` (the full catalogue instead of 8). See all keeps its own page.
+- Explore category pages: grid/list switch in the filter bar; `FilteredProductGrid` renders list rows.
+
+**Moved to M15 (not done here):** `SectionHeader`, `PriceText`, `StatusChip`, skeleton loaders, `AppBottomSheet`; wishlist grid/list switch; See all sort row; Home collapsing search bar and category photo strip.
+
+**Changed files:** `lib/features/presentation/widgets/buttons/add_to_cart_button.dart`, `.../pages/main/product_details/view_details_page.dart`, `.../product_details/widgets/product_purchase_bar.dart`, `product_variant_selector.dart`, `product_price_section.dart`, `product_image_gallery.dart`, `.../dashboard/dashboard_page.dart`, `product_card.dart`, `widgets/product_grid.dart` (new `SliverProductGrid`), `widgets/all_products_section.dart` (header only), `.../explore/widgets/filtered_product_grid.dart`, `discovery_filter_bar.dart`; tests `product_details_test.dart` (purchase flow rewritten for the stepper), `home_dashboard_test.dart` (tall viewport for lazy rows), `product_layout_test.dart`, `explore_discovery_test.dart` (+1 list-view scenario), helpers.
+
+**Verification**
+
+| Check | Actual result |
+|---|---|
+| Baseline (integration b8a438b) | PASS: analysis clean, 269 tests. |
+| flutter analyze | PASS: no issues. |
+| flutter test | PASS: all 270. |
+| Scenarios | PASS: card add confirmed once, stepper increments to the stock cap and removes at 1; details add shows "Added to cart", "1 in your cart", stepper to 3 then disabled, total ₹270.00; cart failure shows the error and keeps "Add to cart"; sold-out pack disables the button; Explore list view shows rows and returns to grid with the same order; existing 320 px / 200% text checks for Home, Explore and details in light and dark. |
+| Visual check | Rendered Home grid, Home list, details and details-in-cart with Manrope in a local golden run (not committed); layouts looked as specified. |
+| Not run | Profile-mode scroll timing and look on the phone. |
+
+**Next action:** merge M14 into integration, then start M15.
 
 ---
 

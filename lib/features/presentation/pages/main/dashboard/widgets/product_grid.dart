@@ -65,3 +65,51 @@ class ProductGrid extends StatelessWidget {
     });
   }
 }
+
+/// Sliver version of [ProductGrid] for pages built as a [CustomScrollView]:
+/// only the rows on or near the screen are built.
+class SliverProductGrid extends StatelessWidget {
+  final List<ProductEntities> products;
+  final FirebaseAuth? auth;
+  const SliverProductGrid({super.key, required this.products, this.auth});
+
+  @override
+  Widget build(BuildContext context) {
+    final layout = context.watch<ProductLayoutCubit>().state;
+    final scale =
+        (MediaQuery.textScalerOf(context).scale(14) / 14).clamp(1.0, 2.5);
+    final minWidth = layout == ProductLayout.list ? 340.0 : 160.0;
+    return SliverLayoutBuilder(builder: (context, constraints) {
+      final columns = ((constraints.crossAxisExtent + AppSpacing.md) /
+              (minWidth * scale + 12))
+          .floor()
+          .clamp(1, 4);
+      final rows = (products.length / columns).ceil();
+      return SliverList.separated(
+        itemCount: rows,
+        separatorBuilder: (_, index) => const SizedBox(height: AppSpacing.md),
+        itemBuilder: (context, row) => Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: List.generate(columns * 2 - 1, (slot) {
+              if (slot.isOdd) return const SizedBox(width: AppSpacing.md);
+              final index = row * columns + slot ~/ 2;
+              if (index >= products.length) {
+                return const Expanded(child: SizedBox.shrink());
+              }
+              final product = products[index];
+              return Expanded(
+                  child: RepaintBoundary(
+                      child: layout == ProductLayout.list
+                          ? ProductListTile(
+                              key: ValueKey('list-${product.id}'),
+                              product: product,
+                              auth: auth)
+                          : ProductCard(
+                              key: ValueKey(product.id),
+                              product: product,
+                              auth: auth)));
+            })),
+      );
+    });
+  }
+}

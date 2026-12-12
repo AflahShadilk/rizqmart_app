@@ -10,12 +10,15 @@ class ProductImageGallery extends StatefulWidget {
   final List<String> images;
   final String productName;
   final double height;
+  final BorderRadius borderRadius;
 
   const ProductImageGallery({
     super.key,
     required this.images,
     required this.productName,
     this.height = 300,
+    this.borderRadius =
+        const BorderRadius.all(Radius.circular(AppSpacing.cardRadius)),
   });
 
   @override
@@ -52,7 +55,7 @@ class _ProductImageGalleryState extends State<ProductImageGallery> {
           imageUrl: null,
           fallbackName: widget.productName,
           height: widget.height,
-          borderRadius: BorderRadius.circular(AppSpacing.cardRadius));
+          borderRadius: widget.borderRadius);
     }
     return SizedBox(
       height: widget.height,
@@ -70,7 +73,7 @@ class _ProductImageGalleryState extends State<ProductImageGallery> {
                   imageUrl: images[page],
                   fallbackName: widget.productName,
                   height: widget.height,
-                  borderRadius: BorderRadius.circular(AppSpacing.cardRadius)),
+                  borderRadius: widget.borderRadius),
             ),
           ),
           if (images.length > 1) ...[

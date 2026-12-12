@@ -29,6 +29,7 @@ import 'widgets/all_products_section.dart';
 import 'widgets/cook_tonight_dashboard_card.dart';
 import 'widgets/exclusive_offers_section.dart';
 import 'widgets/home_categories.dart';
+import 'widgets/product_grid.dart';
 
 class DashboardPage extends StatelessWidget {
   final FirebaseAuth? auth;
@@ -127,67 +128,90 @@ class _DashboardViewState extends State<_DashboardView> {
     super.dispose();
   }
 
+  /// Centres content at 1200 px and applies the page padding, as slivers.
+  Widget _constrained(Widget sliver) =>
+      SliverLayoutBuilder(builder: (context, constraints) {
+        final width = constraints.crossAxisExtent;
+        final padding = AppSpacing.pagePadding(width);
+        final side = width > 1200 ? (width - 1200) / 2 : 0.0;
+        return SliverPadding(
+            padding: padding.copyWith(
+                left: side + padding.left, right: side + padding.right),
+            sliver: sliver);
+      });
+
   Widget _content(DashState state) {
     if (_products == null) {
-      if (state is FailureLoadingProductState) {
-        return AppStateView(
-            icon: Icons.cloud_off_outlined,
-            title: 'Unable to load groceries',
-            message: 'Please check your connection and try again.',
-            isError: true,
-            actionLabel: 'Retry products',
-            onAction: () => _dashboard.add(const LoadingProductsEvent()));
-      }
-      return const Padding(
-          padding: EdgeInsets.all(48),
-          child: Center(
-              child: CircularProgressIndicator(
-                  semanticsLabel: 'Loading groceries')));
+      return SliverToBoxAdapter(
+          child: state is FailureLoadingProductState
+              ? AppStateView(
+                  icon: Icons.cloud_off_outlined,
+                  title: 'Unable to load groceries',
+                  message: 'Please check your connection and try again.',
+                  isError: true,
+                  actionLabel: 'Retry products',
+                  onAction: () => _dashboard.add(const LoadingProductsEvent()))
+              : const Padding(
+                  padding: EdgeInsets.all(48),
+                  child: Center(
+                      child: CircularProgressIndicator(
+                          semanticsLabel: 'Loading groceries'))));
     }
     return BlocBuilder<SearchCubit, SearchState>(builder: (context, search) {
       final searching = _searchController.text.trim().isNotEmpty;
       final products = searching && search is SearchReasultState
           ? search.filteredItems.whereType<ProductEntities>().toList()
           : _products!;
-      return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        if (state is FailureLoadingProductState) ...[
-          Text('Unable to refresh. Showing the last loaded products.',
-              style: TextStyle(color: Theme.of(context).colorScheme.error)),
-          Align(
-              alignment: Alignment.centerLeft,
-              child: TextButton(
-                  onPressed: () => _dashboard.add(const LoadingProductsEvent()),
-                  child: const Text('Retry products'))),
-        ],
-        if (!searching) ...[
-          const OfferBannerWidget(),
-          const SizedBox(height: 24),
-          HomeCategories(products: _products!),
-          const SizedBox(height: 24),
-          const CookTonightDashboardCard(),
-          const SizedBox(height: 24),
-          ExclusiveOffersSection(products: _products!),
-          const SizedBox(height: 24),
-        ],
-        if (products.isEmpty)
-          AppStateView(
-              icon: Icons.shopping_basket_outlined,
-              title: searching ? 'No matching products' : 'No products yet',
-              message: searching
-                  ? 'Try another product, brand or category.'
-                  : 'Please check back soon.',
-              actionLabel: searching ? 'Clear search' : 'Refresh products',
-              onAction: () {
-                if (searching) {
-                  _searchController.clear();
-                  context.read<DashboardSearchCubit>().clearSearch();
-                } else {
-                  _dashboard.add(const LoadingProductsEvent());
-                }
-              })
-        else
-          AllProductsSection(
-              products: products, auth: _auth, isSearching: searching),
+      return SliverMainAxisGroup(slivers: [
+        SliverToBoxAdapter(
+            child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+              if (state is FailureLoadingProductState) ...[
+                Text('Unable to refresh. Showing the last loaded products.',
+                    style:
+                        TextStyle(color: Theme.of(context).colorScheme.error)),
+                Align(
+                    alignment: Alignment.centerLeft,
+                    child: TextButton(
+                        onPressed: () =>
+                            _dashboard.add(const LoadingProductsEvent()),
+                        child: const Text('Retry products'))),
+              ],
+              if (!searching) ...[
+                const OfferBannerWidget(),
+                const SizedBox(height: 24),
+                HomeCategories(products: _products!),
+                const SizedBox(height: 24),
+                const CookTonightDashboardCard(),
+                const SizedBox(height: 24),
+                ExclusiveOffersSection(products: _products!),
+                const SizedBox(height: 24),
+              ],
+              if (products.isEmpty)
+                AppStateView(
+                    icon: Icons.shopping_basket_outlined,
+                    title:
+                        searching ? 'No matching products' : 'No products yet',
+                    message: searching
+                        ? 'Try another product, brand or category.'
+                        : 'Please check back soon.',
+                    actionLabel:
+                        searching ? 'Clear search' : 'Refresh products',
+                    onAction: () {
+                      if (searching) {
+                        _searchController.clear();
+                        context.read<DashboardSearchCubit>().clearSearch();
+                      } else {
+                        _dashboard.add(const LoadingProductsEvent());
+                      }
+                    })
+              else
+                AllProductsSection(
+                    products: products, auth: _auth, isSearching: searching),
+            ])),
+        if (products.isNotEmpty)
+          SliverProductGrid(products: products, auth: _auth),
       ]);
     });
   }
@@ -232,14 +256,9 @@ class _DashboardViewState extends State<_DashboardView> {
                                   onSearch: (query) => context
                                       .read<DashboardSearchCubit>()
                                       .search(query))))),
-                  SliverToBoxAdapter(
-                      child: Center(
-                          child: ConstrainedBox(
-                              constraints: const BoxConstraints(maxWidth: 1200),
-                              child: Padding(
-                                  padding: AppSpacing.pagePadding(
-                                      MediaQuery.sizeOf(context).width),
-                                  child: _content(state))))),
+                  // Page padding as slivers so only visible product rows
+                  // are built while scrolling.
+                  _constrained(_content(state)),
                   const SliverToBoxAdapter(child: SizedBox(height: 24)),
                 ],
               )),

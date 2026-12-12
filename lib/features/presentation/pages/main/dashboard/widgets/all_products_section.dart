@@ -3,8 +3,9 @@ import 'package:flutter/material.dart';
 import 'package:rizqmart/features/domain/entities/main/product_entities.dart';
 import 'package:rizqmart/features/presentation/routes/app_routes.dart';
 import 'package:rizqmart/features/presentation/widgets/buttons/product_layout_toggle.dart';
-import 'product_grid.dart';
 
+/// Heading of Home's product list: title, grid/list switch and See all.
+/// The products themselves are a [SliverProductGrid] below it.
 class AllProductsSection extends StatelessWidget {
   final List<ProductEntities> products;
   final FirebaseAuth? auth;
@@ -35,6 +36,5 @@ class AllProductsSection extends StatelessWidget {
               ]),
             ]),
         const SizedBox(height: 12),
-        ProductGrid(products: products.take(8).toList(), auth: auth),
       ]);
 }
